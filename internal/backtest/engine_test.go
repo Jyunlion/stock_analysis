@@ -213,3 +213,14 @@ func TestPreviewReturnsTargetsWithoutTradingOnFirstDay(t *testing.T) {
 		t.Fatalf("%+v", result)
 	}
 }
+
+func TestLastYearsKeepsOnlyTheRecentPeriod(t *testing.T) {
+	result := Result{Curve: []Point{{20200102, 100}, {20201231, 200}, {20210630, 150}, {20231231, 300}}}
+	recent, ok := LastYears(result, 3)
+	if !ok || recent.Curve[0].Date != 20201231 || recent.InitialCash != 200 {
+		t.Fatalf("recent = %+v %v", recent, ok)
+	}
+	if _, ok := LastYears(result, 10); ok {
+		t.Fatal("a short history has no last ten years")
+	}
+}
