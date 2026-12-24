@@ -4,7 +4,7 @@ import "math"
 
 const tenPercentLimitSince Date = 20150601
 
-func tickSize(price float64, etf bool) float64 {
+func TickSize(price float64, etf bool) float64 {
 	if etf {
 		if price < 50 {
 			return 0.01
@@ -34,6 +34,6 @@ func PriceLimits(reference float64, date Date, etf bool) (down, up float64) {
 	}
 	const epsilon = 1e-9
 	upRaw, downRaw := reference*(1+rate), reference*(1-rate)
-	upTick, downTick := tickSize(upRaw, etf), tickSize(downRaw, etf)
+	upTick, downTick := TickSize(upRaw, etf), TickSize(downRaw, etf)
 	return math.Ceil(downRaw/downTick-epsilon) * downTick, math.Floor(upRaw/upTick+epsilon) * upTick
 }

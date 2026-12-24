@@ -19,10 +19,15 @@ type Costs struct {
 	StockTaxRate   float64
 	ETFTaxRate     float64
 	SlippageRate   float64
+	SlippageTicks  float64
+}
+
+func (c Costs) slippage(price float64, etf bool) float64 {
+	return max(price*c.SlippageRate, c.SlippageTicks*market.TickSize(price, etf))
 }
 
 func DefaultCosts() Costs {
-	return Costs{CommissionRate: 0.001425, MinCommission: 20, StockTaxRate: 0.003, ETFTaxRate: 0.001, SlippageRate: 0.001}
+	return Costs{CommissionRate: 0.001425, MinCommission: 20, StockTaxRate: 0.003, ETFTaxRate: 0.001, SlippageRate: 0.001, SlippageTicks: 1}
 }
 
 type Limits struct {
@@ -257,10 +262,11 @@ func (s *simulation) sell(day int, code string, units float64) bool {
 	}
 	held := s.positions[code]
 	units = min(units, held.units)
-	value := units * open * (1 - s.config.Costs.SlippageRate)
+	slippage := s.config.Costs.slippage(open, s.dataset.Instruments[code].IsETF())
+	value := units * (open - slippage)
 	fees := s.commission(value) + value*s.taxRate(s.dataset.Instruments[code])
 	s.cash += value - fees
-	s.addTrade(value, fees+units*open*s.config.Costs.SlippageRate)
+	s.addTrade(value, fees+units*slippage)
 	s.result.Fills = append(s.result.Fills, Fill{s.dataset.Days[day], code, -units, value / units, fees})
 	held.units -= units
 	held.price = open
@@ -276,7 +282,8 @@ func (s *simulation) buy(day int, code string, budget float64) {
 		s.result.BlockedOrders++
 		return
 	}
-	price := open * (1 + s.config.Costs.SlippageRate)
+	slippage := s.config.Costs.slippage(open, s.dataset.Instruments[code].IsETF())
+	price := open + slippage
 	budget = min(budget, s.cash)
 	spendable := min(budget/(1+s.config.Costs.CommissionRate), budget-s.config.Costs.MinCommission)
 	units := math.Floor(spendable / price)
@@ -286,7 +293,7 @@ func (s *simulation) buy(day int, code string, budget float64) {
 	value := units * price
 	fees := s.commission(value)
 	s.cash -= value + fees
-	s.addTrade(value, fees+units*open*s.config.Costs.SlippageRate)
+	s.addTrade(value, fees+units*slippage)
 	s.result.Fills = append(s.result.Fills, Fill{s.dataset.Days[day], code, units, price, fees})
 	held := s.positions[code]
 	if held == nil {

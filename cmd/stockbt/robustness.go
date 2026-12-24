@@ -75,6 +75,9 @@ func robustnessScenarios(models *model.WalkForward, config backtest.Config) []sc
 	for year := int(config.Start)/10000 + 1; year < int(config.End)/10000-1; year++ {
 		add(fmt.Sprintf("%d 年才開始", year), func(c *backtest.Config, _ *model.Portfolio) { c.Start = market.Date(year*10000 + 101) })
 	}
+	for _, ticks := range []float64{0, 2} {
+		add(fmt.Sprintf("滑價至少 %g 個跳動單位", ticks), func(c *backtest.Config, _ *model.Portfolio) { c.Costs.SlippageTicks = ticks })
+	}
 	add("成本加倍", func(c *backtest.Config, _ *model.Portfolio) { c.Costs = doubled(c.Costs) })
 	for _, positions := range []int{6, 8} {
 		add(fmt.Sprintf("持有 %d 檔", positions), func(_ *backtest.Config, p *model.Portfolio) { p.Positions = positions })
@@ -96,7 +99,7 @@ func robustnessScenarios(models *model.WalkForward, config backtest.Config) []sc
 func doubled(costs backtest.Costs) backtest.Costs {
 	return backtest.Costs{
 		CommissionRate: costs.CommissionRate * 2, MinCommission: costs.MinCommission * 2,
-		StockTaxRate: costs.StockTaxRate * 2, ETFTaxRate: costs.ETFTaxRate * 2, SlippageRate: costs.SlippageRate * 2,
+		StockTaxRate: costs.StockTaxRate * 2, ETFTaxRate: costs.ETFTaxRate * 2, SlippageRate: costs.SlippageRate * 2, SlippageTicks: costs.SlippageTicks * 2,
 	}
 }
 
