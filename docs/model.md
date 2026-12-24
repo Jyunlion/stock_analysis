@@ -68,8 +68,8 @@
 每週步驟（自主開發進行期間，由 AI 在每週最後一個交易日收盤後執行；沒有另外的排程）：
 
 1. 沒有 `data/raw` 時，依檔名順序解開專案檔案 `data/` 裡的 `stockbt-raw*.tar`；沒有 `data/models.gob` 時，複製 `data/models-before-2025.gob`。
-2. 執行 `stockbt fetch`、`stockbt build`、`stockbt paper`。下載被擋就停止，下次再補。
-3. 報告存成專案檔案的 `paper/YYYY-MM-DD.txt`，開頭註明 commit。當週新下載的原始資料另存成 `data/stockbt-raw-YYYYMMDD.tar`。
+2. 台灣時間晚上 8 點後執行 `stockbt weekly`。下載被擋會自動等待再續傳。
+3. 把 `data/paper/YYYY-MM-DD.txt` 複製到專案檔案的 `paper/`，開頭註明 commit。當週新下載的原始資料另存成 `data/stockbt-raw-YYYYMMDD.tar`。
 
 策略或模型一改，舊的模擬紀錄就不能沿用：要從更新後的下一個交易日用 `-from` 重新開始，否則等於用新規則回頭重算過去，成績會失真。
 

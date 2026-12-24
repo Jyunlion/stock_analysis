@@ -17,7 +17,7 @@ func build(args []string) error {
 	raw := flags.String("raw", "data/raw", "原始資料資料夾")
 	output := flags.String("out", defaultDataset, "輸出的資料檔")
 	fromText := flags.String("from", firstDate, "起始日期")
-	toText := flags.String("to", time.Now().AddDate(0, 0, -1).Format("2006-01-02"), "結束日期")
+	toText := flags.String("to", latestCompleteDay(time.Now()).String(), "結束日期，預設是資料已經完整的最近一天")
 	partial := flags.Bool("allow-missing", false, "資料沒下載完也照樣建立")
 	verbose := flags.Bool("v", false, "列出每一筆異常")
 	if err := parseFlags(flags, args); err != nil {

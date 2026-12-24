@@ -91,6 +91,13 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 		t.Errorf("planned %v but filled %v", planned, filled)
 	}
 	save(20270104)
+	requireAll(t, output(t, "paper"), "2027-01-04")
+	if err := saveReport("reports"); err != nil {
+		t.Fatal(err)
+	}
+	if saved, err := os.ReadFile("reports/2027-01-04.txt"); err != nil || !strings.HasSuffix(output(t, "paper"), string(saved)) {
+		t.Errorf("saved report differs: %v\n%s", err, saved)
+	}
 	for line := range strings.Lines(output(t, "paper")) {
 		if fields := strings.Fields(line); len(fields) > 2 && (fields[1] == "買進" || fields[1] == "賣出") && fields[0] != "2026-12-29" && fields[0] != "2027-01-04" {
 			t.Errorf("traded outside the weekly schedule: %s", line)

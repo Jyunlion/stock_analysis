@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jyunlion/stock_analysis/internal/backtest"
 	"github.com/jyunlion/stock_analysis/internal/market"
@@ -141,5 +142,21 @@ func TestPlannedOrdersSellFirstAndSkipSmallChanges(t *testing.T) {
 	printOrders(&out, ds, nil)
 	if !strings.Contains(out.String(), "不用買賣") {
 		t.Fatalf("empty orders:\n%s", out.String())
+	}
+}
+
+func TestDataIsCompleteOnlyAfterTheEvening(t *testing.T) {
+	for clock, want := range map[string]market.Date{
+		"2026-12-28T11:59:00Z": 20261227,
+		"2026-12-28T12:00:00Z": 20261228,
+		"2026-12-28T17:00:00Z": 20261228,
+	} {
+		now, err := time.Parse(time.RFC3339, clock)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := latestCompleteDay(now); got != want {
+			t.Errorf("%s: got %s want %s", clock, got, want)
+		}
 	}
 }
