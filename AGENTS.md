@@ -9,25 +9,28 @@ only point here. Keep it short: every line costs context in every session.
 
 If a field below is still a placeholder, infer it from the repo (package.json, Makefile, pyproject.toml, go.mod, CI config) and fill it in.
 
-- **What it is:** TODO one sentence.
-- **Stack:** TODO (language, framework, runtime versions).
-- **Layout:** TODO (key directories and what lives there).
+- **What it is:** CLI that downloads Taiwan stock history, backtests strategies and compares them with the 0050 total return; model training comes next.
+- **Stack:** Go (version in `go.mod`), standard library first; no database or UI.
+- **Layout:** `cmd/stockbt` (commands), `internal/{market,source,archive,backtest,strategy}`, see `docs/architecture.md`; `data/` is local and git-ignored.
 
 ### Commands
 
 | Purpose   | Command        |
 |-----------|----------------|
-| Install   | `TODO`         |
-| Dev/run   | `TODO`         |
-| Test      | `TODO`         |
-| Lint      | `TODO`         |
-| Typecheck | `TODO`         |
-| Build     | `TODO`         |
-| Audit     | `TODO`         |
+| Install   | `go mod download` |
+| Dev/run   | `go run ./cmd/stockbt` |
+| Test      | `go test ./...` |
+| Lint      | `golangci-lint run ./...` |
+| Typecheck | `go vet ./...` |
+| Build     | `go build -o bin/stockbt ./cmd/stockbt` |
+| Audit     | `go run golang.org/x/vuln/cmd/govulncheck@latest ./...` |
 
 ### Project rules
 
-- TODO project-specific conventions, gotchas, things that must never be changed.
+- Strategies read data only through `market.View`; never expose data before the date it was publicly known.
+- 2025-01-01 onward is the sealed test period. Never use `--unseal`, or tune anything on that data, before the owner agrees the strategy is final.
+- Pass rule: after costs, beat the 0050 total return with a max drawdown no worse than 0050. Never loosen it.
+- Exchange sites block fast clients: keep the default `fetch` interval and never run several downloads against one site.
 - Involvement default: autonomous <!-- autonomous | involved -->
 <!-- ai-workflow:project:end -->
 

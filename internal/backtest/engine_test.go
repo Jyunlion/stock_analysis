@@ -1,0 +1,177 @@
+package backtest
+
+import (
+	"math"
+	"reflect"
+	"testing"
+
+	"github.com/jyunlion/stock_analysis/internal/market"
+)
+
+type fixed map[string]float64
+
+func (f fixed) Targets(market.View) map[string]float64 { return f }
+
+type byDate map[market.Date]map[string]float64
+
+func (b byDate) Targets(view market.View) map[string]float64 { return b[view.Date()] }
+
+type followLastClose struct{}
+
+func (followLastClose) Targets(view market.View) map[string]float64 {
+	closes, ok := view.AdjustedCloses("1111", 2)
+	if ok && closes[1] > closes[0] {
+		return map[string]float64{"1111": 1}
+	}
+	return map[string]float64{}
+}
+
+var days = []market.Date{20240104, 20240105, 20240108, 20240109, 20240110, 20240111, 20240112, 20240115, 20240116}
+
+func bars(prices ...[2]float64) []market.Bar {
+	result := make([]market.Bar, len(prices))
+	for i, p := range prices {
+		result[i] = market.Bar{Open: p[0], High: max(p[0], p[1]), Low: min(p[0], p[1]), Close: p[1], Turnover: 1e8}
+	}
+	return result
+}
+
+func flat(price float64, count int) [][2]float64 {
+	result := make([][2]float64, count)
+	for i := range result {
+		result[i] = [2]float64{price, price}
+	}
+	return result
+}
+
+func dataset(items ...*market.Instrument) *market.Dataset {
+	ds := &market.Dataset{Days: days, Instruments: map[string]*market.Instrument{}}
+	for _, in := range items {
+		ds.Instruments[in.Code] = in
+	}
+	return ds
+}
+
+func config(costs Costs) Config {
+	return Config{Start: days[0], End: days[len(days)-1], Cash: 1_000_000, Costs: costs, Limits: SingleAssetLimits()}
+}
+
+func run(t *testing.T, ds *market.Dataset, s Strategy, c Config) Result {
+	t.Helper()
+	result, err := Run(ds, s, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return result
+}
+
+func finalEquity(r Result) float64 { return r.Curve[len(r.Curve)-1].Equity }
+
+func TestOrdersFillAtNextOpenNotAtSignalClose(t *testing.T) {
+	prices := flat(105, 9)
+	prices[0] = [2]float64{100, 100}
+	prices[1] = [2]float64{105, 108}
+	result := run(t, dataset(&market.Instrument{Code: "1111", Bars: bars(prices...)}), byDate{days[0]: {"1111": 1}}, config(Costs{}))
+	units := math.Floor(1_000_000.0 / 105)
+	want := 1_000_000 + units*(108-105)
+	if math.Abs(result.Curve[1].Equity-want) > 1e-6 {
+		t.Fatalf("equity = %v want %v", result.Curve[1].Equity, want)
+	}
+}
+
+func TestDividendAndSplitDoNotChangeTotalReturn(t *testing.T) {
+	prices := append(flat(100, 3), flat(25, 6)...)
+	in := &market.Instrument{Code: "0050", Bars: bars(prices...), Actions: []market.Action{{Date: days[3], PrevClose: 100, Reference: 25}}}
+	result := run(t, dataset(in), byDate{days[0]: {"0050": 1}}, config(Costs{}))
+	if math.Abs(finalEquity(result)-1_000_000) > 1e-6 {
+		t.Fatalf("equity = %v", finalEquity(result))
+	}
+	if m := Measure(result); m.MaxDrawdown > 1e-9 {
+		t.Fatalf("split created drawdown %v", m.MaxDrawdown)
+	}
+}
+
+func TestRoundTripChargesCommissionTaxAndSlippage(t *testing.T) {
+	in := &market.Instrument{Code: "1111", Bars: bars(flat(100, 9)...)}
+	result := run(t, dataset(in), byDate{days[0]: {"1111": 0.5}, days[1]: {}}, config(DefaultCosts()))
+	units := math.Floor(500_000 / 1.001425 / 100.1)
+	buy, sell := units*100.1, units*99.9
+	want := 1_000_000 - buy*1.001425 + sell*(1-0.001425-0.003)
+	if math.Abs(finalEquity(result)-want) > 1e-6 {
+		t.Fatalf("equity = %v want %v", finalEquity(result), want)
+	}
+	if math.Abs(1_000_000-finalEquity(result)-result.Costs) > 1e-6 {
+		t.Fatalf("reported costs %v do not explain the loss", result.Costs)
+	}
+}
+
+func TestLimitUpBlocksBuying(t *testing.T) {
+	prices := flat(110, 9)
+	prices[0] = [2]float64{100, 100}
+	result := run(t, dataset(&market.Instrument{Code: "1111", Bars: bars(prices...)}), byDate{days[0]: {"1111": 1}}, config(Costs{}))
+	if result.Trades != 0 || result.BlockedOrders != 1 {
+		t.Fatalf("trades=%d blocked=%d", result.Trades, result.BlockedOrders)
+	}
+}
+
+func TestLimitDownDelaysExitUntilTradable(t *testing.T) {
+	prices := flat(100, 9)
+	prices[2] = [2]float64{90, 90}
+	for i := 3; i < 9; i++ {
+		prices[i] = [2]float64{85, 85}
+	}
+	strategy := byDate{days[0]: {"1111": 1}, days[1]: {}}
+	result := run(t, dataset(&market.Instrument{Code: "1111", Bars: bars(prices...)}), strategy, config(Costs{}))
+	if result.Trades != 2 || result.BlockedOrders != 1 || math.Abs(finalEquity(result)-850_000) > 1e-6 {
+		t.Fatalf("trades=%d blocked=%d equity=%v", result.Trades, result.BlockedOrders, finalEquity(result))
+	}
+}
+
+func TestDelistedHoldingIsSettledAndReported(t *testing.T) {
+	in := &market.Instrument{Code: "1111", Bars: bars(flat(100, 4)...), DelistedOn: days[5]}
+	result := run(t, dataset(in), byDate{days[0]: {"1111": 1}}, config(Costs{}))
+	if len(result.Settlements) != 1 || result.Settlements[0].Date != days[5] {
+		t.Fatalf("settlements = %+v", result.Settlements)
+	}
+}
+
+func TestChangingTheFutureDoesNotChangeThePast(t *testing.T) {
+	prices := [][2]float64{{100, 100}, {101, 102}, {103, 104}, {104, 103}, {103, 105}, {105, 106}, {106, 107}, {107, 108}, {108, 109}}
+	original := run(t, dataset(&market.Instrument{Code: "1111", Bars: bars(prices...)}), followLastClose{}, config(DefaultCosts()))
+	for i := 7; i < 9; i++ {
+		prices[i] = [2]float64{99, 98}
+	}
+	changed := run(t, dataset(&market.Instrument{Code: "1111", Bars: bars(prices...)}), followLastClose{}, config(DefaultCosts()))
+	if !reflect.DeepEqual(original.Curve[:7], changed.Curve[:7]) {
+		t.Fatal("past equity depends on future prices")
+	}
+}
+
+func TestLeverageAndConcentrationAreRejected(t *testing.T) {
+	ds := dataset(&market.Instrument{Code: "1111", Bars: bars(flat(100, 9)...)}, &market.Instrument{Code: "2222", Bars: bars(flat(100, 9)...)})
+	c := config(Costs{})
+	c.Limits = StockLimits()
+	if _, err := Run(ds, fixed{"1111": 0.21}, c); err == nil {
+		t.Fatal("overweight position accepted")
+	}
+	c.Limits = Limits{MaxPositions: 5, MaxWeight: 0.6}
+	if _, err := Run(ds, fixed{"1111": 0.6, "2222": 0.6}, c); err == nil {
+		t.Fatal("leverage accepted")
+	}
+}
+
+func TestMeasureFindsPeakToTroughDrawdown(t *testing.T) {
+	m := Measure(Result{Curve: []Point{{20230101, 100}, {20230601, 120}, {20230901, 90}, {20240101, 110}}})
+	if math.Abs(m.MaxDrawdown-0.25) > 1e-9 || math.Abs(m.TotalReturn-0.1) > 1e-9 {
+		t.Fatalf("%+v", m)
+	}
+}
+
+func TestPassRequiresBothConditions(t *testing.T) {
+	benchmark := Metrics{TotalReturn: 1, MaxDrawdown: 0.3}
+	if !Passes(Metrics{TotalReturn: 1.1, MaxDrawdown: 0.3}, benchmark) ||
+		Passes(Metrics{TotalReturn: 1.1, MaxDrawdown: 0.31}, benchmark) ||
+		Passes(Metrics{TotalReturn: 1, MaxDrawdown: 0.1}, benchmark) {
+		t.Fatal("pass rule is wrong")
+	}
+}

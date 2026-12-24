@@ -1,0 +1,273 @@
+package archive
+
+import (
+	"errors"
+	"fmt"
+	"runtime"
+	"sort"
+
+	"golang.org/x/sync/errgroup"
+
+	"github.com/jyunlion/stock_analysis/internal/market"
+	"github.com/jyunlion/stock_analysis/internal/source"
+)
+
+type Reader interface {
+	Cached(key string) bool
+	Read(key string) ([]byte, error)
+	TradingDays(from, to market.Date) ([]market.Date, error)
+}
+
+type Coverage struct {
+	MissingQuotes   []market.Date
+	MissingIssued   []string
+	MissingFlows    []string
+	MissingRevenues []string
+}
+
+func (c Coverage) Complete() bool {
+	return len(c.MissingQuotes)+len(c.MissingIssued)+len(c.MissingFlows)+len(c.MissingRevenues) == 0
+}
+
+func Build(reader Reader, from, to market.Date) (*market.Dataset, Coverage, error) {
+	var coverage Coverage
+	days, err := reader.TradingDays(from, to)
+	if err != nil {
+		return nil, coverage, fmt.Errorf("load calendar: %w", err)
+	}
+	quotes, missing, err := readItems(reader, source.QuoteItems(days), source.ParseQuotes)
+	if err != nil {
+		return nil, coverage, err
+	}
+	for _, key := range missing {
+		coverage.MissingQuotes = append(coverage.MissingQuotes, days[indexOfKey(days, "quote/", key)])
+	}
+	if len(missing) == len(days) {
+		return nil, coverage, errors.New("no quotes downloaded")
+	}
+	ds := &market.Dataset{Days: days, Instruments: map[string]*market.Instrument{}}
+	addQuotes(ds, quotes)
+	if err := addActions(ds, reader, from, to); err != nil {
+		return nil, coverage, err
+	}
+	if coverage.MissingIssued, err = addIssued(ds, reader); err != nil {
+		return nil, coverage, err
+	}
+	if coverage.MissingFlows, err = addFlows(ds, reader); err != nil {
+		return nil, coverage, err
+	}
+	if coverage.MissingRevenues, err = addRevenues(ds, reader, from, to); err != nil {
+		return nil, coverage, err
+	}
+	if err := addDelistings(ds, reader); err != nil {
+		return nil, coverage, err
+	}
+	return ds, coverage, ds.Validate()
+}
+
+func readItems[T any](reader Reader, items []source.Item, parse func([]byte) ([]T, error)) ([][]T, []string, error) {
+	parsed := make([][]T, len(items))
+	var missing []string
+	var group errgroup.Group
+	group.SetLimit(runtime.NumCPU())
+	for i, item := range items {
+		if !reader.Cached(item.Key) {
+			missing = append(missing, item.Key)
+			continue
+		}
+		group.Go(func() error {
+			body, err := reader.Read(item.Key)
+			if err != nil {
+				return err
+			}
+			rows, err := parse(body)
+			if err != nil && !errors.Is(err, source.ErrNoData) {
+				return fmt.Errorf("parse %s: %w", item.Key, err)
+			}
+			parsed[i] = rows
+			return nil
+		})
+	}
+	return parsed, missing, group.Wait()
+}
+
+func indexOfKey(days []market.Date, prefix, key string) int {
+	return sort.Search(len(days), func(i int) bool { return prefix+days[i].Compact() >= key })
+}
+
+func addQuotes(ds *market.Dataset, quotes [][]source.Quote) {
+	for day, rows := range quotes {
+		for _, quote := range rows {
+			in := ds.Instruments[quote.Code]
+			if in == nil {
+				in = &market.Instrument{Code: quote.Code, FirstDay: day}
+				if !in.IsCommonStock() && !in.IsETF() {
+					continue
+				}
+				ds.Instruments[quote.Code] = in
+			}
+			in.Name = quote.Name
+			for in.FirstDay+len(in.Bars) < day {
+				in.Bars = append(in.Bars, market.Bar{})
+			}
+			in.Bars = append(in.Bars, quote.Bar)
+		}
+	}
+}
+
+func addActions(ds *market.Dataset, reader Reader, from, to market.Date) error {
+	var items []source.Item
+	for _, item := range source.ReferenceItems(from, to) {
+		if item.Key != "delisting/all" {
+			items = append(items, item)
+		}
+	}
+	parsed, missing, err := readItems(reader, items, source.ParseActions)
+	if err != nil {
+		return err
+	}
+	if len(missing) > 0 {
+		return fmt.Errorf("corporate actions not downloaded: %v", missing)
+	}
+	for _, rows := range parsed {
+		for _, row := range rows {
+			in, effective := ds.Instruments[row.Code], ds.IndexOnOrAfter(row.Date)
+			if in == nil || effective <= in.FirstDay || effective == len(ds.Days) {
+				continue
+			}
+			row.Date = ds.Days[effective]
+			in.Actions = append(in.Actions, row.Action)
+		}
+	}
+	for _, in := range ds.Instruments {
+		in.Actions = mergeSameDay(in.Actions)
+	}
+	return nil
+}
+
+func mergeSameDay(actions []market.Action) []market.Action {
+	sort.Slice(actions, func(i, j int) bool {
+		if actions[i].Date != actions[j].Date {
+			return actions[i].Date < actions[j].Date
+		}
+		return actions[i].Reference < actions[j].Reference
+	})
+	var merged []market.Action
+	for _, action := range actions {
+		last := len(merged) - 1
+		if last < 0 || merged[last].Date != action.Date {
+			merged = append(merged, action)
+			continue
+		}
+		if merged[last] != action {
+			merged[last].Reference *= action.Reference / action.PrevClose
+		}
+	}
+	return merged
+}
+
+func addIssued(ds *market.Dataset, reader Reader) ([]string, error) {
+	items := source.IssuedItems(ds.Days)
+	parsed, missing, err := readItems(reader, items, source.ParseIssued)
+	if err != nil {
+		return nil, err
+	}
+	for i, rows := range parsed {
+		date := ds.Days[indexOfKey(ds.Days, "issued/", items[i].Key)]
+		for _, row := range rows {
+			if in := ds.Instruments[row.Code]; in != nil && row.Shares > 0 {
+				in.Shares = append(in.Shares, market.ShareCount{Date: date, Issued: row.Shares})
+			}
+		}
+	}
+	return missing, nil
+}
+
+func addFlows(ds *market.Dataset, reader Reader) ([]string, error) {
+	items := source.FlowItems(ds.Days)
+	var missing []string
+	for i, item := range items {
+		if !reader.Cached(item.Key) {
+			missing = append(missing, item.Key)
+			continue
+		}
+		body, err := reader.Read(item.Key)
+		if err != nil {
+			return nil, err
+		}
+		rows, err := source.ParseFlows(body, ds.Days[i])
+		if err != nil {
+			return nil, fmt.Errorf("parse %s: %w", item.Key, err)
+		}
+		for _, row := range rows {
+			if in := ds.Instruments[row.Code]; in != nil {
+				in.Flows = append(in.Flows, row.Flow)
+			}
+		}
+	}
+	return missing, nil
+}
+
+func addRevenues(ds *market.Dataset, reader Reader, from, to market.Date) ([]string, error) {
+	var missing []string
+	for _, month := range source.Months(from, to) {
+		available, ok := market.RevenueAvailableOn(ds.Days, month)
+		if !ok {
+			continue
+		}
+		pages := []struct {
+			key   string
+			parse func([]byte) ([]source.RevenueRow, error)
+		}{
+			{source.DomesticRevenueKey(month), func(body []byte) ([]source.RevenueRow, error) { return source.ParseRevenueReport(body, month) }},
+			{source.ForeignRevenueKey(month), source.ParseForeignRevenues},
+		}
+		for _, page := range pages {
+			if !reader.Cached(page.key) {
+				missing = append(missing, page.key)
+				continue
+			}
+			body, err := reader.Read(page.key)
+			if err != nil {
+				return nil, err
+			}
+			rows, err := page.parse(body)
+			if err != nil {
+				return nil, fmt.Errorf("parse %s: %w", page.key, err)
+			}
+			for _, row := range rows {
+				if in := ds.Instruments[row.Code]; in != nil {
+					in.Revenues = append(in.Revenues, market.Revenue{Month: month, Amount: row.Amount, YearAgo: row.YearAgo, AvailableOn: available})
+				}
+			}
+		}
+	}
+	return missing, nil
+}
+
+func addDelistings(ds *market.Dataset, reader Reader) error {
+	body, err := reader.Read("delisting/all")
+	if err != nil {
+		return err
+	}
+	delistings, err := source.ParseDelistings(body)
+	if err != nil {
+		return err
+	}
+	for _, row := range delistings {
+		in := ds.Instruments[row.Code]
+		if in == nil {
+			continue
+		}
+		if row.Date > ds.Days[in.FirstDay+len(in.Bars)-1] {
+			in.DelistedOn = row.Date
+		}
+	}
+	lastDay := len(ds.Days) - 1
+	for _, in := range ds.Instruments {
+		if end := in.FirstDay + len(in.Bars) - 1; in.DelistedOn == 0 && end < lastDay {
+			in.DelistedOn = ds.Days[end+1]
+		}
+	}
+	return nil
+}

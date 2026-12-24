@@ -1,0 +1,127 @@
+package main
+
+import (
+	"flag"
+	"fmt"
+
+	"github.com/jyunlion/stock_analysis/internal/archive"
+	"github.com/jyunlion/stock_analysis/internal/backtest"
+	"github.com/jyunlion/stock_analysis/internal/market"
+	"github.com/jyunlion/stock_analysis/internal/strategy"
+)
+
+const sealedFrom market.Date = 20250101
+
+const (
+	initialCash  = 1_000_000
+	minTradeRate = 0.01
+)
+
+type period struct {
+	dataset    *string
+	start, end *string
+}
+
+func periodFlags(flags *flag.FlagSet, end string) period {
+	return period{
+		dataset: flags.String("data", defaultDataset, "資料檔"),
+		start:   flags.String("from", "2013-07-01", "回測起始日期"),
+		end:     flags.String("to", end, "回測結束日期"),
+	}
+}
+
+func (p period) load() (*market.Dataset, backtest.Config, error) {
+	config := backtest.Config{Cash: initialCash, Costs: backtest.DefaultCosts(), MinTradeRate: minTradeRate}
+	var err error
+	if config.Start, err = market.ParseDate(*p.start); err != nil {
+		return nil, config, err
+	}
+	if config.End, err = market.ParseDate(*p.end); err != nil {
+		return nil, config, err
+	}
+	ds, err := archive.Load(*p.dataset)
+	if err != nil {
+		return nil, config, fmt.Errorf("讀取資料檔失敗，請先執行 stockbt build：%w", err)
+	}
+	return ds, config, nil
+}
+
+func benchmark(args []string) error {
+	flags := flag.NewFlagSet("benchmark", flag.ContinueOnError)
+	options := periodFlags(flags, "2024-12-31")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	ds, config, err := options.load()
+	if err != nil {
+		return err
+	}
+	result, err := runBenchmark(ds, config)
+	if err != nil {
+		return err
+	}
+	printReport([]string{"0050 含息"}, []backtest.Result{result})
+	return nil
+}
+
+func runBenchmark(ds *market.Dataset, config backtest.Config) (backtest.Result, error) {
+	config.Limits = backtest.SingleAssetLimits()
+	return backtest.Run(ds, &strategy.BuyAndHold{Code: strategy.BenchmarkCode}, config)
+}
+
+func runBacktest(args []string) error {
+	flags := flag.NewFlagSet("backtest", flag.ContinueOnError)
+	options := periodFlags(flags, "2024-12-31")
+	unseal := flags.Bool("unseal", false, "解除封存期間，只能在策略定案後使用一次")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	ds, config, err := options.load()
+	if err != nil {
+		return err
+	}
+	if err := checkSeal(config.End, *unseal); err != nil {
+		return err
+	}
+	baseline, err := runBenchmark(ds, config)
+	if err != nil {
+		return err
+	}
+	config.Limits = backtest.StockLimits()
+	result, err := backtest.Run(ds, strategy.DefaultMomentum(), config)
+	if err != nil {
+		return err
+	}
+	printReport([]string{"動能規則", "0050 含息"}, []backtest.Result{result, baseline})
+	verdict := "未過關"
+	if backtest.Passes(backtest.Measure(result), backtest.Measure(baseline)) {
+		verdict = "過關"
+	}
+	fmt.Println("\n過關標準（報酬贏過 0050，且最大回撤不比 0050 差）：", verdict)
+	return nil
+}
+
+func checkSeal(end market.Date, unseal bool) error {
+	if end >= sealedFrom && !unseal {
+		return fmt.Errorf("%s 之後是封存的測試期間，策略定案後才能加上 --unseal 測試", sealedFrom)
+	}
+	return nil
+}
+
+func printReport(names []string, results []backtest.Result) {
+	for i, result := range results {
+		metrics := backtest.Measure(result)
+		first, last := result.Curve[0], result.Curve[len(result.Curve)-1]
+		fmt.Printf("\n【%s】%s ～ %s\n", names[i], first.Date, last.Date)
+		fmt.Printf("  期末資產：%.0f 元（期初 %.0f 元）\n", last.Equity, result.InitialCash)
+		fmt.Printf("  總報酬：%.1f%%　年化報酬：%.2f%%\n", metrics.TotalReturn*100, metrics.CAGR*100)
+		fmt.Printf("  最大回撤：%.2f%%　年化波動：%.1f%%　Sharpe：%.2f\n", metrics.MaxDrawdown*100, metrics.Volatility*100, metrics.Sharpe)
+		fmt.Printf("  交易：%d 筆　交易成本：%.0f 元　年週轉率：%.1f 倍\n", result.Trades, result.Costs, metrics.Turnover)
+		fmt.Printf("  因漲跌停或停牌未成交：%d 次　持有到下市：%d 次\n", result.BlockedOrders, len(result.Settlements))
+		fmt.Print("  各年度：")
+		for _, year := range backtest.Yearly(result) {
+			fmt.Printf(" %d年 %+.1f%%", year.Year, year.Return*100)
+		}
+		fmt.Println()
+	}
+}

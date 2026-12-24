@@ -1,0 +1,63 @@
+package source
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"testing"
+	"time"
+)
+
+func TestFetchRetriesBlockedPageAndKeepsOnlyValidContent(t *testing.T) {
+	calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		if calls == 1 {
+			http.Redirect(w, r, "/blocked", http.StatusTemporaryRedirect)
+			return
+		}
+		_, _ = w.Write([]byte("good"))
+	}))
+	defer server.Close()
+	client := NewClient(t.TempDir(), time.Millisecond)
+	if err := client.Fetch(context.Background(), "kind/one", server.URL, func([]byte) error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	body, err := client.Read("kind/one")
+	if err != nil || string(body) != "good" || calls != 2 {
+		t.Fatalf("%q %v calls=%d", body, err, calls)
+	}
+}
+
+func TestFetchAllRefreshesFilesSavedBeforeTheirPeriodEnded(t *testing.T) {
+	calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls++
+		_, _ = w.Write([]byte("good"))
+	}))
+	defer server.Close()
+	client := NewClient(t.TempDir(), time.Millisecond)
+	item := Item{Key: "calendar/202402", URL: server.URL, Settled: 20240231, Validate: func([]byte) error { return nil }}
+	fetchAt := func(saved time.Time) {
+		t.Helper()
+		if err := client.FetchAll(context.Background(), []Item{item}); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(client.path(item.Key), saved, saved); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fetchAt(time.Date(2024, 2, 15, 0, 0, 0, 0, time.UTC))
+	fetchAt(time.Date(2024, 3, 2, 0, 0, 0, 0, time.UTC))
+	fetchAt(time.Date(2024, 3, 2, 0, 0, 0, 0, time.UTC))
+	if calls != 2 {
+		t.Fatalf("calls = %d", calls)
+	}
+}
+
+func TestEndOfNextMonthCrossesYear(t *testing.T) {
+	if got := endOfNextMonth(202312); got != 20240131 {
+		t.Fatalf("got %d", got)
+	}
+}

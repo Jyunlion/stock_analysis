@@ -1,0 +1,315 @@
+package backtest
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"sort"
+
+	"github.com/jyunlion/stock_analysis/internal/market"
+)
+
+type Strategy interface {
+	Targets(view market.View) map[string]float64
+}
+
+type Costs struct {
+	CommissionRate float64
+	MinCommission  float64
+	StockTaxRate   float64
+	ETFTaxRate     float64
+	SlippageRate   float64
+}
+
+func DefaultCosts() Costs {
+	return Costs{CommissionRate: 0.001425, MinCommission: 20, StockTaxRate: 0.003, ETFTaxRate: 0.001, SlippageRate: 0.001}
+}
+
+type Limits struct {
+	MaxPositions int
+	MaxWeight    float64
+}
+
+func StockLimits() Limits { return Limits{MaxPositions: 10, MaxWeight: 0.20} }
+
+func SingleAssetLimits() Limits { return Limits{MaxPositions: 1, MaxWeight: 1} }
+
+type Config struct {
+	Start, End   market.Date
+	Cash         float64
+	Costs        Costs
+	Limits       Limits
+	MinTradeRate float64
+}
+
+type Point struct {
+	Date   market.Date
+	Equity float64
+}
+
+type Settlement struct {
+	Date market.Date
+	Code string
+	Cash float64
+}
+
+type Result struct {
+	Curve         []Point
+	InitialCash   float64
+	Costs         float64
+	TradedValue   float64
+	Trades        int
+	BlockedOrders int
+	Settlements   []Settlement
+}
+
+type position struct {
+	units float64
+	price float64
+}
+
+type simulation struct {
+	dataset   *market.Dataset
+	config    Config
+	cash      float64
+	positions map[string]*position
+	exits     map[string]bool
+	result    Result
+}
+
+func Run(ds *market.Dataset, strategy Strategy, config Config) (Result, error) {
+	if config.Cash <= 0 {
+		return Result{}, errors.New("cash must be positive")
+	}
+	first, last := ds.IndexOnOrAfter(config.Start), ds.IndexOnOrBefore(config.End)
+	if last-first < 1 {
+		return Result{}, fmt.Errorf("no trading days between %s and %s", config.Start, config.End)
+	}
+	s := &simulation{
+		dataset: ds, config: config, cash: config.Cash,
+		positions: map[string]*position{}, exits: map[string]bool{},
+		result: Result{InitialCash: config.Cash},
+	}
+	targets, err := s.decide(strategy, first)
+	if err != nil {
+		return Result{}, err
+	}
+	s.record(first)
+	for day := first + 1; day <= last; day++ {
+		s.applyActions(day)
+		s.settleDelisted(day)
+		s.trade(day, targets)
+		targets = nil
+		s.markToClose(day)
+		s.record(day)
+		if s.isLastTradingDayOfWeek(day) {
+			if targets, err = s.decide(strategy, day); err != nil {
+				return Result{}, err
+			}
+		}
+	}
+	return s.result, nil
+}
+
+func (s *simulation) isLastTradingDayOfWeek(day int) bool {
+	return day+1 < len(s.dataset.Days) && !s.dataset.Days[day].SameWeek(s.dataset.Days[day+1])
+}
+
+func (s *simulation) decide(strategy Strategy, day int) (map[string]float64, error) {
+	targets := strategy.Targets(market.NewView(s.dataset, day))
+	if targets == nil {
+		return nil, nil
+	}
+	if len(targets) > s.config.Limits.MaxPositions {
+		return nil, fmt.Errorf("%s: %d positions exceed limit %d", s.dataset.Days[day], len(targets), s.config.Limits.MaxPositions)
+	}
+	total := 0.0
+	for code, weight := range targets {
+		if math.IsNaN(weight) || weight <= 0 || weight > s.config.Limits.MaxWeight+1e-9 {
+			return nil, fmt.Errorf("%s: weight %.4f of %s is outside limit", s.dataset.Days[day], weight, code)
+		}
+		if _, ok := s.dataset.Instruments[code]; !ok {
+			return nil, fmt.Errorf("unknown instrument %s", code)
+		}
+		total += weight
+	}
+	if total > 1+1e-9 {
+		return nil, fmt.Errorf("%s: total weight %.4f needs leverage", s.dataset.Days[day], total)
+	}
+	return targets, nil
+}
+
+func (s *simulation) applyActions(day int) {
+	for code, held := range s.positions {
+		if action, ok := s.dataset.Instruments[code].ActionOn(s.dataset.Days[day]); ok {
+			held.units *= action.UnitMultiplier()
+			held.price = action.Reference
+		}
+	}
+}
+
+func (s *simulation) settleDelisted(day int) {
+	for _, code := range sortedKeys(s.positions) {
+		in := s.dataset.Instruments[code]
+		if in.DelistedOn == 0 || in.DelistedOn > s.dataset.Days[day] {
+			continue
+		}
+		held := s.positions[code]
+		value := held.units * held.price
+		cost := s.commission(value) + value*s.taxRate(in)
+		s.cash += value - cost
+		s.result.Costs += cost
+		s.result.Settlements = append(s.result.Settlements, Settlement{s.dataset.Days[day], code, value - cost})
+		delete(s.positions, code)
+		delete(s.exits, code)
+	}
+}
+
+func (s *simulation) trade(day int, targets map[string]float64) {
+	equity := s.equity()
+	desired := map[string]float64{}
+	if targets != nil {
+		clear(s.exits)
+		for code, held := range s.positions {
+			value := targets[code] * equity
+			if value == 0 {
+				s.exits[code] = true
+			} else if excess := held.units*held.price - value; excess > s.config.MinTradeRate*equity {
+				s.sell(day, code, excess/held.price)
+			}
+		}
+		for code, weight := range targets {
+			desired[code] = weight * equity
+		}
+	}
+	for _, code := range sortedKeys(s.exits) {
+		if s.sell(day, code, s.positions[code].units) {
+			delete(s.exits, code)
+		}
+	}
+	for _, code := range sortedKeys(desired) {
+		current := 0.0
+		if held := s.positions[code]; held != nil {
+			current = held.units * held.price
+		}
+		if gap := desired[code] - current; gap > s.config.MinTradeRate*equity {
+			s.buy(day, code, gap)
+		}
+	}
+}
+
+func (s *simulation) quote(day int, code string) (open, down, up float64, ok bool) {
+	in := s.dataset.Instruments[code]
+	bar, exists := in.BarAt(day)
+	if !exists || !bar.Traded() {
+		return 0, 0, 0, false
+	}
+	reference := 0.0
+	if action, found := in.ActionOn(s.dataset.Days[day]); found {
+		reference = action.Reference
+	} else {
+		for d := day - 1; d >= in.FirstDay && reference == 0; d-- {
+			if previous, _ := in.BarAt(d); previous.Traded() {
+				reference = previous.Close
+			}
+		}
+	}
+	if reference == 0 {
+		return bar.Open, 0, math.Inf(1), true
+	}
+	down, up = market.PriceLimits(reference, s.dataset.Days[day], in.IsETF())
+	return bar.Open, down, up, true
+}
+
+func (s *simulation) sell(day int, code string, units float64) bool {
+	open, down, _, ok := s.quote(day, code)
+	if !ok || open <= down+1e-6 {
+		s.result.BlockedOrders++
+		return false
+	}
+	held := s.positions[code]
+	units = min(units, held.units)
+	value := units * open * (1 - s.config.Costs.SlippageRate)
+	fees := s.commission(value) + value*s.taxRate(s.dataset.Instruments[code])
+	s.cash += value - fees
+	s.addTrade(value, fees+units*open*s.config.Costs.SlippageRate)
+	held.units -= units
+	held.price = open
+	if held.units < 1e-6 {
+		delete(s.positions, code)
+	}
+	return true
+}
+
+func (s *simulation) buy(day int, code string, budget float64) {
+	open, _, up, ok := s.quote(day, code)
+	if !ok || open >= up-1e-6 {
+		s.result.BlockedOrders++
+		return
+	}
+	price := open * (1 + s.config.Costs.SlippageRate)
+	budget = min(budget, s.cash)
+	spendable := min(budget/(1+s.config.Costs.CommissionRate), budget-s.config.Costs.MinCommission)
+	units := math.Floor(spendable / price)
+	if units < 1 {
+		return
+	}
+	value := units * price
+	fees := s.commission(value)
+	s.cash -= value + fees
+	s.addTrade(value, fees+units*open*s.config.Costs.SlippageRate)
+	held := s.positions[code]
+	if held == nil {
+		held = &position{}
+		s.positions[code] = held
+	}
+	held.units += units
+	held.price = open
+}
+
+func (s *simulation) addTrade(value, cost float64) {
+	s.result.Trades++
+	s.result.TradedValue += value
+	s.result.Costs += cost
+}
+
+func (s *simulation) commission(value float64) float64 {
+	return max(value*s.config.Costs.CommissionRate, s.config.Costs.MinCommission)
+}
+
+func (s *simulation) taxRate(in *market.Instrument) float64 {
+	if in.IsETF() {
+		return s.config.Costs.ETFTaxRate
+	}
+	return s.config.Costs.StockTaxRate
+}
+
+func (s *simulation) markToClose(day int) {
+	for code, held := range s.positions {
+		if bar, ok := s.dataset.Instruments[code].BarAt(day); ok && bar.Traded() {
+			held.price = bar.Close
+		}
+	}
+}
+
+func (s *simulation) equity() float64 {
+	total := s.cash
+	for _, code := range sortedKeys(s.positions) {
+		held := s.positions[code]
+		total += held.units * held.price
+	}
+	return total
+}
+
+func (s *simulation) record(day int) {
+	s.result.Curve = append(s.result.Curve, Point{s.dataset.Days[day], s.equity()})
+}
+
+func sortedKeys[V any](items map[string]V) []string {
+	keys := make([]string, 0, len(items))
+	for key := range items {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
+}

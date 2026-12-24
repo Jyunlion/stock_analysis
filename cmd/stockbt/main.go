@@ -1,0 +1,127 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"os"
+	"os/signal"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/jyunlion/stock_analysis/internal/market"
+	"github.com/jyunlion/stock_analysis/internal/source"
+)
+
+const firstDate = "2012-05-02"
+
+const usage = `用法：stockbt <指令> [參數]
+
+指令：
+  fetch      從證交所與公開資訊觀測站下載歷史資料（可中斷後續傳）
+  build      整理原始資料，建立回測用的資料檔並檢查品質
+  benchmark  計算 0050 含息報酬與最大回撤
+  backtest   用歷史資料回測策略，並和 0050 比較
+
+每個指令都可以加 -h 查看參數。`
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := run(ctx, os.Args[1:]); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return
+		}
+		fmt.Fprintln(os.Stderr, "執行失敗：", err)
+		os.Exit(1)
+	}
+}
+
+func run(ctx context.Context, args []string) error {
+	if len(args) == 0 {
+		fmt.Println(usage)
+		return nil
+	}
+	switch args[0] {
+	case "fetch":
+		return fetch(ctx, args[1:])
+	case "build":
+		return build(args[1:])
+	case "benchmark":
+		return benchmark(args[1:])
+	case "backtest":
+		return runBacktest(args[1:])
+	case "-h", "--help", "help":
+		fmt.Println(usage)
+		return nil
+	default:
+		return fmt.Errorf("沒有 %q 這個指令\n\n%s", args[0], usage)
+	}
+}
+
+func fetch(ctx context.Context, args []string) error {
+	flags := flag.NewFlagSet("fetch", flag.ContinueOnError)
+	dir := flags.String("raw", "data/raw", "原始資料資料夾")
+	fromText := flags.String("from", firstDate, "起始日期")
+	toText := flags.String("to", time.Now().AddDate(0, 0, -1).Format("2006-01-02"), "結束日期")
+	only := flags.String("only", "reference,quote,issued,flow,revenue", "要下載的資料，以逗號分隔")
+	interval := flags.Duration("interval", 3*time.Second, "每次請求的最短間隔")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	from, err := market.ParseDate(*fromText)
+	if err != nil {
+		return err
+	}
+	to, err := market.ParseDate(*toText)
+	if err != nil {
+		return err
+	}
+	client := source.NewClient(*dir, *interval)
+	var days []market.Date
+	loadDays := func() error {
+		if days != nil {
+			return nil
+		}
+		if err := client.FetchAll(ctx, source.CalendarItems(from, to)); err != nil {
+			return err
+		}
+		days, err = client.TradingDays(from, to)
+		return err
+	}
+	for _, kind := range strings.Split(*only, ",") {
+		var items []source.Item
+		if kind != "reference" && kind != "revenue" {
+			if err := loadDays(); err != nil {
+				return err
+			}
+		}
+		switch kind {
+		case "reference":
+			items = source.ReferenceItems(from, to)
+		case "quote":
+			items = source.QuoteItems(days)
+		case "issued":
+			items = source.IssuedItems(days)
+		case "flow":
+			items = source.FlowItems(days)
+		case "revenue":
+			if err := client.FetchAll(ctx, source.ReportIndexItems(from, to)); err != nil {
+				return err
+			}
+			reports, err := client.DomesticRevenueItems(from, to)
+			if err != nil {
+				return err
+			}
+			items = append(reports, source.ForeignRevenueItems(from, to)...)
+		default:
+			return fmt.Errorf("沒有 %q 這種資料", kind)
+		}
+		if err := client.FetchAll(ctx, items); err != nil {
+			return err
+		}
+	}
+	return nil
+}
