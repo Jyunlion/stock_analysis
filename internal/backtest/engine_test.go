@@ -224,3 +224,28 @@ func TestLastYearsKeepsOnlyTheRecentPeriod(t *testing.T) {
 		t.Fatal("a short history has no last ten years")
 	}
 }
+
+func TestOddsOfBeatingFollowTheHistoricalEdge(t *testing.T) {
+	curve := func(gain func(day int) float64) Result {
+		points := []Point{{20200101, 100}}
+		for day := range 600 {
+			points = append(points, Point{20200102, points[day].Equity * (1 + gain(day))})
+		}
+		return Result{Curve: points}
+	}
+	flat := curve(func(int) float64 { return 0 })
+	better := curve(func(int) float64 { return 0.001 })
+	noisy := curve(func(day int) float64 { return 0.02*float64(day/20%2) - 0.0099 })
+	if odds, ok := OddsOfBeating(better, flat, 1); !ok || odds != 1 {
+		t.Errorf("steady winner = %v %v", odds, ok)
+	}
+	if odds, ok := OddsOfBeating(flat, better, 1); !ok || odds != 0 {
+		t.Errorf("steady loser = %v %v", odds, ok)
+	}
+	if odds, ok := OddsOfBeating(noisy, flat, 1); !ok || odds < 0.3 || odds > 0.7 {
+		t.Errorf("coin flip = %v %v", odds, ok)
+	}
+	if _, ok := OddsOfBeating(Result{Curve: flat.Curve[:100]}, Result{Curve: flat.Curve[:100]}, 1); ok {
+		t.Error("a short history gave an estimate")
+	}
+}

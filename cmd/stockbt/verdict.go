@@ -40,6 +40,11 @@ func printVerdict(out io.Writer, result, baseline backtest.Result) {
 		a, b := backtest.Measure(recent), backtest.Measure(recentReference)
 		write("- 只看最後 %d 年：年化 %.1f%%，0050 是 %.1f%%，%s\n", recentYears, a.CAGR*100, b.CAGR*100, verdictOf(a, b))
 	}
+	oneYear, known := backtest.OddsOfBeating(result, baseline, 1)
+	if known {
+		threeYears, _ := backtest.OddsOfBeating(result, baseline, 3)
+		write("- 如果未來和這段期間相似，持有 1 年贏過 0050 的機率約 %.0f%%，持有 3 年約 %.0f%%\n", oneYear*100, threeYears*100)
+	}
 	write("- 交易成本平均每年吃掉資產的 %.1f%%，上面的報酬已經扣除\n", mine.CostRate*100)
 }
 
