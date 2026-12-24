@@ -175,3 +175,29 @@ func TestPassRequiresBothConditions(t *testing.T) {
 		t.Fatal("pass rule is wrong")
 	}
 }
+
+func TestFillsAndHoldingsExplainCash(t *testing.T) {
+	in := &market.Instrument{Code: "1111", Bars: bars(flat(100, 9)...)}
+	result := run(t, dataset(in), byDate{days[0]: {"1111": 0.5}}, config(DefaultCosts()))
+	if len(result.Fills) != 1 || len(result.Holdings) != 1 || result.Next != nil {
+		t.Fatalf("fills=%v holdings=%v next=%v", result.Fills, result.Holdings, result.Next)
+	}
+	fill := result.Fills[0]
+	if fill.Date != days[1] || fill.Units != result.Holdings[0].Units || math.Abs(1_000_000-fill.Units*fill.Price-fill.Fees-result.Cash) > 1e-6 {
+		t.Fatalf("fill %+v does not explain cash %v", fill, result.Cash)
+	}
+}
+
+func TestPreviewReturnsTargetsWithoutTradingOnFirstDay(t *testing.T) {
+	in := &market.Instrument{Code: "1111", Bars: bars(flat(100, 9)...)}
+	options := config(Costs{})
+	options.End = days[0]
+	if _, err := Run(dataset(in), byDate{}, options); err == nil {
+		t.Fatal("a single day is not a backtest")
+	}
+	options.PreviewNext = true
+	result := run(t, dataset(in), byDate{days[0]: {"1111": 1}}, options)
+	if result.Next["1111"] != 1 || len(result.Fills) != 0 || result.Cash != 1_000_000 {
+		t.Fatalf("%+v", result)
+	}
+}

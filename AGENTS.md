@@ -9,7 +9,7 @@ only point here. Keep it short: every line costs context in every session.
 
 If a field below is still a placeholder, infer it from the repo (package.json, Makefile, pyproject.toml, go.mod, CI config) and fill it in.
 
-- **What it is:** CLI that downloads Taiwan stock history, trains a stock-ranking model, backtests strategies and compares them with the 0050 total return.
+- **What it is:** CLI that downloads Taiwan stock history, trains a stock-ranking model, backtests and paper-trades strategies, and compares them with the 0050 total return.
 - **Stack:** Go (version in `go.mod`), standard library first; no database or UI.
 - **Layout:** `cmd/stockbt` (commands), `internal/{market,source,archive,backtest,strategy,gbdt,model}`, see `docs/architecture.md`; `data/` is local and git-ignored.
 

@@ -40,6 +40,7 @@ type Config struct {
 	Costs        Costs
 	Limits       Limits
 	MinTradeRate float64
+	PreviewNext  bool
 }
 
 type Point struct {
@@ -53,6 +54,20 @@ type Settlement struct {
 	Cash float64
 }
 
+type Fill struct {
+	Date  market.Date
+	Code  string
+	Units float64
+	Price float64
+	Fees  float64
+}
+
+type Holding struct {
+	Code  string
+	Units float64
+	Price float64
+}
+
 type Result struct {
 	Curve         []Point
 	InitialCash   float64
@@ -61,6 +76,10 @@ type Result struct {
 	Trades        int
 	BlockedOrders int
 	Settlements   []Settlement
+	Fills         []Fill
+	Holdings      []Holding
+	Cash          float64
+	Next          map[string]float64
 }
 
 type position struct {
@@ -82,7 +101,7 @@ func Run(ds *market.Dataset, strategy Strategy, config Config) (Result, error) {
 		return Result{}, errors.New("cash must be positive")
 	}
 	first, last := ds.IndexOnOrAfter(config.Start), ds.IndexOnOrBefore(config.End)
-	if last-first < 1 {
+	if last < first || (last == first && !config.PreviewNext) {
 		return Result{}, fmt.Errorf("no trading days between %s and %s", config.Start, config.End)
 	}
 	s := &simulation{
@@ -107,6 +126,15 @@ func Run(ds *market.Dataset, strategy Strategy, config Config) (Result, error) {
 				return Result{}, err
 			}
 		}
+	}
+	if s.config.PreviewNext {
+		if s.result.Next, err = s.decide(strategy, last); err != nil {
+			return Result{}, err
+		}
+	}
+	s.result.Cash = s.cash
+	for _, code := range sortedKeys(s.positions) {
+		s.result.Holdings = append(s.result.Holdings, Holding{code, s.positions[code].units, s.positions[code].price})
 	}
 	return s.result, nil
 }
@@ -233,6 +261,7 @@ func (s *simulation) sell(day int, code string, units float64) bool {
 	fees := s.commission(value) + value*s.taxRate(s.dataset.Instruments[code])
 	s.cash += value - fees
 	s.addTrade(value, fees+units*open*s.config.Costs.SlippageRate)
+	s.result.Fills = append(s.result.Fills, Fill{s.dataset.Days[day], code, -units, value / units, fees})
 	held.units -= units
 	held.price = open
 	if held.units < 1e-6 {
@@ -258,6 +287,7 @@ func (s *simulation) buy(day int, code string, budget float64) {
 	fees := s.commission(value)
 	s.cash -= value + fees
 	s.addTrade(value, fees+units*open*s.config.Costs.SlippageRate)
+	s.result.Fills = append(s.result.Fills, Fill{s.dataset.Days[day], code, units, price, fees})
 	held := s.positions[code]
 	if held == nil {
 		held = &position{}

@@ -17,7 +17,7 @@ func train(args []string) error {
 	dataset := flags.String("data", defaultDataset, "資料檔")
 	output := flags.String("out", defaultModels, "輸出的模型檔")
 	first := flags.Int("from-year", 2016, "第一個要預測的年份")
-	last := flags.Int("to-year", 2024, "最後一個要預測的年份，每年只用該年以前的資料訓練")
+	last := flags.Int("to-year", 2025, "最後一個要預測的年份，每年只用該年以前的資料訓練")
 	seed := flags.Uint64("seed", 1, "亂數種子")
 	if err := flags.Parse(args); err != nil {
 		return err

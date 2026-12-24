@@ -215,3 +215,22 @@ func TestSeedRangeSplitsModelsWithoutOverlap(t *testing.T) {
 		t.Fatalf("got %d, %d and %d models", len(all), len(first), len(second))
 	}
 }
+
+func TestFrozenModelRanksYearsAfterItsTraining(t *testing.T) {
+	ds := syntheticMarket(800)
+	models, err := Train(ds, smallConfig(), 2021, 2022)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ranker, year, err := models.Frozen()
+	if err != nil || year != 2022 {
+		t.Fatalf("got year %d, %v", year, err)
+	}
+	view := market.NewView(ds, ds.IndexOnOrAfter(20230110))
+	if got := ranker.Rank(view); len(got) != sampleStocks || !slices.Equal(got, models.rankWith(view, 2022)) {
+		t.Fatalf("ranked %d stocks", len(got))
+	}
+	if _, _, err := (&WalkForward{}).Frozen(); err == nil {
+		t.Fatal("empty model accepted")
+	}
+}

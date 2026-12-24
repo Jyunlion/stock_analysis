@@ -1,6 +1,7 @@
 package model
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"sort"
@@ -35,6 +36,24 @@ func (w *WalkForward) SeedRange(first, count int) *WalkForward {
 	return part
 }
 
+func (w *WalkForward) Frozen() (Ranker, int, error) {
+	latest := 0
+	for year := range w.Members {
+		latest = max(latest, year)
+	}
+	if len(w.Members[latest]) == 0 {
+		return nil, 0, errors.New("no trained model")
+	}
+	return frozenRanker{models: w, year: latest}, latest, nil
+}
+
+type frozenRanker struct {
+	models *WalkForward
+	year   int
+}
+
+func (f frozenRanker) Rank(view market.View) []string { return f.models.rankWith(view, f.year) }
+
 type MemoizedRanker struct {
 	ranker Ranker
 	ranked sync.Map
@@ -52,9 +71,13 @@ func (m *MemoizedRanker) Rank(view market.View) []string {
 }
 
 func (w *WalkForward) Rank(view market.View) []string {
+	return w.rankWith(view, int(view.Date())/10000)
+}
+
+func (w *WalkForward) rankWith(view market.View, year int) []string {
 	section := Extract(view, w.Universe)
 	scores := make([]float64, len(section.Codes))
-	for _, member := range w.Members[int(section.Date)/10000] {
+	for _, member := range w.Members[year] {
 		predictions := make([]float64, len(section.Rows))
 		for i, row := range section.Rows {
 			predictions[i] = member.Predict(row)
