@@ -116,6 +116,33 @@ func FlowItems(days []market.Date) []Item {
 	return items
 }
 
+func MarginKey(day market.Date) string { return "margin/" + day.Compact() }
+
+func MarginDays(days []market.Date) []market.Date {
+	var chosen []market.Date
+	for i := 1; i+1 < len(days); i++ {
+		if !days[i].SameWeek(days[i+1]) {
+			chosen = append(chosen, days[i-1])
+		}
+	}
+	return chosen
+}
+
+func MarginItems(days []market.Date) []Item {
+	var items []Item
+	for _, day := range MarginDays(days) {
+		items = append(items, Item{
+			Key: MarginKey(day),
+			URL: fmt.Sprintf("%s/marginTrading/MI_MARGN?date=%s&selectType=STOCK&response=json", exchangeURL, day.Compact()),
+			Validate: func(body []byte) error {
+				_, err := ParseMargins(body, day)
+				return err
+			},
+		})
+	}
+	return items
+}
+
 func IssuedItems(days []market.Date) []Item {
 	var items []Item
 	for i, day := range days {

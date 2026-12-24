@@ -119,6 +119,8 @@ func fetch(ctx context.Context, args []string) error {
 			items = source.QuoteItems(days)
 		case "issued":
 			items = source.IssuedItems(days)
+		case "margin":
+			items = source.MarginItems(days)
 		case "flow":
 			items = source.FlowItems(days)
 		case "revenue":

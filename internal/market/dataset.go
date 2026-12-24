@@ -30,6 +30,11 @@ type Flow struct {
 	Foreign, Trust, Dealer float64
 }
 
+type Margin struct {
+	Date               Date
+	Long, Short, Limit float64
+}
+
 type Revenue struct {
 	Month       int
 	Amount      float64
@@ -45,6 +50,7 @@ type Instrument struct {
 	Actions    []Action
 	Shares     []ShareCount
 	Flows      []Flow
+	Margins    []Margin
 	Revenues   []Revenue
 	DelistedOn Date
 }

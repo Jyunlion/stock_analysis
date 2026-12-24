@@ -12,6 +12,8 @@ const (
 	flowDays      = 60
 	neutralRank   = 0.5
 	maxRevenueLag = 3
+	marginWeeks   = 4
+	maxMarginLag  = 5
 )
 
 var FeatureNames = []string{
@@ -21,6 +23,7 @@ var FeatureNames = []string{
 	"foreign_flow_5", "foreign_flow_20", "foreign_flow_60",
 	"trust_flow_5", "trust_flow_20", "trust_flow_60", "dealer_flow_20",
 	"revenue_growth_1", "revenue_growth_3", "revenue_growth_12", "revenue_acceleration", "revenue_to_high_12", "revenue_to_price",
+	"margin_ratio", "margin_change_4w", "margin_usage", "short_to_margin",
 }
 
 type CrossSection struct {
@@ -53,6 +56,7 @@ func rawFeatures(view market.View, code string) ([]float64, bool) {
 	values = append(values, liquidityFeatures(view.Turnovers(code, 120), capital)...)
 	values = append(values, flowFeatures(view, code, issued)...)
 	values = append(values, revenueFeatures(view.Revenues(code), int(view.Date())/100, capital)...)
+	values = append(values, marginFeatures(view, code, issued)...)
 	return values, true
 }
 
@@ -142,6 +146,19 @@ func revenueFeatures(revenues []market.Revenue, currentMonth int, capital float6
 		year += revenue.Amount
 	}
 	return []float64{growth(1), growth(3), growth(12), growth(3) - growth(12), ratio(recent[11].Amount, high), ratio(year, capital)}
+}
+
+func marginFeatures(view market.View, code string, issued float64) []float64 {
+	missing := []float64{math.NaN(), math.NaN(), math.NaN(), math.NaN()}
+	margins := view.MarginsBeforeToday(code, marginWeeks+1)
+	if len(margins) == 0 || margins[len(margins)-1].Date < view.DateBefore(maxMarginLag) {
+		return missing
+	}
+	latest, change := margins[len(margins)-1], math.NaN()
+	if len(margins) == marginWeeks+1 {
+		change = ratio(latest.Long-margins[0].Long, issued)
+	}
+	return []float64{ratio(latest.Long, issued), change, ratio(latest.Long, latest.Limit), ratio(latest.Short, latest.Long)}
 }
 
 func monthsBetween(from, to int) int { return (to/100-from/100)*12 + to%100 - from%100 }

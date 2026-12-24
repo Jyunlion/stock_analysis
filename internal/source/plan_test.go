@@ -26,3 +26,10 @@ func TestPlanSkipsDataTheExchangeNeverPublished(t *testing.T) {
 		t.Fatalf("reductions = %v", reductions)
 	}
 }
+
+func TestMarginDaysPrecedeEachWeeksLastTradingDay(t *testing.T) {
+	days := []market.Date{20260622, 20260623, 20260624, 20260625, 20260626, 20260629, 20260630}
+	if got := MarginDays(days); len(got) != 1 || got[0] != 20260625 {
+		t.Fatalf("got %v", got)
+	}
+}
