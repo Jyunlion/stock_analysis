@@ -41,8 +41,10 @@
 | 19 | 驗證 | 功能 | 身為投資人，我想要用 2016 年的模型回測更早的年份，以便資料一到就能照事先寫好的規則檢驗 | 高 | 低 | 完成 | [#19](https://github.com/Jyunlion/stock_analysis/pull/19) |
 | 20 | 模型與訊號 | 功能 | 身為投資人，我想要模型參考融資融券餘額，以便多一種和股價不同來源的訊號 | 高 | 中 | 待辦（等 #8 下載完再抓，採用條件已寫在 `docs/plans/2026-12-25-margin-signals.md`） | |
 | 21 | 驗證 | 品質 | 身為第一次使用的投資人，我想要一句話結論與清楚的下一步，以便不誤判成績、不卡住 | 高 | 低 | 完成 | [#20](https://github.com/Jyunlion/stock_analysis/pull/20) |
+| 22 | 模擬交易 | 品質 | 身為投資人，我想要從訓練到買賣清單的完整流程有自動測試，以便第一次模擬交易不出錯 | 高 | 低 | 完成 | [#22](https://github.com/Jyunlion/stock_analysis/pull/22) |
+| 23 | 模擬交易 | 功能 | 身為投資人，我想要下載被交易所擋下後自動等待再續傳，以便不用守在電腦前 | 中 | 低 | 進行中 | `feat/fetch-cooldown` |
 | 14 | 驗證 | 品質 | 身為投資人，我想要報表直接說出哪幾年輸、最近幾年如何，並在打錯參數時提醒我，以便不被「過關」兩個字誤導 | 高 | 中 | 完成 | [#12](https://github.com/Jyunlion/stock_analysis/pull/12) |
-| 9 | 模擬交易 | 功能 | 身為投資人，我想要每週自動更新資料並記錄模擬交易結果，以便累積至少 3 個月的紀錄 | 高 | 中 | 待辦（步驟已寫好，12-28 收盤後才有第一筆資料，12-31 收盤後產生第一次目標持股） | [#8](https://github.com/Jyunlion/stock_analysis/pull/8) |
+| 9 | 模擬交易 | 功能 | 身為投資人，我想要每週自動更新資料並記錄模擬交易結果，以便累積至少 3 個月的紀錄 | 高 | 中 | 待辦（步驟已寫好，12-28 收盤後產生第一批買進清單，12-29 成交，之後每週最後一個交易日換股） | [#8](https://github.com/Jyunlion/stock_analysis/pull/8) |
 
 ### #5 提高模型優勢
 - 驗收條件：
@@ -93,6 +95,7 @@
 | 13 | #17 | [#17](https://github.com/Jyunlion/stock_analysis/pull/17) | 12-25 04:58 | 12-25 05:02 | 12-25 05:03 | 0 | 輸出與加速前完全相同 |
 | 14 | #18、#19 | [#18](https://github.com/Jyunlion/stock_analysis/pull/18)、[#19](https://github.com/Jyunlion/stock_analysis/pull/19) | 12-25 05:03 | 12-25 05:06 | 12-25 05:07 | 0 | 2008～2012 年檢驗的指令已寫定，還沒看任何成績 |
 | 15 | #21 | [#20](https://github.com/Jyunlion/stock_analysis/pull/20) | 12-25 05:07 | 12-25 05:12 | 12-25 05:13 | 0 | 第 2 輪使用者測試的 13 個問題修正 12 個 |
+| 16 | #20 計畫、#22 | [#21](https://github.com/Jyunlion/stock_analysis/pull/21)、[#22](https://github.com/Jyunlion/stock_analysis/pull/22) | 12-25 05:13 | 12-25 05:15 | 12-25 05:16 | 0 | 更正第一次模擬交易為 12-28 晚上、12-29 成交 |
 
 ## 需要你處理
 - 允許環境連線 `www.tpex.org.tw`（櫃買中心），才能下載上櫃股票資料。

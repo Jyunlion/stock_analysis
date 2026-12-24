@@ -20,7 +20,7 @@
 
 | # | 類型 | 位置 | 使用者說 | 嚴重度 | 結論 | 需求／PR |
 |---|------|------|---------|--------|------|----------|
-| 1 | 卡住 | 每週模擬交易 | 「不知道第一次該哪天執行」 | 嚴重 | 採納：README 寫明 12-31 晚上，訊息說明何時再試 | [#20](https://github.com/Jyunlion/stock_analysis/pull/20) |
+| 1 | 卡住 | 每週模擬交易 | 「不知道第一次該哪天執行」 | 嚴重 | 採納：README 寫明第一次是 12-28 晚上（一開始誤寫成 12-31，已更正），訊息說明何時再試 | [#20](https://github.com/Jyunlion/stock_analysis/pull/20) |
 | 2 | 困惑 | 2025 年以後的日期 | 「叫我加 --unseal，我會以為加了就能看」 | 嚴重 | 採納：不再主動提示這個參數 | [#20](https://github.com/Jyunlion/stock_analysis/pull/20) |
 | 3 | 困惑 | 只測 2 天 | 「年化 705%、過關，以為找到賺錢方法」 | 嚴重 | 採納：不到 200 個交易日不判定 | [#20](https://github.com/Jyunlion/stock_analysis/pull/20) |
 | 4 | 困惑 | 只測 3 個月 | 「虧 10.8%，卻寫每年少 63.6」 | 嚴重 | 採納：不換算年化 | [#20](https://github.com/Jyunlion/stock_analysis/pull/20) |
