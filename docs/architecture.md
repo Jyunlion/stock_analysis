@@ -2,13 +2,15 @@
 
 ## 概觀
 
-單一 Go 命令列程式 `stockbt`，在本機執行。它從證交所與公開資訊觀測站下載原始資料，整理成一個資料檔，再用這個檔案回測。沒有伺服器、資料庫、API 或使用者介面。
+單一 Go 命令列程式 `stockbt`，在本機執行。它從證交所與公開資訊觀測站下載原始資料，整理成一個資料檔，再用這個檔案訓練模型與回測。沒有伺服器、資料庫、API 或使用者介面。
 
 ```mermaid
 flowchart LR
   A[證交所／公開資訊觀測站] -->|fetch| B[data/raw 原始回應]
   B -->|build| C[data/dataset.gob]
-  C -->|benchmark、backtest| D[回測報告]
+  C -->|train| M[data/models.gob]
+  C -->|benchmark、backtest、robustness| D[回測報告]
+  M --> D
 ```
 
 ## 參考資料
@@ -26,11 +28,13 @@ flowchart LR
 | `internal/source` | 下載與解析官方資料 | `market` |
 | `internal/archive` | 把原始資料組成資料集、檢查品質、存取資料檔 | `market`、`source` |
 | `internal/backtest` | 撮合、成本、績效與過關判定 | `market` |
-| `internal/strategy` | 策略 | `market` |
+| `internal/strategy` | 0050 買進持有與動能規則 | `market` |
+| `internal/gbdt` | 梯度提升樹的訓練與預測 | 無 |
+| `internal/model` | 特徵、逐年訓練、排名與投組規則 | `market`、`gbdt` |
 
 ## 本專案的架構規則
 
-- 策略只能透過 `market.View` 取得資料，不可以直接讀 `Dataset`，避免用到未來資料。
+- 策略只能透過 `market.View` 取得資料，不可以直接讀 `Dataset`，避免用到未來資料。唯一例外是 `internal/model` 計算訓練標籤，而且只能用到預測年份開始以前的價格。
 - 新資料必須帶有「什麼時候可以得知」的日期，並在 `View` 過濾。
 - `data/` 不進版本控制。原始回應原樣保存，資料檔隨時可以重建。
 
@@ -41,3 +45,4 @@ flowchart LR
 | 2026-12-24 | 整理後的資料存成單一 gob 檔，不用資料庫 | SQLite、PostgreSQL | 資料只由單一程式整批讀取，也能從原始回應重建，不需要查詢與 migration |
 | 2026-12-24 | 直接使用官方網站資料 | FinMind、Yahoo Finance | 免費，且保留當時仍上市、後來下市的股票 |
 | 2026-12-24 | 價格與金額使用浮點數 | 整數分 | 用於模擬與統計，不是記帳；接上真實下單時要重新評估 |
+| 2026-12-24 | 以 Go 自行實作梯度提升樹 | LightGBM（C++／Python）、只能預測的 Go 套件 | 專案只用 Go／Rust，Go 沒有成熟的訓練套件；程式約 300 行且可重現 |

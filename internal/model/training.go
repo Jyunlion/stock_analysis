@@ -33,6 +33,7 @@ func DefaultConfig() Config {
 type WalkForward struct {
 	Features []string
 	Universe market.UniverseRule
+	Seeds    int
 	Members  map[int][]*gbdt.Model
 }
 
@@ -66,7 +67,7 @@ func Train(ds *market.Dataset, config Config, firstYear, lastYear int) (*WalkFor
 		params.Seed += uint64(jobs[i].seed)
 		members[i], failures[i] = gbdt.Train(rows, labels, params)
 	})
-	models := &WalkForward{Features: FeatureNames, Universe: config.Universe, Members: map[int][]*gbdt.Model{}}
+	models := &WalkForward{Features: FeatureNames, Universe: config.Universe, Seeds: config.Seeds, Members: map[int][]*gbdt.Model{}}
 	for i, member := range members {
 		if failures[i] != nil {
 			return nil, fmt.Errorf("train for %d: %w", jobs[i].year, failures[i])

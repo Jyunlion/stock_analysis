@@ -76,7 +76,7 @@ func runBacktest(args []string) error {
 	name := flags.String("strategy", "model", "策略：model（模型）、rule（動能加營收規則）、momentum（動能規則）")
 	modelFile := flags.String("models", defaultModels, "模型檔")
 	exposure := flags.Float64("exposure", 0.8, "持股比重，其餘保留現金（只用於 model 與 rule）")
-	trendFilter := flags.Bool("trend-filter", false, "0050 跌破 200 日均線時持股減半（只用於 model 與 rule）")
+	trendFilter := flags.Bool("trend-filter", true, "0050 跌破 200 日均線時持股減半（只用於 model 與 rule）")
 	unseal := flags.Bool("unseal", false, "解除封存期間，只能在策略定案後使用一次")
 	if err := flags.Parse(args); err != nil {
 		return err
@@ -97,8 +97,8 @@ func runBacktest(args []string) error {
 	}
 	if portfolio, ok := chosen.(*model.Portfolio); ok {
 		portfolio.Exposure = *exposure
-		if *trendFilter {
-			portfolio.Filter = model.TrendFilter{Code: strategy.BenchmarkCode, AverageDays: 200, WeakExposure: 0.5}
+		if !*trendFilter {
+			portfolio.Filter = model.TrendFilter{}
 		}
 	}
 	baseline, err := runBenchmark(ds, config)
@@ -122,12 +122,9 @@ func runBacktest(args []string) error {
 func chooseStrategy(name, modelFile string, config backtest.Config) (backtest.Strategy, string, error) {
 	switch name {
 	case "model":
-		models, err := model.Load(modelFile)
+		models, err := loadModels(modelFile, config)
 		if err != nil {
-			return nil, "", fmt.Errorf("讀取模型檔失敗，請先執行 stockbt train：%w", err)
-		}
-		if err := models.Covers(config.Start, config.End); err != nil {
-			return nil, "", fmt.Errorf("模型沒有涵蓋整段回測期間：%w", err)
+			return nil, "", err
 		}
 		return model.NewPortfolio(models), "選股模型", nil
 	case "rule":
@@ -137,6 +134,17 @@ func chooseStrategy(name, modelFile string, config backtest.Config) (backtest.St
 	default:
 		return nil, "", fmt.Errorf("沒有 %q 這種策略，可用 model、rule、momentum", name)
 	}
+}
+
+func loadModels(path string, config backtest.Config) (*model.WalkForward, error) {
+	models, err := model.Load(path)
+	if err != nil {
+		return nil, fmt.Errorf("讀取模型檔失敗，請先執行 stockbt train：%w", err)
+	}
+	if err := models.Covers(config.Start, config.End); err != nil {
+		return nil, fmt.Errorf("模型沒有涵蓋整段回測期間：%w", err)
+	}
+	return models, nil
 }
 
 func checkSeal(end market.Date, unseal bool) error {

@@ -130,28 +130,82 @@ func (t *trainer) sampleFeatures(count int) []int {
 
 func (t *trainer) grow(rows []int32, features []int) Tree {
 	tree := Tree{}
-	t.addNode(&tree, rows, features, 0)
+	t.addNode(&tree, rows, features, t.histogramsFor(rows, features, 0), 0)
 	return tree
 }
 
-func (t *trainer) addNode(tree *Tree, rows []int32, features []int, depth int) int {
+type histogram struct {
+	sums   [maxBins]float64
+	counts [maxBins]int
+}
+
+func (t *trainer) histogramsFor(rows []int32, features []int, depth int) []histogram {
+	if !t.splittable(rows, depth) {
+		return nil
+	}
+	histograms := make([]histogram, len(features))
+	for i, feature := range features {
+		h, codes := &histograms[i], t.bins.codes[feature]
+		for _, row := range rows {
+			code := codes[row]
+			h.sums[code] += t.residuals[row]
+			h.counts[code]++
+		}
+	}
+	return histograms
+}
+
+func (t *trainer) splittable(rows []int32, depth int) bool {
+	return depth < t.params.Depth && len(rows) >= 2*t.params.MinLeafSamples
+}
+
+func (t *trainer) childHistograms(parent []histogram, left, right []int32, features []int, depth int) (leftHistograms, rightHistograms []histogram) {
+	small, large := left, right
+	if len(left) > len(right) {
+		small, large = right, left
+	}
+	if !t.splittable(large, depth) {
+		return nil, nil
+	}
+	smallHistograms := t.histogramsFor(small, features, depth)
+	if smallHistograms == nil {
+		if len(left) > len(right) {
+			return t.histogramsFor(large, features, depth), nil
+		}
+		return nil, t.histogramsFor(large, features, depth)
+	}
+	largeHistograms := parent
+	for i := range largeHistograms {
+		for bin := range maxBins {
+			largeHistograms[i].sums[bin] -= smallHistograms[i].sums[bin]
+			largeHistograms[i].counts[bin] -= smallHistograms[i].counts[bin]
+		}
+	}
+	if len(left) > len(right) {
+		return largeHistograms, smallHistograms
+	}
+	return smallHistograms, largeHistograms
+}
+
+func (t *trainer) addNode(tree *Tree, rows []int32, features []int, histograms []histogram, depth int) int {
 	sum := 0.0
 	for _, row := range rows {
 		sum += t.residuals[row]
 	}
 	index := len(tree.Nodes)
 	tree.Nodes = append(tree.Nodes, Node{Value: t.params.LearningRate * sum / (float64(len(rows)) + t.params.L2)})
-	if depth == t.params.Depth || len(rows) < 2*t.params.MinLeafSamples {
+	if histograms == nil {
 		return index
 	}
-	best := t.bestSplit(rows, features, sum)
+	best := t.bestSplit(histograms, features, len(rows), sum)
 	if best.gain <= 1e-12 {
 		return index
 	}
 	t.gain[best.feature] += best.gain
 	left, right := t.partition(rows, best)
-	leftIndex := t.addNode(tree, left, features, depth+1)
-	rightIndex := t.addNode(tree, right, features, depth+1)
+	leftHistograms, rightHistograms := t.childHistograms(histograms, left, right, features, depth+1)
+	leftIndex := t.addNode(tree, left, features, leftHistograms, depth+1)
+	rightIndex := t.addNode(tree, right, features, rightHistograms, depth+1)
 	tree.Nodes[index] = Node{Feature: best.feature, Threshold: t.bins.edges[best.feature][best.bin], Left: leftIndex, Right: rightIndex}
 	return index
 }
@@ -162,32 +216,24 @@ type split struct {
 	gain    float64
 }
 
-func (t *trainer) bestSplit(rows []int32, features []int, sum float64) split {
+func (t *trainer) bestSplit(histograms []histogram, features []int, count int, sum float64) split {
 	best := split{}
-	for _, feature := range features {
-		if candidate := t.scanFeature(rows, feature, sum); candidate.gain > best.gain {
+	for i, feature := range features {
+		if candidate := t.scan(&histograms[i], feature, count, sum); candidate.gain > best.gain {
 			best = candidate
 		}
 	}
 	return best
 }
 
-func (t *trainer) scanFeature(rows []int32, feature int, sum float64) split {
-	var sums [maxBins]float64
-	var counts [maxBins]int
-	codes := t.bins.codes[feature]
-	for _, row := range rows {
-		code := codes[row]
-		sums[code] += t.residuals[row]
-		counts[code]++
-	}
+func (t *trainer) scan(h *histogram, feature, count int, sum float64) split {
 	best := split{feature: feature}
-	parent := sum * sum / (float64(len(rows)) + t.params.L2)
+	parent := sum * sum / (float64(count) + t.params.L2)
 	leftSum, leftCount := 0.0, 0
 	for bin := range len(t.bins.edges[feature]) {
-		leftSum += sums[bin]
-		leftCount += counts[bin]
-		rightCount := len(rows) - leftCount
+		leftSum += h.sums[bin]
+		leftCount += h.counts[bin]
+		rightCount := count - leftCount
 		if leftCount < t.params.MinLeafSamples || rightCount < t.params.MinLeafSamples {
 			continue
 		}

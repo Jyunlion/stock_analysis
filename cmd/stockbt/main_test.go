@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestSealedPeriodNeedsExplicitUnseal(t *testing.T) {
 	if checkSeal(20250101, false) == nil {
@@ -8,5 +11,14 @@ func TestSealedPeriodNeedsExplicitUnseal(t *testing.T) {
 	}
 	if checkSeal(20241231, false) != nil || checkSeal(20261223, true) != nil {
 		t.Fatal("allowed period rejected")
+	}
+}
+
+func TestTrainRefusesSealedTrainingData(t *testing.T) {
+	if err := train([]string{"-data", "missing.gob", "-to-year", "2026"}); err == nil || !strings.Contains(err.Error(), "封存") {
+		t.Fatalf("training on sealed data was not refused: %v", err)
+	}
+	if err := train([]string{"-data", "missing.gob", "-to-year", "2025"}); err == nil || strings.Contains(err.Error(), "封存") {
+		t.Fatalf("a 2025 model only needs data before 2025: %v", err)
 	}
 }

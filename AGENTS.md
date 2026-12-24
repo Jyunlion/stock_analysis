@@ -9,9 +9,9 @@ only point here. Keep it short: every line costs context in every session.
 
 If a field below is still a placeholder, infer it from the repo (package.json, Makefile, pyproject.toml, go.mod, CI config) and fill it in.
 
-- **What it is:** CLI that downloads Taiwan stock history, backtests strategies and compares them with the 0050 total return; model training comes next.
+- **What it is:** CLI that downloads Taiwan stock history, trains a stock-ranking model, backtests strategies and compares them with the 0050 total return.
 - **Stack:** Go (version in `go.mod`), standard library first; no database or UI.
-- **Layout:** `cmd/stockbt` (commands), `internal/{market,source,archive,backtest,strategy}`, see `docs/architecture.md`; `data/` is local and git-ignored.
+- **Layout:** `cmd/stockbt` (commands), `internal/{market,source,archive,backtest,strategy,gbdt,model}`, see `docs/architecture.md`; `data/` is local and git-ignored.
 
 ### Commands
 
@@ -29,6 +29,8 @@ If a field below is still a placeholder, infer it from the repo (package.json, M
 
 - Strategies read data only through `market.View`; never expose data before the date it was publicly known.
 - 2025-01-01 onward is the sealed test period. Never use `--unseal`, or tune anything on that data, before the owner agrees the strategy is final.
+- Tune only on 2016-2021 and look at 2022-2024 only to confirm; record every look that changes a decision in `docs/model.md`.
+- Judge changes over several seeds (`stockbt robustness`, `train -seed`), never on one lucky run.
 - Pass rule: after costs, beat the 0050 total return with a max drawdown no worse than 0050. Never loosen it.
 - Exchange sites block fast clients: keep the default `fetch` interval and never run several downloads against one site.
 - Involvement default: autonomous <!-- autonomous | involved -->

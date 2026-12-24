@@ -1,6 +1,9 @@
 package gbdt
 
-import "sort"
+import (
+	"slices"
+	"sort"
+)
 
 const maxBins = 64
 
@@ -28,8 +31,8 @@ func newBinning(rows [][]float32) *binning {
 }
 
 func quantileEdges(values []float32) []float32 {
-	sorted := append([]float32(nil), values...)
-	sort.Slice(sorted, func(i, j int) bool { return sorted[i] < sorted[j] })
+	sorted := slices.Clone(values)
+	slices.Sort(sorted)
 	largest := sorted[len(sorted)-1]
 	var edges []float32
 	for bin := 1; bin < maxBins; bin++ {

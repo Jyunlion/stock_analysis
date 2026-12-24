@@ -25,6 +25,7 @@ const usage = `用法：stockbt <指令> [參數]
   benchmark  計算 0050 含息報酬與最大回撤
   train      訓練選股模型，每年只用該年以前的資料
   backtest   用歷史資料回測策略，並和 0050 比較
+  robustness 更換種子、起始日、成本與參數，檢查結果是否穩定
 
 每個指令都可以加 -h 查看參數。`
 
@@ -56,6 +57,8 @@ func run(ctx context.Context, args []string) error {
 		return train(args[1:])
 	case "backtest":
 		return runBacktest(args[1:])
+	case "robustness":
+		return robustness(args[1:])
 	case "-h", "--help", "help":
 		fmt.Println(usage)
 		return nil
