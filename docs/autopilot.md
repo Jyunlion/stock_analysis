@@ -44,6 +44,7 @@
 | 22 | 模擬交易 | 品質 | 身為投資人，我想要從訓練到買賣清單的完整流程有自動測試，以便第一次模擬交易不出錯 | 高 | 低 | 完成 | [#22](https://github.com/Jyunlion/stock_analysis/pull/22) |
 | 23 | 模擬交易 | 功能 | 身為投資人，我想要下載被交易所擋下後自動等待再續傳，以便不用守在電腦前 | 中 | 低 | 完成 | [#23](https://github.com/Jyunlion/stock_analysis/pull/23) |
 | 24 | 模擬交易 | 錯誤 | 身為投資人，我想要當晚執行就拿到當天資料，並用一個指令完成每週步驟，以便週一就能開始模擬 | 高 | 低 | 完成（下載部分等 12-28 第一次實際執行） | [#25](https://github.com/Jyunlion/stock_analysis/pull/25) |
+| 25 | 模擬交易 | 功能 | 身為投資人，我想要看到模型為什麼選這檔股票，以便判斷合不合理 | 中 | 低 | 完成 | [#27](https://github.com/Jyunlion/stock_analysis/pull/27) |
 | 14 | 驗證 | 品質 | 身為投資人，我想要報表直接說出哪幾年輸、最近幾年如何，並在打錯參數時提醒我，以便不被「過關」兩個字誤導 | 高 | 中 | 完成 | [#12](https://github.com/Jyunlion/stock_analysis/pull/12) |
 | 9 | 模擬交易 | 功能 | 身為投資人，我想要每週自動更新資料並記錄模擬交易結果，以便累積至少 3 個月的紀錄 | 高 | 中 | 待辦（步驟已寫好，12-28 收盤後產生第一批買進清單，12-29 成交，之後每週最後一個交易日換股） | [#8](https://github.com/Jyunlion/stock_analysis/pull/8) |
 
@@ -99,6 +100,7 @@
 | 16 | #20 計畫、#22 | [#21](https://github.com/Jyunlion/stock_analysis/pull/21)、[#22](https://github.com/Jyunlion/stock_analysis/pull/22) | 12-25 05:13 | 12-25 05:15 | 12-25 05:16 | 0 | 更正第一次模擬交易為 12-28 晚上、12-29 成交 |
 | 17 | #23 | [#23](https://github.com/Jyunlion/stock_analysis/pull/23) | 12-25 05:16 | 12-25 05:17 | 12-25 05:18 | 0 | 下載被擋後自動等待 45、90、180 分鐘 |
 | 18 | #8、#24 | [#24](https://github.com/Jyunlion/stock_analysis/pull/24)、[#25](https://github.com/Jyunlion/stock_analysis/pull/25) | 12-25 05:42 | 12-25 05:54 | 12-25 05:56 | 0 | 修正當晚拿不到當天資料的錯誤；新增 `stockbt weekly` |
+| 19 | #8 決策規則、#25 | [#26](https://github.com/Jyunlion/stock_analysis/pull/26)、[#27](https://github.com/Jyunlion/stock_analysis/pull/27) | 12-25 05:56 | 12-25 05:58 | 12-25 05:59 | 0 | 選股主要靠月營收，其次是股價走勢 |
 
 ## 需要你處理
 - 允許環境連線 `www.tpex.org.tw`（櫃買中心），才能下載上櫃股票資料。
