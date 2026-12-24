@@ -1,0 +1,87 @@
+package main
+
+import (
+	"flag"
+	"fmt"
+	"maps"
+	"slices"
+
+	"github.com/jyunlion/stock_analysis/internal/archive"
+	"github.com/jyunlion/stock_analysis/internal/backtest"
+	"github.com/jyunlion/stock_analysis/internal/market"
+	"github.com/jyunlion/stock_analysis/internal/model"
+)
+
+const paperFrom market.Date = 20261225
+
+func paper(args []string) error {
+	flags := flag.NewFlagSet("paper", flag.ContinueOnError)
+	dataset := flags.String("data", defaultDataset, "資料檔")
+	modelFile := flags.String("models", defaultModels, "模型檔")
+	startText := flags.String("from", paperFrom.String(), "模擬交易的起始日期")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	start, err := market.ParseDate(*startText)
+	if err != nil {
+		return err
+	}
+	if start < paperFrom {
+		return fmt.Errorf("模擬交易最早從 %s 開始，更早的資料屬於封存的測試期間", paperFrom)
+	}
+	ds, err := archive.Load(*dataset)
+	if err != nil {
+		return fmt.Errorf("讀取資料檔失敗，請先執行 stockbt build：%w", err)
+	}
+	latest := ds.Days[len(ds.Days)-1]
+	if latest < start {
+		return fmt.Errorf("資料只到 %s，還沒有 %s 以後的行情，請先執行 stockbt fetch 與 build", latest, start)
+	}
+	models, err := model.Load(*modelFile)
+	if err != nil {
+		return fmt.Errorf("讀取模型檔失敗，請先執行 stockbt train：%w", err)
+	}
+	ranker, year, err := models.Frozen()
+	if err != nil {
+		return fmt.Errorf("模型檔沒有內容：%w", err)
+	}
+	config := backtest.Config{
+		Start: start, End: latest, Cash: initialCash, Costs: backtest.DefaultCosts(),
+		MinTradeRate: minTradeRate, Limits: backtest.StockLimits(), PreviewNext: true,
+	}
+	result, err := backtest.Run(ds, model.NewPortfolio(ranker), config)
+	if err != nil {
+		return err
+	}
+	config.PreviewNext = false
+	fmt.Printf("模擬交易 %s ～ %s，模型只用 %d 年以前的資料訓練\n", start, latest, year)
+	if len(result.Curve) > 1 {
+		baseline, err := runBenchmark(ds, config)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("模擬資產：%.0f 元（%+.2f%%）　0050 同期：%+.2f%%\n", result.Curve[len(result.Curve)-1].Equity,
+			backtest.Measure(result).TotalReturn*100, backtest.Measure(baseline).TotalReturn*100)
+	}
+	printAccount(ds, result)
+	return nil
+}
+
+func printAccount(ds *market.Dataset, result backtest.Result) {
+	fmt.Printf("\n現金：%.0f 元\n目前持股：%d 檔\n", result.Cash, len(result.Holdings))
+	for _, held := range result.Holdings {
+		fmt.Printf("  %s %s　%.0f 股　收盤 %.2f　市值 %.0f 元\n", held.Code, ds.Instruments[held.Code].Name, held.Units, held.Price, held.Units*held.Price)
+	}
+	fmt.Printf("\n成交紀錄：%d 筆\n", len(result.Fills))
+	for _, fill := range result.Fills {
+		side := "買進"
+		if fill.Units < 0 {
+			side = "賣出"
+		}
+		fmt.Printf("  %s %s %s %s　%.0f 股　成交價 %.2f　費用 %.0f 元\n", fill.Date, side, fill.Code, ds.Instruments[fill.Code].Name, max(fill.Units, -fill.Units), fill.Price, fill.Fees)
+	}
+	fmt.Println("\n以最新收盤計算的目標持股（只在每週最後一個交易日收盤後採用，下一個交易日執行）：")
+	for _, code := range slices.Sorted(maps.Keys(result.Next)) {
+		fmt.Printf("  %s %s　%.0f%%\n", code, ds.Instruments[code].Name, result.Next[code]*100)
+	}
+}

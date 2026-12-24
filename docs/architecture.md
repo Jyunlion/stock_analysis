@@ -9,7 +9,7 @@ flowchart LR
   A[證交所／公開資訊觀測站] -->|fetch| B[data/raw 原始回應]
   B -->|build| C[data/dataset.gob]
   C -->|train| M[data/models.gob]
-  C -->|benchmark、backtest、robustness| D[回測報告]
+  C -->|benchmark、backtest、robustness、paper| D[回測報告]
   M --> D
 ```
 

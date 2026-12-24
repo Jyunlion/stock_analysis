@@ -22,3 +22,9 @@ func TestTrainRefusesSealedTrainingData(t *testing.T) {
 		t.Fatalf("a 2025 model only needs data before 2025: %v", err)
 	}
 }
+
+func TestPaperTradingRefusesSealedHistory(t *testing.T) {
+	if err := paper([]string{"-data", "missing.gob", "-from", "2025-01-02"}); err == nil || !strings.Contains(err.Error(), "封存") {
+		t.Fatalf("paper trading replayed sealed history: %v", err)
+	}
+}
