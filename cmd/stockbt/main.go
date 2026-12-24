@@ -26,6 +26,7 @@ const usage = `用法：stockbt <指令> [參數]
   train      訓練選股模型，每年只用該年以前的資料
   backtest   用歷史資料回測策略，並和 0050 比較
   paper      用虛擬資金從指定日期開始模擬交易，列出持股與下一次的目標
+  weekly     每週模擬交易：依序更新資料、整理、模擬，並把報告存檔
   robustness 更換種子、起始日、成本與參數，檢查結果是否穩定
 
 每個指令都可以加 -h 查看參數。`
@@ -64,6 +65,8 @@ func run(ctx context.Context, args []string) error {
 		return runBacktest(args[1:])
 	case "paper":
 		return paper(args[1:])
+	case "weekly":
+		return weekly(ctx, args[1:])
 	case "robustness":
 		return robustness(args[1:])
 	case "-h", "--help", "help":
@@ -78,7 +81,7 @@ func fetch(ctx context.Context, args []string) error {
 	flags := flag.NewFlagSet("fetch", flag.ContinueOnError)
 	dir := flags.String("raw", "data/raw", "原始資料資料夾")
 	fromText := flags.String("from", firstDate, "起始日期")
-	toText := flags.String("to", time.Now().AddDate(0, 0, -1).Format("2006-01-02"), "結束日期")
+	toText := flags.String("to", latestCompleteDay(time.Now()).String(), "結束日期，預設是資料已經完整的最近一天")
 	only := flags.String("only", "reference,quote,issued,flow,revenue", "要下載的資料，以逗號分隔")
 	interval := flags.Duration("interval", 3*time.Second, "每次請求的最短間隔")
 	cooldown := flags.Duration("cooldown", 45*time.Minute, "被網站擋下後先等多久再續傳，每次加倍，連續 3 次仍被擋就停止；0 表示直接停止")
