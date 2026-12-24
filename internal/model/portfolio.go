@@ -5,6 +5,7 @@ import (
 	"math"
 	"sort"
 
+	"github.com/jyunlion/stock_analysis/internal/gbdt"
 	"github.com/jyunlion/stock_analysis/internal/market"
 )
 
@@ -19,6 +20,16 @@ func (w *WalkForward) Covers(from, to market.Date) error {
 		}
 	}
 	return nil
+}
+
+func (w *WalkForward) SingleSeed(seed int) *WalkForward {
+	single := &WalkForward{Features: w.Features, Universe: w.Universe, Seeds: 1, Members: map[int][]*gbdt.Model{}}
+	for year, members := range w.Members {
+		for i := seed; i < len(members); i += w.Seeds {
+			single.Members[year] = append(single.Members[year], members[i])
+		}
+	}
+	return single
 }
 
 func (w *WalkForward) Rank(view market.View) []string {
@@ -108,6 +119,10 @@ type TrendFilter struct {
 	WeakExposure float64
 }
 
+func DefaultTrendFilter() TrendFilter {
+	return TrendFilter{Code: "0050", AverageDays: 200, WeakExposure: 0.5}
+}
+
 func (f TrendFilter) Multiplier(view market.View) float64 {
 	if f.AverageDays == 0 {
 		return 1
@@ -136,7 +151,7 @@ type Portfolio struct {
 }
 
 func NewPortfolio(ranker Ranker) *Portfolio {
-	return &Portfolio{Ranker: ranker, Positions: 10, KeepRank: 60, Exposure: 0.8}
+	return &Portfolio{Ranker: ranker, Positions: 10, KeepRank: 60, Exposure: 0.8, Filter: DefaultTrendFilter()}
 }
 
 func (p *Portfolio) Targets(view market.View) map[string]float64 {

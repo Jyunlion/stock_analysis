@@ -1,0 +1,126 @@
+package main
+
+import (
+	"flag"
+	"fmt"
+	"runtime"
+
+	"golang.org/x/sync/errgroup"
+
+	"github.com/jyunlion/stock_analysis/internal/backtest"
+	"github.com/jyunlion/stock_analysis/internal/market"
+	"github.com/jyunlion/stock_analysis/internal/model"
+)
+
+type scenario struct {
+	name      string
+	config    backtest.Config
+	portfolio *model.Portfolio
+}
+
+type outcome struct {
+	strategy, benchmark backtest.Metrics
+}
+
+func robustness(args []string) error {
+	flags := flag.NewFlagSet("robustness", flag.ContinueOnError)
+	options := periodFlags(flags, "2016-01-01", "2024-12-31")
+	modelFile := flags.String("models", defaultModels, "模型檔")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	ds, config, err := options.load()
+	if err != nil {
+		return err
+	}
+	if err := checkSeal(config.End, false); err != nil {
+		return err
+	}
+	models, err := loadModels(*modelFile, config)
+	if err != nil {
+		return err
+	}
+	scenarios := robustnessScenarios(models, config)
+	outcomes := make([]outcome, len(scenarios))
+	var group errgroup.Group
+	group.SetLimit(runtime.GOMAXPROCS(0))
+	for i, item := range scenarios {
+		group.Go(func() error {
+			var err error
+			outcomes[i], err = evaluate(ds, item)
+			return err
+		})
+	}
+	if err := group.Wait(); err != nil {
+		return err
+	}
+	printOutcomes(scenarios, outcomes)
+	return nil
+}
+
+func robustnessScenarios(models *model.WalkForward, config backtest.Config) []scenario {
+	scenarios := []scenario{{"預設", config, model.NewPortfolio(models)}}
+	add := func(name string, change func(*backtest.Config, *model.Portfolio)) {
+		item := scenario{name, config, model.NewPortfolio(models)}
+		change(&item.config, item.portfolio)
+		scenarios = append(scenarios, item)
+	}
+	for seed := range models.Seeds {
+		add(fmt.Sprintf("只用第 %d 組種子", seed+1), func(_ *backtest.Config, p *model.Portfolio) { p.Ranker = models.SingleSeed(seed) })
+	}
+	for year := int(config.Start)/10000 + 1; year < int(config.End)/10000-1; year++ {
+		add(fmt.Sprintf("%d 年才開始", year), func(c *backtest.Config, _ *model.Portfolio) { c.Start = market.Date(year*10000 + 101) })
+	}
+	add("成本加倍", func(c *backtest.Config, _ *model.Portfolio) { c.Costs = doubled(c.Costs) })
+	for _, positions := range []int{6, 8} {
+		add(fmt.Sprintf("持有 %d 檔", positions), func(_ *backtest.Config, p *model.Portfolio) { p.Positions = positions })
+	}
+	for _, rank := range []int{30, 45, 80} {
+		add(fmt.Sprintf("跌出前 %d 名才換股", rank), func(_ *backtest.Config, p *model.Portfolio) { p.KeepRank = rank })
+	}
+	for _, exposure := range []float64{0.7, 0.9, 1} {
+		add(fmt.Sprintf("持股比重 %.0f%%", exposure*100), func(_ *backtest.Config, p *model.Portfolio) { p.Exposure = exposure })
+	}
+	for _, days := range []int{120, 160, 240} {
+		add(fmt.Sprintf("大盤濾網 %d 日", days), func(_ *backtest.Config, p *model.Portfolio) { p.Filter.AverageDays = days })
+	}
+	add("不用大盤濾網", func(_ *backtest.Config, p *model.Portfolio) { p.Filter = model.TrendFilter{} })
+	return scenarios
+}
+
+func doubled(costs backtest.Costs) backtest.Costs {
+	return backtest.Costs{
+		CommissionRate: costs.CommissionRate * 2, MinCommission: costs.MinCommission * 2,
+		StockTaxRate: costs.StockTaxRate * 2, ETFTaxRate: costs.ETFTaxRate * 2, SlippageRate: costs.SlippageRate * 2,
+	}
+}
+
+func evaluate(ds *market.Dataset, item scenario) (outcome, error) {
+	baseline, err := runBenchmark(ds, item.config)
+	if err != nil {
+		return outcome{}, err
+	}
+	config := item.config
+	config.Limits = backtest.StockLimits()
+	result, err := backtest.Run(ds, item.portfolio, config)
+	if err != nil {
+		return outcome{}, fmt.Errorf("%s：%w", item.name, err)
+	}
+	return outcome{backtest.Measure(result), backtest.Measure(baseline)}, nil
+}
+
+func printOutcomes(scenarios []scenario, outcomes []outcome) {
+	passed := 0
+	fmt.Println("| 情境 | 年化報酬 | 0050 年化 | 最大回撤 | 0050 回撤 | 結果 |")
+	fmt.Println("|---|---|---|---|---|---|")
+	for i, item := range outcomes {
+		verdict := "未過關"
+		if backtest.Passes(item.strategy, item.benchmark) {
+			verdict = "過關"
+			passed++
+		}
+		fmt.Printf("| %s | %.1f%% | %.1f%% | %.1f%% | %.1f%% | %s |\n", scenarios[i].name,
+			item.strategy.CAGR*100, item.benchmark.CAGR*100, item.strategy.MaxDrawdown*100, item.benchmark.MaxDrawdown*100, verdict)
+	}
+	fmt.Printf("\n%d 種情境中有 %d 種過關\n", len(outcomes), passed)
+}
