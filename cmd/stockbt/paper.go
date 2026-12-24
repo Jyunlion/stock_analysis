@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"maps"
+	"os"
 	"slices"
 
 	"github.com/jyunlion/stock_analysis/internal/archive"
@@ -80,8 +81,10 @@ func printAccount(ds *market.Dataset, result backtest.Result) {
 		}
 		fmt.Printf("  %s %s %s %s　%.0f 股　成交價 %.2f　費用 %.0f 元\n", fill.Date, side, fill.Code, ds.Instruments[fill.Code].Name, max(fill.Units, -fill.Units), fill.Price, fill.Fees)
 	}
-	fmt.Println("\n以最新收盤計算的目標持股（只在每週最後一個交易日收盤後採用，下一個交易日執行）：")
+	fmt.Println("\n目標持股（以最新收盤計算）：")
 	for _, code := range slices.Sorted(maps.Keys(result.Next)) {
 		fmt.Printf("  %s %s　%.0f%%\n", code, ds.Instruments[code].Name, result.Next[code]*100)
 	}
+	fmt.Println("\n下一個交易日開盤的買賣清單（只有今天是該週最後一個交易日時才照做，其他日子僅供參考）：")
+	printOrders(os.Stdout, ds, plannedOrders(ds, result))
 }

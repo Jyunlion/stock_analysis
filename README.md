@@ -26,7 +26,7 @@ bin/stockbt robustness  # 更換種子、起始日、成本與參數，檢查結
 ```bash
 bin/stockbt fetch   # 只補新的資料，一週約 20 個請求，通常幾分鐘
 bin/stockbt build   # 約 1 分鐘
-bin/stockbt paper   # 列出持股、成交紀錄與下一個交易日的目標持股
+bin/stockbt paper   # 列出持股、成交紀錄與下一個交易日的買賣清單
 ```
 
 不必每週重新訓練。`paper` 每次都從 2026-12-25 重新算到最新一天，結果相同，所以不用另外存檔。
