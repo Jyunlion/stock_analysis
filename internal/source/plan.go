@@ -16,10 +16,9 @@ const (
 	revenueURL   = "https://mopsov.twse.com.tw/nas/t21/sii"
 )
 
-const (
-	firstFlowDay       market.Date = 20120502
-	firstReductionYear             = 2011
-)
+const firstFlowDay market.Date = 20120502
+
+const firstReductionYear = 2011
 
 var actionPaths = map[string]string{
 	"dividend":  "exRight/TWT49U",
