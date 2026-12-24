@@ -23,9 +23,17 @@ func interactionData(count int, seed uint64) ([][]float32, []float64) {
 	return rows, labels
 }
 
+func train(rows [][]float32, labels []float64, options Params) (*Model, error) {
+	data, err := NewData(rows)
+	if err != nil {
+		return nil, err
+	}
+	return Train(data, labels, options)
+}
+
 func TestLearnsInteractionOnUnseenRows(t *testing.T) {
 	rows, labels := interactionData(4000, 1)
-	model, err := Train(rows, labels, params())
+	model, err := train(rows, labels, params())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,8 +52,8 @@ func TestLearnsInteractionOnUnseenRows(t *testing.T) {
 
 func TestSameSeedGivesSameModel(t *testing.T) {
 	rows, labels := interactionData(500, 1)
-	first, _ := Train(rows, labels, params())
-	second, _ := Train(rows, labels, params())
+	first, _ := train(rows, labels, params())
+	second, _ := train(rows, labels, params())
 	if !reflect.DeepEqual(first, second) {
 		t.Fatal("training is not reproducible")
 	}
@@ -58,7 +66,7 @@ func TestConstantFeaturesPredictMean(t *testing.T) {
 	}
 	options := params()
 	options.RowFraction = 1
-	model, err := Train(rows, labels, options)
+	model, err := train(rows, labels, options)
 	if err != nil || math.Abs(model.Predict([]float32{1})-0.5) > 1e-9 {
 		t.Fatalf("%v %v", model, err)
 	}
@@ -67,13 +75,16 @@ func TestConstantFeaturesPredictMean(t *testing.T) {
 func TestRejectsBadInput(t *testing.T) {
 	nan := float32(math.NaN())
 	for name, rows := range map[string][][]float32{"empty": {}, "ragged": {{1, 2}, {1}}, "nan": {{1}, {nan}}} {
-		if _, err := Train(rows, make([]float64, len(rows)), params()); err == nil {
+		if _, err := train(rows, make([]float64, len(rows)), params()); err == nil {
 			t.Errorf("%s accepted", name)
 		}
 	}
+	if _, err := train([][]float32{{1}, {2}}, []float64{1}, params()); err == nil {
+		t.Error("label count mismatch accepted")
+	}
 	bad := params()
 	bad.RowFraction = 0
-	if _, err := Train([][]float32{{1}}, []float64{1}, bad); err == nil {
+	if _, err := train([][]float32{{1}}, []float64{1}, bad); err == nil {
 		t.Error("zero row fraction accepted")
 	}
 }

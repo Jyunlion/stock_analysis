@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"sync"
 
 	"github.com/jyunlion/stock_analysis/internal/gbdt"
 	"github.com/jyunlion/stock_analysis/internal/market"
@@ -22,14 +23,32 @@ func (w *WalkForward) Covers(from, to market.Date) error {
 	return nil
 }
 
-func (w *WalkForward) SingleSeed(seed int) *WalkForward {
-	single := &WalkForward{Features: w.Features, Universe: w.Universe, Seeds: 1, Members: map[int][]*gbdt.Model{}}
+func (w *WalkForward) SeedRange(first, count int) *WalkForward {
+	part := &WalkForward{Features: w.Features, Universe: w.Universe, Seeds: count, Members: map[int][]*gbdt.Model{}}
 	for year, members := range w.Members {
-		for i := seed; i < len(members); i += w.Seeds {
-			single.Members[year] = append(single.Members[year], members[i])
+		for i, member := range members {
+			if seed := i % w.Seeds; seed >= first && seed < first+count {
+				part.Members[year] = append(part.Members[year], member)
+			}
 		}
 	}
-	return single
+	return part
+}
+
+type MemoizedRanker struct {
+	ranker Ranker
+	ranked sync.Map
+}
+
+func Memoize(ranker Ranker) *MemoizedRanker { return &MemoizedRanker{ranker: ranker} }
+
+func (m *MemoizedRanker) Rank(view market.View) []string {
+	if known, ok := m.ranked.Load(view.Date()); ok {
+		return known.([]string)
+	}
+	ranked := m.ranker.Rank(view)
+	m.ranked.Store(view.Date(), ranked)
+	return ranked
 }
 
 func (w *WalkForward) Rank(view market.View) []string {
