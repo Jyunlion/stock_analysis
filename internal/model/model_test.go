@@ -235,6 +235,23 @@ func TestFrozenModelRanksYearsAfterItsTraining(t *testing.T) {
 	}
 }
 
+func TestFixedYearUsesOneModelForEveryTestedYear(t *testing.T) {
+	early, late := []*gbdt.Model{{Base: 1}}, []*gbdt.Model{{Base: 2}}
+	models := &WalkForward{Seeds: 1, Members: map[int][]*gbdt.Model{2016: early, 2017: late}}
+	fixed, err := models.FixedYear(2016, 20090105, 20120430)
+	if err != nil || fixed.Covers(20090105, 20120430) != nil || len(fixed.Members) != 4 {
+		t.Fatalf("got %v, %v", fixed, err)
+	}
+	for year, members := range fixed.Members {
+		if !slices.Equal(members, early) {
+			t.Errorf("%d uses another model", year)
+		}
+	}
+	if _, err := models.FixedYear(2015, 20090105, 20120430); err == nil {
+		t.Fatal("a missing year was accepted")
+	}
+}
+
 func TestIdleCashGoesToCoreWithoutLeverage(t *testing.T) {
 	for exposure, wantCore := range map[float64]float64{0.7: 0.2, 0.9: 0.1, 1: 0} {
 		portfolio := &Portfolio{Ranker: &fixedRanking{{"A", "B"}}, Positions: 2, KeepRank: 2, Exposure: exposure, Core: Core{Code: "0050", MaxWeight: 0.2}}

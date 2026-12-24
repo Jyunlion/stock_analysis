@@ -36,6 +36,18 @@ func (w *WalkForward) SeedRange(first, count int) *WalkForward {
 	return part
 }
 
+func (w *WalkForward) FixedYear(year int, from, to market.Date) (*WalkForward, error) {
+	members := w.Members[year]
+	if len(members) == 0 {
+		return nil, fmt.Errorf("no model trained for %d", year)
+	}
+	fixed := &WalkForward{Features: w.Features, Universe: w.Universe, Seeds: w.Seeds, Members: map[int][]*gbdt.Model{}}
+	for tested := int(from) / 10000; tested <= int(to)/10000; tested++ {
+		fixed.Members[tested] = members
+	}
+	return fixed, nil
+}
+
 func (w *WalkForward) Frozen() (Ranker, int, error) {
 	latest := 0
 	for year := range w.Members {
