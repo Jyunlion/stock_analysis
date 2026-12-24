@@ -31,7 +31,15 @@
 1. [x] 下載計畫略過官方沒有提供的資料 — `internal/source/plan.go`
 2. [ ] 限速解除後以較長間隔下載
 3. [ ] 檢查資料品質，確認 2011 年以前推算出的減資筆數合理 — `internal/archive/reduction.go`
-4. [ ] 依上面的規則檢驗一次，寫進 `docs/model.md`
+4. [x] 檢驗工具：`backtest -model-year` 固定用同一年的模型，`-seed-group` 只用其中一組種子 — `cmd/stockbt/backtest.go`
+5. [ ] 依上面的規則檢驗一次，寫進 `docs/model.md`
+
+## 檢驗指令
+資料檔另存成 `data/dataset-2008.gob`，不覆蓋現行資料。三個模型檔的備份在專案共用資料夾：甲 `models-before-2025-top300.gob`、乙 `models-before-2025.gob`、丙 `models-before-2025-horizons-40-80-120.gob`。每個模型檔執行一次全部種子，再加上 `-seed-group 1` 到 `4`，共 15 次，全部跑完才一起看：
+
+```
+stockbt backtest -data data/dataset-2008.gob -models <模型檔> -model-year 2016 -from 2009-01-05 -to 2012-04-30
+```
 
 ## 風險
 - 證交所限速，全部約 1,700 個請求，可能要分幾天完成。

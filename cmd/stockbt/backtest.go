@@ -78,6 +78,9 @@ func runBacktest(args []string) error {
 	options := periodFlags(flags, "2016-01-01", "2024-12-31")
 	name := flags.String("strategy", "model", "策略：model（模型）、rule（動能加營收規則）、momentum（動能規則）")
 	modelFile := flags.String("models", defaultModels, "模型檔")
+	selection := modelSelection{file: modelFile}
+	selection.year = flags.Int("model-year", 0, "整段期間都用這一年的模型，0 表示每年用各自的模型。用來檢驗訓練資料以外的年份")
+	selection.seedGroup = flags.Int("seed-group", 0, "只用第幾組種子（每組 5 個），0 表示全部")
 	exposure := flags.Float64("exposure", 0.8, "選股比重（只用於 model 與 rule）")
 	core := flags.Float64("core", 0.2, "用閒置現金持有 0050 的比重上限，0 表示保留現金（只用於 model 與 rule）")
 	trendFilter := flags.Bool("trend-filter", true, "0050 跌破 200 日均線時持股減半（只用於 model 與 rule）")
@@ -98,7 +101,7 @@ func runBacktest(args []string) error {
 	if err := checkSeal(config.End, *unseal); err != nil {
 		return err
 	}
-	chosen, label, err := chooseStrategy(*name, *modelFile, config)
+	chosen, label, err := chooseStrategy(*name, selection, config)
 	if err != nil {
 		return err
 	}
@@ -124,10 +127,37 @@ func runBacktest(args []string) error {
 	return nil
 }
 
-func chooseStrategy(name, modelFile string, config backtest.Config) (backtest.Strategy, string, error) {
+type modelSelection struct {
+	file            *string
+	year, seedGroup *int
+}
+
+func (s modelSelection) load(config backtest.Config) (*model.WalkForward, error) {
+	models, err := readModels(*s.file)
+	if err != nil {
+		return nil, err
+	}
+	if *s.year != 0 {
+		if models, err = models.FixedYear(*s.year, config.Start, config.End); err != nil {
+			return nil, fmt.Errorf("模型檔裡沒有 %d 年的模型", *s.year)
+		}
+		if int(config.Start)/10000 < *s.year {
+			fmt.Fprintf(os.Stderr, "注意：%d 年的模型用了回測期間或之後的資料訓練，成績不代表當時賺得到\n", *s.year)
+		}
+	}
+	if groups := models.Seeds / seedsPerGroup; *s.seedGroup < 0 || *s.seedGroup > groups {
+		return nil, fmt.Errorf("種子組別必須介於 0 與 %d，目前是 %d", groups, *s.seedGroup)
+	}
+	if *s.seedGroup > 0 {
+		models = models.SeedRange((*s.seedGroup-1)*seedsPerGroup, seedsPerGroup)
+	}
+	return covering(models, config)
+}
+
+func chooseStrategy(name string, selection modelSelection, config backtest.Config) (backtest.Strategy, string, error) {
 	switch name {
 	case "model":
-		models, err := loadModels(modelFile, config)
+		models, err := selection.load(config)
 		if err != nil {
 			return nil, "", err
 		}
@@ -142,10 +172,22 @@ func chooseStrategy(name, modelFile string, config backtest.Config) (backtest.St
 }
 
 func loadModels(path string, config backtest.Config) (*model.WalkForward, error) {
+	models, err := readModels(path)
+	if err != nil {
+		return nil, err
+	}
+	return covering(models, config)
+}
+
+func readModels(path string) (*model.WalkForward, error) {
 	models, err := model.Load(path)
 	if err != nil {
 		return nil, fmt.Errorf("讀取模型檔失敗，請先執行 stockbt train：%w", err)
 	}
+	return models, nil
+}
+
+func covering(models *model.WalkForward, config backtest.Config) (*model.WalkForward, error) {
 	if err := models.Covers(config.Start, config.End); err != nil {
 		years := slices.Sorted(maps.Keys(models.Members))
 		return nil, fmt.Errorf("模型只能用在 %d～%d 年，回測期間是 %s ～ %s", years[0], years[len(years)-1], config.Start, config.End)
