@@ -94,10 +94,22 @@ func TestDividendAndSplitDoNotChangeTotalReturn(t *testing.T) {
 func TestRoundTripChargesCommissionTaxAndSlippage(t *testing.T) {
 	in := &market.Instrument{Code: "1111", Bars: bars(flat(100, 9)...)}
 	result := run(t, dataset(in), byDate{days[0]: {"1111": 0.5}, days[1]: {}}, config(DefaultCosts()))
-	units := math.Floor(500_000 / 1.001425 / 100.1)
-	buy, sell := units*100.1, units*99.9
+	units := math.Floor(500_000 / 1.001425 / 100.5)
+	buy, sell := units*100.5, units*99.5
 	want := 1_000_000 - buy*1.001425 + sell*(1-0.001425-0.003)
 	if math.Abs(finalEquity(result)-want) > 1e-6 {
+		t.Fatalf("equity = %v want %v", finalEquity(result), want)
+	}
+	if math.Abs(1_000_000-finalEquity(result)-result.Costs) > 1e-6 {
+		t.Fatalf("reported costs %v do not explain the loss", result.Costs)
+	}
+}
+
+func TestSlippageIsAtLeastTheConfiguredTicks(t *testing.T) {
+	in := &market.Instrument{Code: "1111", Bars: bars(flat(20, 9)...)}
+	result := run(t, dataset(in), byDate{days[0]: {"1111": 0.5}, days[1]: {}}, config(Costs{SlippageRate: 0.001, SlippageTicks: 1}))
+	units := math.Floor(500_000 / 20.05)
+	if want := 1_000_000 - units*0.1; math.Abs(finalEquity(result)-want) > 1e-6 {
 		t.Fatalf("equity = %v want %v", finalEquity(result), want)
 	}
 	if math.Abs(1_000_000-finalEquity(result)-result.Costs) > 1e-6 {
