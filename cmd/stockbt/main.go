@@ -67,7 +67,7 @@ func fetch(ctx context.Context, args []string) error {
 	fromText := flags.String("from", firstDate, "起始日期")
 	toText := flags.String("to", time.Now().AddDate(0, 0, -1).Format("2006-01-02"), "結束日期")
 	only := flags.String("only", "reference,quote,issued,flow,revenue", "要下載的資料，以逗號分隔")
-	interval := flags.Duration("interval", 2*time.Second, "每次請求的最短間隔")
+	interval := flags.Duration("interval", 3*time.Second, "每次請求的最短間隔")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}

@@ -56,6 +56,7 @@ func TestParseActionsSupportsEveryKind(t *testing.T) {
 		previous, referenced float64
 	}{
 		{"dividend-2024.json", "2454", 20240104, 953, 928.4},
+		{"dividend-2024.json", "2429", 20240702, 38.9, 38.9},
 		{"reduction-2013.json", "6145", 20130130, 12.35, 20.58},
 		{"etfsplit-2025.json", "0050", 20250618, 188.65, 47.16},
 	}

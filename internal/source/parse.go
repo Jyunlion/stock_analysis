@@ -127,7 +127,7 @@ func ParseActions(body []byte) ([]CorporateAction, error) {
 	if err != nil {
 		return nil, err
 	}
-	at, err := parsed.columns("資料日期|恢復買賣日期", "股票代號|ETF代號", "除權息前收盤價|停止買賣前收盤價格", "除權息參考價|恢復買賣參考價")
+	at, err := parsed.columns("資料日期|恢復買賣日期", "股票代號|ETF代號", "除權息前收盤價|停止買賣前收盤價格", "減除股利參考價|恢復買賣參考價")
 	if err != nil {
 		return nil, err
 	}

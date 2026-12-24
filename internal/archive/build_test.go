@@ -44,7 +44,7 @@ func sample() memory {
 		"quote/20240105": quotePage(quoteRow("1111", "90"), quoteRow("3333", "10")),
 		"quote/20240108": quotePage(quoteRow("1111", "120"), quoteRow("3333", "10")),
 		"delisting/all":  `{"status":"ok","fields":["終止上市日期","公司名稱","上市編號"],"data":[["113/01/08","名稱","2222"],["090/01/01","舊公司","1111"]]}`,
-		"action-dividend/2024": `{"stat":"OK","fields":["資料日期","股票代號","除權息前收盤價","除權息參考價","開盤競價基準"],
+		"action-dividend/2024": `{"stat":"OK","fields":["資料日期","股票代號","除權息前收盤價","減除股利參考價","開盤競價基準"],
 			"data":[["113年01月05日","1111","100.00","90.00","90.00"]]}`,
 	}
 	for _, kind := range []string{"reduction", "parvalue", "etfsplit"} {
