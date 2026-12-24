@@ -3,10 +3,12 @@ package main
 import (
 	"bytes"
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/jyunlion/stock_analysis/internal/backtest"
+	"github.com/jyunlion/stock_analysis/internal/market"
 )
 
 func TestSealedPeriodNeedsExplicitUnseal(t *testing.T) {
@@ -65,5 +67,31 @@ func TestVerdictNamesLosingYearsAndRecentResult(t *testing.T) {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("missing %q in\n%s", want, out.String())
 		}
+	}
+}
+
+func TestPlannedOrdersSellFirstAndSkipSmallChanges(t *testing.T) {
+	stock := func(price float64) *market.Instrument {
+		return &market.Instrument{Name: "名稱", Bars: []market.Bar{{Open: price, Close: price}, {}}}
+	}
+	ds := &market.Dataset{Instruments: map[string]*market.Instrument{"1111": stock(100), "2222": stock(50), "3333": stock(30), "4444": stock(20)}}
+	result := backtest.Result{
+		Cash:     70_000,
+		Holdings: []backtest.Holding{{Code: "2222", Units: 200, Price: 50}, {Code: "3333", Units: 300, Price: 30}, {Code: "4444", Units: 550, Price: 20}},
+		Next:     map[string]float64{"1111": 0.5, "3333": 0.095, "4444": 0.05},
+	}
+	want := []order{{"2222", -200, 50}, {"4444", -300, 20}, {"1111", 500, 100}}
+	if got := plannedOrders(ds, result); !slices.Equal(got, want) {
+		t.Fatalf("got %+v want %+v", got, want)
+	}
+	var out bytes.Buffer
+	printOrders(&out, ds, want)
+	if text := out.String(); !strings.Contains(text, "賣出 2222 名稱　約 200 股") || !strings.Contains(text, "買進 1111 名稱　約 500 股　參考價 100.00　約 50000 元") {
+		t.Fatalf("orders:\n%s", text)
+	}
+	out.Reset()
+	printOrders(&out, ds, nil)
+	if !strings.Contains(out.String(), "不用買賣") {
+		t.Fatalf("empty orders:\n%s", out.String())
 	}
 }
