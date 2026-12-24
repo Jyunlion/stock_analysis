@@ -46,7 +46,7 @@ func robustness(args []string) error {
 		return err
 	}
 	scenarios := robustnessScenarios(models, config)
-	fmt.Fprintf(os.Stderr, "回測 %d 種情境中，約需 1～2 分鐘\n", len(scenarios))
+	fmt.Fprintf(os.Stderr, "回測 %d 種情境中，約需 40 秒\n", len(scenarios))
 	outcomes := make([]outcome, len(scenarios))
 	var group errgroup.Group
 	group.SetLimit(runtime.GOMAXPROCS(0))

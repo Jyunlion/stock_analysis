@@ -109,7 +109,7 @@ func runBacktest(args []string) error {
 			portfolio.Filter = model.TrendFilter{}
 		}
 	}
-	fmt.Fprintln(os.Stderr, "回測中，整段期間約需 1 分鐘")
+	fmt.Fprintln(os.Stderr, "回測中，整段期間約需 15 秒")
 	baseline, err := runBenchmark(ds, config)
 	if err != nil {
 		return err

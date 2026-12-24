@@ -77,12 +77,11 @@ func (w *WalkForward) Rank(view market.View) []string {
 func (w *WalkForward) rankWith(view market.View, year int) []string {
 	section := Extract(view, w.Universe)
 	scores := make([]float64, len(section.Codes))
-	for _, member := range w.Members[year] {
-		predictions := make([]float64, len(section.Rows))
-		for i, row := range section.Rows {
-			predictions[i] = member.Predict(row)
-		}
-		for i, value := range standardize(predictions) {
+	members := w.Members[year]
+	predictions := make([][]float64, len(members))
+	each(len(members), func(i int) { predictions[i] = standardize(members[i].Predict(section.Rows)) })
+	for _, values := range predictions {
+		for i, value := range values {
 			scores[i] += value
 		}
 	}
