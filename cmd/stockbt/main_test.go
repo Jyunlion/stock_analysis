@@ -61,12 +61,59 @@ func TestCommonMistakesAreExplained(t *testing.T) {
 func TestVerdictNamesLosingYearsAndRecentResult(t *testing.T) {
 	mine := backtest.Result{InitialCash: 100, Curve: []backtest.Point{{Date: 20200102, Equity: 100}, {Date: 20201231, Equity: 200}, {Date: 20211231, Equity: 200}, {Date: 20221230, Equity: 202}, {Date: 20231231, Equity: 204}}}
 	reference := backtest.Result{InitialCash: 100, Curve: []backtest.Point{{Date: 20200102, Equity: 100}, {Date: 20201231, Equity: 90}, {Date: 20211231, Equity: 95}, {Date: 20221230, Equity: 100}, {Date: 20231231, Equity: 100.5}}}
+	mine.Curve, reference.Curve = daily(mine.Curve), daily(reference.Curve)
 	var out bytes.Buffer
 	printVerdict(&out, mine, reference)
-	for _, want := range []string{"0050 差）：過關", "4 個年度中有 2 個輸給 0050：2021、2022", "只看最後 3 年", "，未過關"} {
+	for _, want := range []string{"0050 差）：過關", "結論：整段期間過關，但最後 3 年沒有", "4 個年度中有 2 個輸給 0050：2021、2022", "只看最後 3 年", "，未過關"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("missing %q in\n%s", want, out.String())
 		}
+	}
+}
+
+func daily(marks []backtest.Point) []backtest.Point {
+	points := []backtest.Point{marks[0]}
+	for i, mark := range marks[1:] {
+		for day := marks[i].Date.Time().AddDate(0, 0, 1); market.DateOf(day) < mark.Date; day = day.AddDate(0, 0, 1) {
+			points = append(points, backtest.Point{Date: market.DateOf(day), Equity: marks[i].Equity})
+		}
+		points = append(points, mark)
+	}
+	return points
+}
+
+func TestConclusionSaysWhichRuleFailed(t *testing.T) {
+	better := backtest.Metrics{TotalReturn: 0.5, MaxDrawdown: 0.2}
+	reference := backtest.Metrics{TotalReturn: 0.3, MaxDrawdown: 0.1}
+	if got := conclusion(shortfalls(better, reference), true, true); got != "未過關，因為最大回撤比 0050 差" {
+		t.Error(got)
+	}
+	if got := conclusion(shortfalls(backtest.Metrics{MaxDrawdown: 0.3}, reference), true, true); got != "未過關，因為報酬沒有贏過 0050，最大回撤比 0050 差" {
+		t.Error(got)
+	}
+	if got := conclusion("", true, true); got != "整段期間與最後 3 年都過關" {
+		t.Error(got)
+	}
+	if got := conclusion("", false, false); !strings.Contains(got, "期間不到 3 年") {
+		t.Error(got)
+	}
+}
+
+func TestShortBacktestGivesNoVerdict(t *testing.T) {
+	short := backtest.Result{InitialCash: 100, Curve: []backtest.Point{{Date: 20241230, Equity: 100}, {Date: 20241231, Equity: 102}}}
+	var out bytes.Buffer
+	printVerdict(&out, short, short)
+	if text := out.String(); strings.Contains(text, "：過關") || strings.Contains(text, "年化") || !strings.Contains(text, "不判定是否過關") {
+		t.Fatal(text)
+	}
+}
+
+func TestMissingFileExplainsWhereToLook(t *testing.T) {
+	folder := t.TempDir()
+	t.Chdir(folder)
+	err := run(context.Background(), []string{"backtest"})
+	if err == nil || !strings.Contains(err.Error(), folder) || !strings.Contains(err.Error(), "切換到專案資料夾") {
+		t.Fatal(err)
 	}
 }
 

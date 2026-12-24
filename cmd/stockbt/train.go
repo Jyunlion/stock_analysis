@@ -27,7 +27,7 @@ func train(args []string) error {
 	}
 	ds, err := archive.Load(*dataset)
 	if err != nil {
-		return fmt.Errorf("讀取資料檔失敗，請先執行 stockbt build：%w", err)
+		return unreadable("資料檔", "stockbt build", err)
 	}
 	config := model.DefaultConfig()
 	config.Tree.Seed = *seed

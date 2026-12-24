@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"regexp"
 	"strings"
@@ -43,6 +44,14 @@ func describeFlagError(err error) string {
 		return fmt.Sprintf("%s 的值 %s 不正確", parts[2], parts[1])
 	}
 	return text
+}
+
+func unreadable(what, command string, err error) error {
+	if !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("讀取%s失敗，請重新執行 %s：%w", what, command, err)
+	}
+	folder, _ := os.Getwd()
+	return fmt.Errorf("在目前的資料夾 %s 找不到%s。\n請先用 cd 切換到專案資料夾再執行；如果還沒有建立%s，請執行 %s", folder, what, what, command)
 }
 
 func parseDate(text string) (market.Date, error) {

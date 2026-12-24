@@ -32,15 +32,15 @@ func paper(args []string) error {
 	}
 	ds, err := archive.Load(*dataset)
 	if err != nil {
-		return fmt.Errorf("讀取資料檔失敗，請先執行 stockbt build：%w", err)
+		return unreadable("資料檔", "stockbt build", err)
 	}
 	latest := ds.Days[len(ds.Days)-1]
 	if latest < start {
-		return fmt.Errorf("資料只到 %s，還沒有 %s 以後的行情，請先執行 stockbt fetch 與 build", latest, start)
+		return fmt.Errorf("資料只到 %s，還沒有 %s 以後的行情。\n請在 %s 之後第一個交易日的晚上執行 stockbt fetch 與 build，再執行一次 paper", latest, start, start)
 	}
 	models, err := model.Load(*modelFile)
 	if err != nil {
-		return fmt.Errorf("讀取模型檔失敗，請先執行 stockbt train：%w", err)
+		return unreadable("模型檔", "stockbt train", err)
 	}
 	ranker, year, err := models.Frozen()
 	if err != nil {
