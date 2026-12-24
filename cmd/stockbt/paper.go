@@ -68,6 +68,13 @@ func paper(args []string) error {
 	return nil
 }
 
+func orderTiming(result backtest.Result) string {
+	if len(result.Curve) == 1 {
+		return "今天是模擬交易第一天，下一個交易日就會照這份清單買進"
+	}
+	return "只有今天是該週最後一個交易日時才會成交，其他日子僅供參考"
+}
+
 func printAccount(ds *market.Dataset, result backtest.Result) {
 	fmt.Printf("\n現金：%.0f 元\n目前持股：%d 檔\n", result.Cash, len(result.Holdings))
 	for _, held := range result.Holdings {
@@ -85,6 +92,6 @@ func printAccount(ds *market.Dataset, result backtest.Result) {
 	for _, code := range slices.Sorted(maps.Keys(result.Next)) {
 		fmt.Printf("  %s %s　%.0f%%\n", code, ds.Instruments[code].Name, result.Next[code]*100)
 	}
-	fmt.Println("\n下一個交易日開盤的買賣清單（只有今天是該週最後一個交易日時才照做，其他日子僅供參考）：")
+	fmt.Printf("\n下一個交易日開盤的買賣清單（%s）：\n", orderTiming(result))
 	printOrders(os.Stdout, ds, plannedOrders(ds, result))
 }

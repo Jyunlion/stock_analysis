@@ -1,0 +1,111 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/jyunlion/stock_analysis/internal/archive"
+	"github.com/jyunlion/stock_analysis/internal/market"
+)
+
+func syntheticMarket(from, to market.Date, holidays ...market.Date) *market.Dataset {
+	ds := &market.Dataset{Instruments: map[string]*market.Instrument{}}
+	for date := from.Time(); market.DateOf(date) <= to; date = date.AddDate(0, 0, 1) {
+		if day := market.DateOf(date); date.Weekday() != 0 && date.Weekday() != 6 && !slices.Contains(holidays, day) {
+			ds.Days = append(ds.Days, day)
+		}
+	}
+	codes := []string{"0050"}
+	for n := range 30 {
+		codes = append(codes, fmt.Sprintf("%d", 1101+n))
+	}
+	for n, code := range codes {
+		in := &market.Instrument{Code: code, Name: "測試" + code, Shares: []market.ShareCount{{Date: from, Issued: 1e8 * float64(n+1)}}}
+		price := 50.0
+		for day := range ds.Days {
+			price *= 1 + 0.0003 + 0.01*math.Sin(float64(day*(n+3)))
+			in.Bars = append(in.Bars, market.Bar{Open: price, High: price, Low: price, Close: price, Turnover: 1e9})
+			in.Flows = append(in.Flows, market.Flow{Date: ds.Days[day], Foreign: float64(n * day % 11), Trust: float64(n - day%5)})
+		}
+		ds.Instruments[code] = in
+	}
+	return ds
+}
+
+func output(t *testing.T, args ...string) string {
+	t.Helper()
+	file, err := os.Create(filepath.Join(t.TempDir(), "output"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	original := os.Stdout
+	os.Stdout = file
+	err = run(context.Background(), args)
+	os.Stdout = original
+	if closing := file.Close(); err != nil || closing != nil {
+		t.Fatalf("%v: %v %v", args, err, closing)
+	}
+	text, err := os.ReadFile(file.Name())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(text)
+}
+
+func requireAll(t *testing.T, text string, wants ...string) {
+	t.Helper()
+	for _, want := range wants {
+		if !strings.Contains(text, want) {
+			t.Errorf("missing %q in\n%s", want, text)
+		}
+	}
+}
+
+func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
+	t.Chdir(t.TempDir())
+	save := func(to market.Date) {
+		if err := archive.Save(defaultDataset, syntheticMarket(20210104, to, 20261225, 20270101)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save(20261228)
+	requireAll(t, output(t, "train", "-from-year", "2023", "-to-year", "2025"), "已訓練 2023～2025 年的模型，每年 60 個")
+	requireAll(t, output(t, "backtest", "-from", "2023-01-01"), "【選股模型】2023-01-02 ～ 2024-12-31", "結論：", "贏過 0050 的機率")
+	requireAll(t, output(t, "robustness", "-from", "2023-01-01"), "只用第 16～20 個種子", "整段期間：", "結論：")
+
+	before := output(t, "paper")
+	requireAll(t, before, "模擬交易 2026-12-25 ～ 2026-12-28", "模擬交易第一天", "現金：1000000 元", "目前持股：0 檔", "成交紀錄：0 筆", "買進 0050")
+	if orders := strings.Count(before, "  買進 "); orders != 11 {
+		t.Errorf("planned %d buys, want 10 stocks and 0050\n%s", orders, before)
+	}
+	save(20261229)
+	after := output(t, "paper")
+	requireAll(t, after, "目前持股：11 檔", "成交紀錄：11 筆", "2026-12-29 買進 0050", "只有今天是該週最後一個交易日")
+	if planned, filled := tradedCodes(before), tradedCodes(after); !slices.Equal(planned, filled) {
+		t.Errorf("planned %v but filled %v", planned, filled)
+	}
+	save(20270104)
+	for line := range strings.Lines(output(t, "paper")) {
+		if fields := strings.Fields(line); len(fields) > 2 && (fields[1] == "買進" || fields[1] == "賣出") && fields[0] != "2026-12-29" && fields[0] != "2027-01-04" {
+			t.Errorf("traded outside the weekly schedule: %s", line)
+		}
+	}
+}
+
+func tradedCodes(report string) []string {
+	var codes []string
+	for line := range strings.Lines(report) {
+		fields := strings.Fields(line)
+		if at := slices.Index(fields, "買進"); at >= 0 && at+1 < len(fields) && !slices.Contains(codes, fields[at+1]) {
+			codes = append(codes, fields[at+1])
+		}
+	}
+	slices.Sort(codes)
+	return codes
+}
