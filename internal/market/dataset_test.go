@@ -90,6 +90,10 @@ func TestUniverseUsesSharesAndPricesKnownThatDay(t *testing.T) {
 	if got := NewView(ds, 5).Universe(rule); !reflect.DeepEqual(got, []string{"2222", "3333"}) {
 		t.Fatalf("late universe = %v", got)
 	}
+	rule.MaxRank = 0
+	if got := NewView(ds, 5).Universe(rule); !reflect.DeepEqual(got, []string{"2222", "3333", "1111"}) {
+		t.Fatalf("universe without a rank limit = %v", got)
+	}
 }
 
 func TestPriceLimitsFollowTickSizeAndEra(t *testing.T) {
