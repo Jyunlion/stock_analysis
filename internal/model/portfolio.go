@@ -183,28 +183,36 @@ func (f TrendFilter) Multiplier(view market.View) float64 {
 	return 1
 }
 
+type Core struct {
+	Code      string
+	MaxWeight float64
+}
+
 type Portfolio struct {
 	Ranker    Ranker
 	Positions int
 	KeepRank  int
 	Exposure  float64
 	Filter    TrendFilter
+	Core      Core
 	held      map[string]bool
 }
 
 func NewPortfolio(ranker Ranker) *Portfolio {
-	return &Portfolio{Ranker: ranker, Positions: 10, KeepRank: 60, Exposure: 0.8, Filter: DefaultTrendFilter()}
+	return &Portfolio{Ranker: ranker, Positions: 10, KeepRank: 60, Exposure: 0.8, Filter: DefaultTrendFilter(), Core: Core{Code: "0050", MaxWeight: 0.2}}
 }
 
 func (p *Portfolio) Targets(view market.View) map[string]float64 {
 	p.held = p.choose(p.Ranker.Rank(view))
 	targets := map[string]float64{}
-	weight := p.Exposure * p.Filter.Multiplier(view) / float64(p.Positions)
-	if weight <= 0 {
-		return targets
+	multiplier := p.Filter.Multiplier(view)
+	if weight := p.Exposure * multiplier / float64(p.Positions); weight > 0 {
+		for code := range p.held {
+			targets[code] = weight
+		}
 	}
-	for code := range p.held {
-		targets[code] = weight
+	if weight := min(p.Core.MaxWeight, 1-p.Exposure) * multiplier; weight > 1e-9 {
+		targets[p.Core.Code] = weight
 	}
 	return targets
 }

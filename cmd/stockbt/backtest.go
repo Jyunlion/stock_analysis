@@ -75,14 +75,18 @@ func runBacktest(args []string) error {
 	options := periodFlags(flags, "2016-01-01", "2024-12-31")
 	name := flags.String("strategy", "model", "策略：model（模型）、rule（動能加營收規則）、momentum（動能規則）")
 	modelFile := flags.String("models", defaultModels, "模型檔")
-	exposure := flags.Float64("exposure", 0.8, "持股比重，其餘保留現金（只用於 model 與 rule）")
+	exposure := flags.Float64("exposure", 0.8, "選股比重（只用於 model 與 rule）")
+	core := flags.Float64("core", 0.2, "用閒置現金持有 0050 的比重上限，0 表示保留現金（只用於 model 與 rule）")
 	trendFilter := flags.Bool("trend-filter", true, "0050 跌破 200 日均線時持股減半（只用於 model 與 rule）")
 	unseal := flags.Bool("unseal", false, "解除封存期間，只能在策略定案後使用一次")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
 	if *exposure <= 0 || *exposure > 1 {
-		return fmt.Errorf("持股比重必須大於 0 且不超過 1，目前是 %g", *exposure)
+		return fmt.Errorf("選股比重必須大於 0 且不超過 1，目前是 %g", *exposure)
+	}
+	if *core < 0 || *core > 0.2 {
+		return fmt.Errorf("0050 的比重必須介於 0 與 0.2，目前是 %g", *core)
 	}
 	ds, config, err := options.load()
 	if err != nil {
@@ -97,6 +101,7 @@ func runBacktest(args []string) error {
 	}
 	if portfolio, ok := chosen.(*model.Portfolio); ok {
 		portfolio.Exposure = *exposure
+		portfolio.Core.MaxWeight = *core
 		if !*trendFilter {
 			portfolio.Filter = model.TrendFilter{}
 		}

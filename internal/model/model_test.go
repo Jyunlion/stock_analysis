@@ -234,3 +234,13 @@ func TestFrozenModelRanksYearsAfterItsTraining(t *testing.T) {
 		t.Fatal("empty model accepted")
 	}
 }
+
+func TestIdleCashGoesToCoreWithoutLeverage(t *testing.T) {
+	for exposure, wantCore := range map[float64]float64{0.7: 0.2, 0.9: 0.1, 1: 0} {
+		portfolio := &Portfolio{Ranker: &fixedRanking{{"A", "B"}}, Positions: 2, KeepRank: 2, Exposure: exposure, Core: Core{Code: "0050", MaxWeight: 0.2}}
+		targets := portfolio.Targets(market.View{})
+		if math.Abs(targets["0050"]-wantCore) > 1e-9 || math.Abs(targets["A"]-exposure/2) > 1e-9 {
+			t.Fatalf("exposure %v: %v", exposure, targets)
+		}
+	}
+}
