@@ -30,7 +30,7 @@
 | 6 | 模型與訊號 | 最佳化 | 身為投資人，我想要更多模型一起評分，以便結果不受亂數種子影響 | 高 | 低 | 完成 | [#3](https://github.com/Jyunlion/stock_analysis/pull/3) |
 | 7 | 風險與投組 | 最佳化 | 身為投資人，我想要降低換股成本，以便成本較高時仍贏過 0050 | 中 | 中 | 完成（降低換股頻率無效，改以閒置現金持有 0050 提高報酬） | [#5](https://github.com/Jyunlion/stock_analysis/pull/5) |
 | 10 | 風險與投組 | 最佳化 | 身為投資人，我想要更大的最大回撤餘裕，以便換種子或成本提高時仍不比 0050 差 | 高 | 中 | 暫停（第一輪無效，見 `docs/model.md`；2022～2024 年不宜再看，等 #8 的新期間） | [#6](https://github.com/Jyunlion/stock_analysis/pull/6) |
-| 8 | 驗證 | 功能 | 身為投資人，我想要把歷史資料往前補到 2005 年，以便用含金融海嘯的全新期間檢驗策略 | 高 | 高 | 進行中（檢驗規則見 `docs/plans/2026-12-25-older-history-check.md`，2026-12-25 04:55 起再次被擋，行情停在 2008 年 11 月底。隔數小時用 `stockbt fetch -from 2008-01-01 -to 2012-05-01 -interval 25s` 續傳；被擋會自動等待再續傳。2008-01-02 ～ 2008-11-20 的行情已檢查，沒有無法解釋的跳空） | [#7](https://github.com/Jyunlion/stock_analysis/pull/7) |
+| 8 | 驗證 | 功能 | 身為投資人，我想要把歷史資料往前補到 2005 年，以便用含金融海嘯的全新期間檢驗策略 | 高 | 高 | 進行中（檢驗規則見 `docs/plans/2026-12-25-older-history-check.md`，2026-12-25 05:42 恢復下載，06:00 抓到 2009 年 1 月初，順利時還要約 8 小時。中斷時用 `stockbt fetch -from 2008-01-01 -to 2012-05-01 -interval 25s` 續傳；被擋會自動等待再續傳。2008-01-02 ～ 2008-11-20 的行情已檢查，沒有無法解釋的跳空） | [#7](https://github.com/Jyunlion/stock_analysis/pull/7) |
 | 11 | 模型與訊號 | 最佳化 | 身為投資人，我想要模型用更多資料學習（更大的選股範圍、更常重新訓練），以便選股更準 | 高 | 中 | 完成（選股範圍不再限市值前 300 大；更常重訓無效） | [#9](https://github.com/Jyunlion/stock_analysis/pull/9) |
 | 12 | 風險與投組 | 品質 | 身為投資人，我想要回測的滑價依跳動單位計算，以便成績接近實際能賺到的錢 | 高 | 低 | 完成 | [#10](https://github.com/Jyunlion/stock_analysis/pull/10) |
 | 13 | 模型與訊號 | 功能 | 身為投資人，我想要把上櫃股票納入訓練與選股，以便多約 800 檔可學、可挑 | 高 | 高 | 待辦（等擁有者允許連線 www.tpex.org.tw） | |
@@ -39,10 +39,11 @@
 | 17 | 驗證 | 最佳化 | 身為投資人，我想要回測在 20 秒內跑完，以便快速比較 | 中 | 低 | 完成（57 秒 → 13 秒） | [#17](https://github.com/Jyunlion/stock_analysis/pull/17) |
 | 18 | 驗證 | 功能 | 身為投資人，我想要看到未來 1 年與 3 年贏過 0050 的估計機率，以便知道要有多少耐心 | 高 | 低 | 完成（1 年約 56%、3 年約 60%） | [#18](https://github.com/Jyunlion/stock_analysis/pull/18) |
 | 19 | 驗證 | 功能 | 身為投資人，我想要用 2016 年的模型回測更早的年份，以便資料一到就能照事先寫好的規則檢驗 | 高 | 低 | 完成 | [#19](https://github.com/Jyunlion/stock_analysis/pull/19) |
-| 20 | 模型與訊號 | 功能 | 身為投資人，我想要模型參考融資融券餘額，以便多一種和股價不同來源的訊號 | 高 | 中 | 待辦（等 #8 下載完再抓，採用條件已寫在 `docs/plans/2026-12-25-margin-signals.md`） | |
+| 20 | 模型與訊號 | 功能 | 身為投資人，我想要模型參考融資融券餘額，以便多一種和股價不同來源的訊號 | 高 | 中 | 進行中（程式在 `feat/margin-signals` 分支，等 #8 下載完再用 `fetch -only margin -to 2024-12-31` 抓，採用條件已寫在 `docs/plans/2026-12-25-margin-signals.md`） | |
 | 21 | 驗證 | 品質 | 身為第一次使用的投資人，我想要一句話結論與清楚的下一步，以便不誤判成績、不卡住 | 高 | 低 | 完成 | [#20](https://github.com/Jyunlion/stock_analysis/pull/20) |
 | 22 | 模擬交易 | 品質 | 身為投資人，我想要從訓練到買賣清單的完整流程有自動測試，以便第一次模擬交易不出錯 | 高 | 低 | 完成 | [#22](https://github.com/Jyunlion/stock_analysis/pull/22) |
 | 23 | 模擬交易 | 功能 | 身為投資人，我想要下載被交易所擋下後自動等待再續傳，以便不用守在電腦前 | 中 | 低 | 完成 | [#23](https://github.com/Jyunlion/stock_analysis/pull/23) |
+| 24 | 模擬交易 | 錯誤 | 身為投資人，我想要當晚執行就拿到當天資料，並用一個指令完成每週步驟，以便週一就能開始模擬 | 高 | 低 | 完成（下載部分等 12-28 第一次實際執行） | [#25](https://github.com/Jyunlion/stock_analysis/pull/25) |
 | 14 | 驗證 | 品質 | 身為投資人，我想要報表直接說出哪幾年輸、最近幾年如何，並在打錯參數時提醒我，以便不被「過關」兩個字誤導 | 高 | 中 | 完成 | [#12](https://github.com/Jyunlion/stock_analysis/pull/12) |
 | 9 | 模擬交易 | 功能 | 身為投資人，我想要每週自動更新資料並記錄模擬交易結果，以便累積至少 3 個月的紀錄 | 高 | 中 | 待辦（步驟已寫好，12-28 收盤後產生第一批買進清單，12-29 成交，之後每週最後一個交易日換股） | [#8](https://github.com/Jyunlion/stock_analysis/pull/8) |
 
@@ -97,6 +98,7 @@
 | 15 | #21 | [#20](https://github.com/Jyunlion/stock_analysis/pull/20) | 12-25 05:07 | 12-25 05:12 | 12-25 05:13 | 0 | 第 2 輪使用者測試的 13 個問題修正 12 個 |
 | 16 | #20 計畫、#22 | [#21](https://github.com/Jyunlion/stock_analysis/pull/21)、[#22](https://github.com/Jyunlion/stock_analysis/pull/22) | 12-25 05:13 | 12-25 05:15 | 12-25 05:16 | 0 | 更正第一次模擬交易為 12-28 晚上、12-29 成交 |
 | 17 | #23 | [#23](https://github.com/Jyunlion/stock_analysis/pull/23) | 12-25 05:16 | 12-25 05:17 | 12-25 05:18 | 0 | 下載被擋後自動等待 45、90、180 分鐘 |
+| 18 | #8、#24 | [#24](https://github.com/Jyunlion/stock_analysis/pull/24)、[#25](https://github.com/Jyunlion/stock_analysis/pull/25) | 12-25 05:42 | 12-25 05:54 | 12-25 05:56 | 0 | 修正當晚拿不到當天資料的錯誤；新增 `stockbt weekly` |
 
 ## 需要你處理
 - 允許環境連線 `www.tpex.org.tw`（櫃買中心），才能下載上櫃股票資料。
