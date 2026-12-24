@@ -19,11 +19,13 @@ import (
 const (
 	attempts        = 8
 	blockedAttempts = 5
+	cooldowns       = 3
 )
 
 var ErrBlocked = errors.New("blocked by the site")
 
 type Client struct {
+	Cooldown time.Duration
 	http     *http.Client
 	interval time.Duration
 	lastCall time.Time
@@ -65,6 +67,22 @@ func (c *Client) Read(key string) ([]byte, error) {
 }
 
 func (c *Client) Fetch(ctx context.Context, key, url string, validate func([]byte) error) error {
+	err := c.try(ctx, key, url, validate, blockedAttempts)
+	for rest := range cooldowns {
+		if c.Cooldown == 0 || !errors.Is(err, ErrBlocked) {
+			return err
+		}
+		wait := c.Cooldown << rest
+		slog.Warn("blocked by the site, resting", "key", key, "minutes", wait.Minutes(), "retry_at", time.Now().Add(wait).Format("15:04"))
+		if err := c.pause(ctx, wait); err != nil {
+			return err
+		}
+		err = c.try(ctx, key, url, validate, 1)
+	}
+	return err
+}
+
+func (c *Client) try(ctx context.Context, key, url string, validate func([]byte) error, blockedLimit int) error {
 	var err error
 	blocked := 0
 	for attempt := range attempts {
@@ -83,7 +101,7 @@ func (c *Client) Fetch(ctx context.Context, key, url string, validate func([]byt
 		slog.Warn("fetch failed", "key", key, "attempt", attempt+1, "error", err)
 		if !errors.Is(err, ErrBlocked) {
 			blocked = 0
-		} else if blocked++; blocked == blockedAttempts {
+		} else if blocked++; blocked == blockedLimit {
 			break
 		}
 	}

@@ -81,14 +81,19 @@ func fetch(ctx context.Context, args []string) error {
 	toText := flags.String("to", time.Now().AddDate(0, 0, -1).Format("2006-01-02"), "結束日期")
 	only := flags.String("only", "reference,quote,issued,flow,revenue", "要下載的資料，以逗號分隔")
 	interval := flags.Duration("interval", 3*time.Second, "每次請求的最短間隔")
+	cooldown := flags.Duration("cooldown", 45*time.Minute, "被網站擋下後先等多久再續傳，每次加倍，連續 3 次仍被擋就停止；0 表示直接停止")
 	if err := parseFlags(flags, args); err != nil {
 		return err
+	}
+	if *cooldown < 0 || *interval < 0 {
+		return errors.New("間隔與等待時間不能是負數")
 	}
 	from, to, err := parseRange(*fromText, *toText)
 	if err != nil {
 		return err
 	}
 	client := source.NewClient(*dir, *interval)
+	client.Cooldown = *cooldown
 	var days []market.Date
 	loadDays := func() error {
 		if days != nil {

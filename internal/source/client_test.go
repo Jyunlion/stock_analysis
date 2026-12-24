@@ -46,6 +46,29 @@ func TestFetchAllStopsWhenTheSiteKeepsBlocking(t *testing.T) {
 	}
 }
 
+func TestFetchRestsAndResumesAfterBeingBlocked(t *testing.T) {
+	for _, c := range []struct {
+		blocked, wantCalls int
+		wantBlocked        bool
+	}{{blockedAttempts + 1, blockedAttempts + 2, false}, {1000, blockedAttempts + cooldowns, true}} {
+		calls := 0
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if calls++; calls <= c.blocked {
+				http.Redirect(w, r, "/blocked", http.StatusTemporaryRedirect)
+				return
+			}
+			_, _ = w.Write([]byte("good"))
+		}))
+		client := NewClient(t.TempDir(), time.Microsecond)
+		client.Cooldown = time.Millisecond
+		err := client.Fetch(context.Background(), "kind/one", server.URL, func([]byte) error { return nil })
+		server.Close()
+		if errors.Is(err, ErrBlocked) != c.wantBlocked || (!c.wantBlocked && err != nil) || calls != c.wantCalls {
+			t.Errorf("blocked %d times: err=%v calls=%d want %d", c.blocked, err, calls, c.wantCalls)
+		}
+	}
+}
+
 func TestFetchAllRefreshesFilesSavedBeforeTheirPeriodEnded(t *testing.T) {
 	calls := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

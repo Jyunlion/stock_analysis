@@ -50,6 +50,7 @@ func TestCommonMistakesAreExplained(t *testing.T) {
 		{[]string{"benchmark", "-from", "2023-01-01", "-to", "2020-01-01"}, "請對調"},
 		{[]string{"build", "-from", "2023/01/01"}, "2024-01-31 這種格式"},
 		{[]string{"fetch", "today"}, `看不懂 "today"`},
+		{[]string{"fetch", "-cooldown", "-1m"}, "不能是負數"},
 	}
 	for _, c := range cases {
 		if err := run(context.Background(), c.args); err == nil || !strings.Contains(err.Error(), c.want) {
