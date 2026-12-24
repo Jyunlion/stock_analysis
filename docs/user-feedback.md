@@ -13,6 +13,31 @@
 - 使用情境：照著 README 一步一步做
 - 最在意：出錯時知道下一步要做什麼
 
+## 2026-12-25 第 2 輪：第一次接觸程式交易的新手
+- 測試版本：develop e8c80d4，資料只到 2024 年底
+- 嘗試的目標：看懂報表、照步驟做每週模擬交易、試常見的輸入錯誤
+- 沒有實際執行下載、整理與訓練，只看說明；模擬交易還沒有資料，所以沒看到真正的買賣清單
+
+| # | 類型 | 位置 | 使用者說 | 嚴重度 | 結論 | 需求／PR |
+|---|------|------|---------|--------|------|----------|
+| 1 | 卡住 | 每週模擬交易 | 「不知道第一次該哪天執行」 | 嚴重 | 採納：README 寫明 12-31 晚上，訊息說明何時再試 | [#20](https://github.com/Jyunlion/stock_analysis/pull/20) |
+| 2 | 困惑 | 2025 年以後的日期 | 「叫我加 --unseal，我會以為加了就能看」 | 嚴重 | 採納：不再主動提示這個參數 | [#20](https://github.com/Jyunlion/stock_analysis/pull/20) |
+| 3 | 困惑 | 只測 2 天 | 「年化 705%、過關，以為找到賺錢方法」 | 嚴重 | 採納：不到 200 個交易日不判定 | [#20](https://github.com/Jyunlion/stock_analysis/pull/20) |
+| 4 | 困惑 | 只測 3 個月 | 「虧 10.8%，卻寫每年少 63.6」 | 嚴重 | 採納：不換算年化 | [#20](https://github.com/Jyunlion/stock_analysis/pull/20) |
+| 5 | 困惑 | 站錯資料夾 | 「檔案明明在，卻叫我重建」 | 嚴重 | 採納：顯示目前資料夾並提醒切換 | [#20](https://github.com/Jyunlion/stock_analysis/pull/20) |
+| 6 | 卡住 | README 第一步 | 「沒教我安裝 Go、進入資料夾」 | 嚴重 | 採納：補上步驟 | [#20](https://github.com/Jyunlion/stock_analysis/pull/20) |
+| 7 | 困惑 | 過關與最後三年未過關並列 | 「不知道該信哪個」 | 嚴重 | 採納：加上一句話結論 | [#20](https://github.com/Jyunlion/stock_analysis/pull/20) |
+| 8 | 困惑 | 模型適用年份 | 「擔心現有模型不能用」 | 輕微 | 不採納：README 已寫不必重新訓練，先觀察是否再有人問 | — |
+| 9 | 困惑 | 贏很多卻未過關 | 「要自己比才猜到原因」 | 輕微 | 採納：結論寫出原因 | [#20](https://github.com/Jyunlion/stock_analysis/pull/20) |
+| 10 | 困惑 | 同一年兩個成績 | 「以為算錯了」 | 輕微 | 採納：README 說明 | [#20](https://github.com/Jyunlion/stock_analysis/pull/20) |
+| 11 | 錯誤 | 只選一天 | 「跳出英文」 | 輕微 | 採納：改成中文 | [#20](https://github.com/Jyunlion/stock_analysis/pull/20) |
+| 12 | 困惑 | `backtest -h` | 「不知道哪些不該碰」 | 輕微 | 採納：標示進階、範圍與日期範例 | [#20](https://github.com/Jyunlion/stock_analysis/pull/20) |
+| 13 | 想要 | 模擬交易範例 | 「想先看清單長什麼樣子」 | 輕微 | 採納：README 附範例 | [#20](https://github.com/Jyunlion/stock_analysis/pull/20) |
+| 14 | 喜歡 | 打錯字、報表 | 「多數錯誤都有下一步，報表很誠實」 | — | 保留 | — |
+
+### 先前回饋追蹤
+- 第 1 輪 #3、#4、#6、#8、#11：這輪再試都已改善
+
 ## 2026-12-25 第 1 輪：想讓模型幫忙投資的上班族
 - 測試版本：develop 7e3a608，資料只到 2024 年底
 - 嘗試的目標：確認是否贏過 0050、了解運氣與成本的影響、弄懂每週怎麼操作、試常見的輸入錯誤
