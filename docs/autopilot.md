@@ -66,7 +66,7 @@
 | 2 | #6 | [#3](https://github.com/Jyunlion/stock_analysis/pull/3) | 12-25 00:32 | 12-25 00:53 | 12-25 00:54 | 0 | #5 第一輪沒有找到穩定改善 |
 | 3 | #4 | [#4](https://github.com/Jyunlion/stock_analysis/pull/4) | 12-25 00:53 | 12-25 01:00 | 12-25 01:01 | 0 | |
 | 4 | #7 | [#5](https://github.com/Jyunlion/stock_analysis/pull/5) | 12-25 01:25 | 12-25 01:31 | 12-25 01:33 | 0 | 年化 19.0% → 22.2%，最大回撤 29.9% → 32.2% |
-| 5 | #10 | [#6](https://github.com/Jyunlion/stock_analysis/pull/6) | 12-25 01:35 | 12-25 01:42 | 12-25 01:42 | — | 市場廣度濾網確認失敗，只合併文件 |
+| 5 | #10 | [#6](https://github.com/Jyunlion/stock_analysis/pull/6) | 12-25 01:33 | 12-25 01:36 | 12-25 01:36 | — | 市場廣度濾網確認失敗，只合併文件 |
 
 ## 需要你處理
 - 無
