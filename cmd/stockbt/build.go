@@ -20,14 +20,10 @@ func build(args []string) error {
 	toText := flags.String("to", time.Now().AddDate(0, 0, -1).Format("2006-01-02"), "結束日期")
 	partial := flags.Bool("allow-missing", false, "資料沒下載完也照樣建立")
 	verbose := flags.Bool("v", false, "列出每一筆異常")
-	if err := flags.Parse(args); err != nil {
+	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
-	from, err := market.ParseDate(*fromText)
-	if err != nil {
-		return err
-	}
-	to, err := market.ParseDate(*toText)
+	from, to, err := parseRange(*fromText, *toText)
 	if err != nil {
 		return err
 	}

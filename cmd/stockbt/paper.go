@@ -19,15 +19,15 @@ func paper(args []string) error {
 	dataset := flags.String("data", defaultDataset, "資料檔")
 	modelFile := flags.String("models", defaultModels, "模型檔")
 	startText := flags.String("from", paperFrom.String(), "模擬交易的起始日期")
-	if err := flags.Parse(args); err != nil {
+	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
-	start, err := market.ParseDate(*startText)
+	start, err := parseDate(*startText)
 	if err != nil {
 		return err
 	}
 	if start < paperFrom {
-		return fmt.Errorf("模擬交易最早從 %s 開始，更早的資料屬於封存的測試期間", paperFrom)
+		return fmt.Errorf("模擬交易最早從 %s 開始，不能用過去的日期重跑，想看過去的成績請用 stockbt backtest", paperFrom)
 	}
 	ds, err := archive.Load(*dataset)
 	if err != nil {

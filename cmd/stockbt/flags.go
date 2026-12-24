@@ -1,0 +1,67 @@
+package main
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"regexp"
+	"strings"
+
+	"github.com/jyunlion/stock_analysis/internal/market"
+)
+
+var invalidValue = regexp.MustCompile(`^invalid (?:boolean )?value (".*") for (?:flag )?(-[^:]+):`)
+
+func parseFlags(flags *flag.FlagSet, args []string) error {
+	flags.SetOutput(io.Discard)
+	if err := flags.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			flags.SetOutput(os.Stdout)
+			fmt.Printf("%s 的參數：\n", flags.Name())
+			flags.PrintDefaults()
+			return err
+		}
+		return fmt.Errorf("%s\n用 stockbt %s -h 查看可用的參數", describeFlagError(err), flags.Name())
+	}
+	if flags.NArg() > 0 {
+		return fmt.Errorf("看不懂 %q，參數要寫成「-名稱 值」，開關要寫成「-名稱=false」\n用 stockbt %s -h 查看可用的參數", flags.Arg(0), flags.Name())
+	}
+	return nil
+}
+
+func describeFlagError(err error) string {
+	text := err.Error()
+	if name, ok := strings.CutPrefix(text, "flag provided but not defined: "); ok {
+		return fmt.Sprintf("沒有 %s 這個參數", name)
+	}
+	if name, ok := strings.CutPrefix(text, "flag needs an argument: "); ok {
+		return fmt.Sprintf("%s 後面少了值", name)
+	}
+	if parts := invalidValue.FindStringSubmatch(text); parts != nil {
+		return fmt.Sprintf("%s 的值 %s 不正確", parts[2], parts[1])
+	}
+	return text
+}
+
+func parseDate(text string) (market.Date, error) {
+	date, err := market.ParseDate(text)
+	if err != nil {
+		return 0, fmt.Errorf("看不懂日期 %q，請寫成 2024-01-31 這種格式", text)
+	}
+	return date, nil
+}
+
+func parseRange(fromText, toText string) (from, to market.Date, err error) {
+	if from, err = parseDate(fromText); err != nil {
+		return 0, 0, err
+	}
+	if to, err = parseDate(toText); err != nil {
+		return 0, 0, err
+	}
+	if from > to {
+		return 0, 0, fmt.Errorf("起始日期 %s 比結束日期 %s 晚，請對調", from, to)
+	}
+	return from, to, nil
+}

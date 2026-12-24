@@ -19,7 +19,7 @@ func train(args []string) error {
 	first := flags.Int("from-year", 2016, "第一個要預測的年份")
 	last := flags.Int("to-year", 2025, "最後一個要預測的年份，每年只用該年以前的資料訓練")
 	seed := flags.Uint64("seed", 1, "亂數種子")
-	if err := flags.Parse(args); err != nil {
+	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
 	if err := checkSeal(market.Date((*last-1)*10000+1231), false); err != nil {

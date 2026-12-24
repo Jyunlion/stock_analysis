@@ -3,7 +3,9 @@ package main
 import (
 	"flag"
 	"fmt"
+	"os"
 	"runtime"
+	"strings"
 
 	"golang.org/x/sync/errgroup"
 
@@ -21,14 +23,15 @@ type scenario struct {
 }
 
 type outcome struct {
-	strategy, benchmark backtest.Metrics
+	strategy, benchmark             backtest.Metrics
+	recentStrategy, recentBenchmark backtest.Metrics
 }
 
 func robustness(args []string) error {
 	flags := flag.NewFlagSet("robustness", flag.ContinueOnError)
 	options := periodFlags(flags, "2016-01-01", "2024-12-31")
 	modelFile := flags.String("models", defaultModels, "模型檔")
-	if err := flags.Parse(args); err != nil {
+	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
 	ds, config, err := options.load()
@@ -43,6 +46,7 @@ func robustness(args []string) error {
 		return err
 	}
 	scenarios := robustnessScenarios(models, config)
+	fmt.Fprintf(os.Stderr, "回測 %d 種情境中，約需 1～2 分鐘\n", len(scenarios))
 	outcomes := make([]outcome, len(scenarios))
 	var group errgroup.Group
 	group.SetLimit(runtime.GOMAXPROCS(0))
@@ -114,21 +118,34 @@ func evaluate(ds *market.Dataset, item scenario) (outcome, error) {
 	if err != nil {
 		return outcome{}, fmt.Errorf("%s：%w", item.name, err)
 	}
-	return outcome{backtest.Measure(result), backtest.Measure(baseline)}, nil
+	recent, _ := backtest.LastYears(result, recentYears)
+	recentBaseline, _ := backtest.LastYears(baseline, recentYears)
+	return outcome{
+		strategy: backtest.Measure(result), benchmark: backtest.Measure(baseline),
+		recentStrategy: backtest.Measure(recent), recentBenchmark: backtest.Measure(recentBaseline),
+	}, nil
 }
 
 func printOutcomes(scenarios []scenario, outcomes []outcome) {
-	passed := 0
-	fmt.Println("| 情境 | 年化報酬 | 0050 年化 | 最大回撤 | 0050 回撤 | 結果 |")
-	fmt.Println("|---|---|---|---|---|---|")
+	recentPassed := 0
+	var failed []string
+	fmt.Printf("| 情境 | 年化報酬 | 0050 年化 | 最大回撤 | 0050 回撤 | 結果 | 最後 %d 年年化 | 0050 | 結果 |\n", recentYears)
+	fmt.Println("|---|---|---|---|---|---|---|---|---|")
 	for i, item := range outcomes {
-		verdict := "未過關"
-		if backtest.Passes(item.strategy, item.benchmark) {
-			verdict = "過關"
-			passed++
+		verdict, recentVerdict := verdictOf(item.strategy, item.benchmark), verdictOf(item.recentStrategy, item.recentBenchmark)
+		if !backtest.Passes(item.strategy, item.benchmark) {
+			failed = append(failed, scenarios[i].name)
 		}
-		fmt.Printf("| %s | %.1f%% | %.1f%% | %.1f%% | %.1f%% | %s |\n", scenarios[i].name,
-			item.strategy.CAGR*100, item.benchmark.CAGR*100, item.strategy.MaxDrawdown*100, item.benchmark.MaxDrawdown*100, verdict)
+		if backtest.Passes(item.recentStrategy, item.recentBenchmark) {
+			recentPassed++
+		}
+		fmt.Printf("| %s | %.1f%% | %.1f%% | %.1f%% | %.1f%% | %s | %.1f%% | %.1f%% | %s |\n", scenarios[i].name,
+			item.strategy.CAGR*100, item.benchmark.CAGR*100, item.strategy.MaxDrawdown*100, item.benchmark.MaxDrawdown*100, verdict,
+			item.recentStrategy.CAGR*100, item.recentBenchmark.CAGR*100, recentVerdict)
 	}
-	fmt.Printf("\n%d 種情境中有 %d 種過關\n", len(outcomes), passed)
+	fmt.Printf("\n整段期間：%d 種情境中有 %d 種過關\n", len(outcomes), len(outcomes)-len(failed))
+	if len(failed) > 0 {
+		fmt.Printf("沒過關的情境：%s\n", strings.Join(failed, "、"))
+	}
+	fmt.Printf("只看最後 %d 年：%d 種情境中有 %d 種過關\n", recentYears, len(outcomes), recentPassed)
 }

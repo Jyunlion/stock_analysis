@@ -3,6 +3,9 @@ package main
 import (
 	"flag"
 	"fmt"
+	"maps"
+	"os"
+	"slices"
 
 	"github.com/jyunlion/stock_analysis/internal/archive"
 	"github.com/jyunlion/stock_analysis/internal/backtest"
@@ -34,15 +37,15 @@ func periodFlags(flags *flag.FlagSet, start, end string) period {
 func (p period) load() (*market.Dataset, backtest.Config, error) {
 	config := backtest.Config{Cash: initialCash, Costs: backtest.DefaultCosts(), MinTradeRate: minTradeRate}
 	var err error
-	if config.Start, err = market.ParseDate(*p.start); err != nil {
-		return nil, config, err
-	}
-	if config.End, err = market.ParseDate(*p.end); err != nil {
+	if config.Start, config.End, err = parseRange(*p.start, *p.end); err != nil {
 		return nil, config, err
 	}
 	ds, err := archive.Load(*p.dataset)
 	if err != nil {
 		return nil, config, fmt.Errorf("讀取資料檔失敗，請先執行 stockbt build：%w", err)
+	}
+	if latest := ds.Days[len(ds.Days)-1]; config.End > latest {
+		fmt.Fprintf(os.Stderr, "資料只到 %s，結果只算到那一天\n", latest)
 	}
 	return ds, config, nil
 }
@@ -50,7 +53,7 @@ func (p period) load() (*market.Dataset, backtest.Config, error) {
 func benchmark(args []string) error {
 	flags := flag.NewFlagSet("benchmark", flag.ContinueOnError)
 	options := periodFlags(flags, "2013-07-01", "2024-12-31")
-	if err := flags.Parse(args); err != nil {
+	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
 	ds, config, err := options.load()
@@ -79,7 +82,7 @@ func runBacktest(args []string) error {
 	core := flags.Float64("core", 0.2, "用閒置現金持有 0050 的比重上限，0 表示保留現金（只用於 model 與 rule）")
 	trendFilter := flags.Bool("trend-filter", true, "0050 跌破 200 日均線時持股減半（只用於 model 與 rule）")
 	unseal := flags.Bool("unseal", false, "解除封存期間，只能在策略定案後使用一次")
-	if err := flags.Parse(args); err != nil {
+	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
 	if *exposure <= 0 || *exposure > 1 {
@@ -106,6 +109,7 @@ func runBacktest(args []string) error {
 			portfolio.Filter = model.TrendFilter{}
 		}
 	}
+	fmt.Fprintln(os.Stderr, "回測中，整段期間約需 1 分鐘")
 	baseline, err := runBenchmark(ds, config)
 	if err != nil {
 		return err
@@ -116,11 +120,7 @@ func runBacktest(args []string) error {
 		return err
 	}
 	printReport([]string{label, "0050 含息"}, []backtest.Result{result, baseline})
-	verdict := "未過關"
-	if backtest.Passes(backtest.Measure(result), backtest.Measure(baseline)) {
-		verdict = "過關"
-	}
-	fmt.Println("\n過關標準（報酬贏過 0050，且最大回撤不比 0050 差）：", verdict)
+	printVerdict(os.Stdout, result, baseline)
 	return nil
 }
 
@@ -147,7 +147,8 @@ func loadModels(path string, config backtest.Config) (*model.WalkForward, error)
 		return nil, fmt.Errorf("讀取模型檔失敗，請先執行 stockbt train：%w", err)
 	}
 	if err := models.Covers(config.Start, config.End); err != nil {
-		return nil, fmt.Errorf("模型沒有涵蓋整段回測期間：%w", err)
+		years := slices.Sorted(maps.Keys(models.Members))
+		return nil, fmt.Errorf("模型只能用在 %d～%d 年，回測期間是 %s ～ %s", years[0], years[len(years)-1], config.Start, config.End)
 	}
 	return models, nil
 }
@@ -169,10 +170,5 @@ func printReport(names []string, results []backtest.Result) {
 		fmt.Printf("  最大回撤：%.2f%%　年化波動：%.1f%%　Sharpe：%.2f\n", metrics.MaxDrawdown*100, metrics.Volatility*100, metrics.Sharpe)
 		fmt.Printf("  交易：%d 筆　交易成本：%.0f 元　年週轉率：%.1f 倍\n", result.Trades, result.Costs, metrics.Turnover)
 		fmt.Printf("  因漲跌停或停牌未成交：%d 次　持有到下市：%d 次\n", result.BlockedOrders, len(result.Settlements))
-		fmt.Print("  各年度：")
-		for _, year := range backtest.Yearly(result) {
-			fmt.Printf(" %d年 %+.1f%%", year.Year, year.Return*100)
-		}
-		fmt.Println()
 	}
 }

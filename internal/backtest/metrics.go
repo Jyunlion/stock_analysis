@@ -1,6 +1,11 @@
 package backtest
 
-import "math"
+import (
+	"math"
+	"sort"
+
+	"github.com/jyunlion/stock_analysis/internal/market"
+)
 
 const tradingDaysPerYear = 245
 
@@ -11,6 +16,7 @@ type Metrics struct {
 	Volatility  float64
 	Sharpe      float64
 	Turnover    float64
+	CostRate    float64
 }
 
 func Measure(result Result) Metrics {
@@ -40,6 +46,7 @@ func Measure(result Result) Metrics {
 		MaxDrawdown: drawdown,
 		Volatility:  deviation * math.Sqrt(tradingDaysPerYear),
 		Turnover:    result.TradedValue / (equitySum / float64(len(curve))) / years,
+		CostRate:    result.Costs / (equitySum / float64(len(curve))) / years,
 	}
 	if deviation > 0 {
 		metrics.Sharpe = mean / deviation * math.Sqrt(tradingDaysPerYear)
@@ -49,6 +56,19 @@ func Measure(result Result) Metrics {
 
 func Passes(strategy, benchmark Metrics) bool {
 	return strategy.TotalReturn > benchmark.TotalReturn && strategy.MaxDrawdown <= benchmark.MaxDrawdown
+}
+
+func LastYears(result Result, years int) (Result, bool) {
+	curve := result.Curve
+	if len(curve) == 0 {
+		return result, false
+	}
+	cutoff := market.DateOf(curve[len(curve)-1].Date.Time().AddDate(-years, 0, 0))
+	start := sort.Search(len(curve), func(i int) bool { return curve[i].Date > cutoff }) - 1
+	if start <= 0 {
+		return result, false
+	}
+	return Result{Curve: curve[start:], InitialCash: curve[start].Equity}, true
 }
 
 type YearReturn struct {
