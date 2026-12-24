@@ -185,6 +185,7 @@ func addIssued(ds *market.Dataset, reader Reader) ([]string, error) {
 
 func addFlows(ds *market.Dataset, reader Reader) ([]string, error) {
 	items := source.FlowItems(ds.Days)
+	skipped := len(ds.Days) - len(items)
 	var missing []string
 	for i, item := range items {
 		if !reader.Cached(item.Key) {
@@ -195,7 +196,7 @@ func addFlows(ds *market.Dataset, reader Reader) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		rows, err := source.ParseFlows(body, ds.Days[i])
+		rows, err := source.ParseFlows(body, ds.Days[skipped+i])
 		if err != nil {
 			return nil, fmt.Errorf("parse %s: %w", item.Key, err)
 		}

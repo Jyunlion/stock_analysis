@@ -16,6 +16,11 @@ const (
 	revenueURL   = "https://mopsov.twse.com.tw/nas/t21/sii"
 )
 
+const (
+	firstFlowDay       market.Date = 20120502
+	firstReductionYear             = 2011
+)
+
 var actionPaths = map[string]string{
 	"dividend":  "exRight/TWT49U",
 	"reduction": "reducation/TWTAUU",
@@ -58,6 +63,9 @@ func ReferenceItems(from, to market.Date) []Item {
 	}}
 	for year := int(from) / 10000; year <= int(to)/10000; year++ {
 		for kind, path := range actionPaths {
+			if kind == "reduction" && year < firstReductionYear {
+				continue
+			}
 			items = append(items, Item{
 				Key:     fmt.Sprintf("action-%s/%d", kind, year),
 				Settled: endOfYear(year),
@@ -90,6 +98,9 @@ func QuoteItems(days []market.Date) []Item {
 func FlowItems(days []market.Date) []Item {
 	var items []Item
 	for _, day := range days {
+		if day < firstFlowDay {
+			continue
+		}
 		items = append(items, Item{
 			Key: "flow/" + day.Compact(),
 			URL: fmt.Sprintf("%s/fund/T86?date=%s&selectType=ALLBUT0999&response=json", exchangeURL, day.Compact()),
