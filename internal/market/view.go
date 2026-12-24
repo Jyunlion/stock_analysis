@@ -31,12 +31,21 @@ func (v View) MarketCap(code string) (float64, bool) {
 	if !ok || !bar.Traded() {
 		return 0, false
 	}
+	issued, ok := v.IssuedShares(code)
+	return issued * bar.Close, ok
+}
+
+func (v View) IssuedShares(code string) (float64, bool) {
+	in, ok := v.dataset.Instruments[code]
+	if !ok {
+		return 0, false
+	}
 	today := v.Date()
 	i := sort.Search(len(in.Shares), func(i int) bool { return in.Shares[i].Date > today }) - 1
 	if i < 0 {
 		return 0, false
 	}
-	return in.Shares[i].Issued * bar.Close, true
+	return in.Shares[i].Issued, true
 }
 
 func (v View) Universe(rule UniverseRule) []string {
@@ -75,15 +84,10 @@ func (v View) Universe(rule UniverseRule) []string {
 }
 
 func (v View) MedianTurnover(code string, days int) float64 {
-	in, ok := v.dataset.Instruments[code]
-	if !ok || days <= 0 {
+	if _, ok := v.dataset.Instruments[code]; !ok || days <= 0 {
 		return 0
 	}
-	values := make([]float64, 0, days)
-	for d := v.day - days + 1; d <= v.day; d++ {
-		bar, _ := in.BarAt(d)
-		values = append(values, bar.Turnover)
-	}
+	values := v.Turnovers(code, days)
 	sort.Float64s(values)
 	middle := len(values) / 2
 	if len(values)%2 == 1 {
@@ -91,6 +95,21 @@ func (v View) MedianTurnover(code string, days int) float64 {
 	}
 	return (values[middle-1] + values[middle]) / 2
 }
+
+func (v View) Turnovers(code string, days int) []float64 {
+	in, ok := v.dataset.Instruments[code]
+	if !ok || days <= 0 {
+		return nil
+	}
+	values := make([]float64, days)
+	for i := range values {
+		bar, _ := in.BarAt(v.day - days + 1 + i)
+		values[i] = bar.Turnover
+	}
+	return values
+}
+
+func (v View) DateBefore(tradingDays int) Date { return v.dataset.Days[max(0, v.day-tradingDays)] }
 
 func (v View) AdjustedCloses(code string, count int) ([]float64, bool) {
 	in, ok := v.dataset.Instruments[code]

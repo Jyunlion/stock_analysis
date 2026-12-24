@@ -7,6 +7,7 @@ import (
 	"github.com/jyunlion/stock_analysis/internal/archive"
 	"github.com/jyunlion/stock_analysis/internal/backtest"
 	"github.com/jyunlion/stock_analysis/internal/market"
+	"github.com/jyunlion/stock_analysis/internal/model"
 	"github.com/jyunlion/stock_analysis/internal/strategy"
 )
 
@@ -22,10 +23,10 @@ type period struct {
 	start, end *string
 }
 
-func periodFlags(flags *flag.FlagSet, end string) period {
+func periodFlags(flags *flag.FlagSet, start, end string) period {
 	return period{
 		dataset: flags.String("data", defaultDataset, "資料檔"),
-		start:   flags.String("from", "2013-07-01", "回測起始日期"),
+		start:   flags.String("from", start, "回測起始日期"),
 		end:     flags.String("to", end, "回測結束日期"),
 	}
 }
@@ -48,7 +49,7 @@ func (p period) load() (*market.Dataset, backtest.Config, error) {
 
 func benchmark(args []string) error {
 	flags := flag.NewFlagSet("benchmark", flag.ContinueOnError)
-	options := periodFlags(flags, "2024-12-31")
+	options := periodFlags(flags, "2013-07-01", "2024-12-31")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -71,10 +72,17 @@ func runBenchmark(ds *market.Dataset, config backtest.Config) (backtest.Result, 
 
 func runBacktest(args []string) error {
 	flags := flag.NewFlagSet("backtest", flag.ContinueOnError)
-	options := periodFlags(flags, "2024-12-31")
+	options := periodFlags(flags, "2016-01-01", "2024-12-31")
+	name := flags.String("strategy", "model", "策略：model（模型）、rule（動能加營收規則）、momentum（動能規則）")
+	modelFile := flags.String("models", defaultModels, "模型檔")
+	exposure := flags.Float64("exposure", 0.8, "持股比重，其餘保留現金（只用於 model 與 rule）")
+	trendFilter := flags.Bool("trend-filter", false, "0050 跌破 200 日均線時持股減半（只用於 model 與 rule）")
 	unseal := flags.Bool("unseal", false, "解除封存期間，只能在策略定案後使用一次")
 	if err := flags.Parse(args); err != nil {
 		return err
+	}
+	if *exposure <= 0 || *exposure > 1 {
+		return fmt.Errorf("持股比重必須大於 0 且不超過 1，目前是 %g", *exposure)
 	}
 	ds, config, err := options.load()
 	if err != nil {
@@ -83,22 +91,52 @@ func runBacktest(args []string) error {
 	if err := checkSeal(config.End, *unseal); err != nil {
 		return err
 	}
+	chosen, label, err := chooseStrategy(*name, *modelFile, config)
+	if err != nil {
+		return err
+	}
+	if portfolio, ok := chosen.(*model.Portfolio); ok {
+		portfolio.Exposure = *exposure
+		if *trendFilter {
+			portfolio.Filter = model.TrendFilter{Code: strategy.BenchmarkCode, AverageDays: 200, WeakExposure: 0.5}
+		}
+	}
 	baseline, err := runBenchmark(ds, config)
 	if err != nil {
 		return err
 	}
 	config.Limits = backtest.StockLimits()
-	result, err := backtest.Run(ds, strategy.DefaultMomentum(), config)
+	result, err := backtest.Run(ds, chosen, config)
 	if err != nil {
 		return err
 	}
-	printReport([]string{"動能規則", "0050 含息"}, []backtest.Result{result, baseline})
+	printReport([]string{label, "0050 含息"}, []backtest.Result{result, baseline})
 	verdict := "未過關"
 	if backtest.Passes(backtest.Measure(result), backtest.Measure(baseline)) {
 		verdict = "過關"
 	}
 	fmt.Println("\n過關標準（報酬贏過 0050，且最大回撤不比 0050 差）：", verdict)
 	return nil
+}
+
+func chooseStrategy(name, modelFile string, config backtest.Config) (backtest.Strategy, string, error) {
+	switch name {
+	case "model":
+		models, err := model.Load(modelFile)
+		if err != nil {
+			return nil, "", fmt.Errorf("讀取模型檔失敗，請先執行 stockbt train：%w", err)
+		}
+		if err := models.Covers(config.Start, config.End); err != nil {
+			return nil, "", fmt.Errorf("模型沒有涵蓋整段回測期間：%w", err)
+		}
+		return model.NewPortfolio(models), "選股模型", nil
+	case "rule":
+		return model.NewPortfolio(model.MomentumAndRevenue()), "動能加營收規則", nil
+	case "momentum":
+		return strategy.DefaultMomentum(), "動能規則", nil
+	default:
+		return nil, "", fmt.Errorf("沒有 %q 這種策略，可用 model、rule、momentum", name)
+	}
 }
 
 func checkSeal(end market.Date, unseal bool) error {

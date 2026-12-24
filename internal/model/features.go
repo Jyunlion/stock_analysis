@@ -1,0 +1,194 @@
+package model
+
+import (
+	"math"
+	"sort"
+
+	"github.com/jyunlion/stock_analysis/internal/market"
+)
+
+const (
+	historyDays   = 240
+	flowDays      = 60
+	neutralRank   = 0.5
+	maxRevenueLag = 3
+)
+
+var FeatureNames = []string{
+	"return_5", "return_20", "return_60", "return_120", "return_240_skip_20",
+	"distance_to_high_240", "distance_to_mean_60", "volatility_20", "volatility_120", "max_daily_return_20",
+	"turnover_ratio_20_120", "turnover_rate_20", "market_cap",
+	"foreign_flow_5", "foreign_flow_20", "foreign_flow_60",
+	"trust_flow_5", "trust_flow_20", "trust_flow_60", "dealer_flow_20",
+	"revenue_growth_1", "revenue_growth_3", "revenue_growth_12", "revenue_acceleration", "revenue_to_high_12", "revenue_to_price",
+}
+
+type CrossSection struct {
+	Date  market.Date
+	Codes []string
+	Rows  [][]float32
+}
+
+func Extract(view market.View, rule market.UniverseRule) CrossSection {
+	section := CrossSection{Date: view.Date()}
+	var raw [][]float64
+	for _, code := range view.Universe(rule) {
+		if values, ok := rawFeatures(view, code); ok {
+			section.Codes = append(section.Codes, code)
+			raw = append(raw, values)
+		}
+	}
+	section.Rows = rankColumns(raw)
+	return section
+}
+
+func rawFeatures(view market.View, code string) ([]float64, bool) {
+	closes, ok := view.AdjustedCloses(code, historyDays+1)
+	if !ok {
+		return nil, false
+	}
+	issued, _ := view.IssuedShares(code)
+	capital, _ := view.MarketCap(code)
+	values := priceFeatures(closes)
+	values = append(values, liquidityFeatures(view.Turnovers(code, 120), capital)...)
+	values = append(values, flowFeatures(view, code, issued)...)
+	values = append(values, revenueFeatures(view.Revenues(code), int(view.Date())/100, capital)...)
+	return values, true
+}
+
+func priceFeatures(closes []float64) []float64 {
+	last := len(closes) - 1
+	since := func(days int) float64 { return closes[last]/closes[last-days] - 1 }
+	high, sum := 0.0, 0.0
+	for _, price := range closes {
+		high = max(high, price)
+	}
+	for _, price := range closes[last-59:] {
+		sum += price
+	}
+	shortVolatility, largest := dailyChanges(closes[last-20:])
+	longVolatility, _ := dailyChanges(closes[last-120:])
+	return []float64{
+		since(5), since(20), since(60), since(120), closes[last-20]/closes[last-historyDays] - 1,
+		closes[last] / high, closes[last] / (sum / 60), shortVolatility, longVolatility, largest,
+	}
+}
+
+func dailyChanges(closes []float64) (deviation, largest float64) {
+	sum, squares := 0.0, 0.0
+	for i := 1; i < len(closes); i++ {
+		change := closes[i]/closes[i-1] - 1
+		sum += change
+		squares += change * change
+		largest = max(largest, change)
+	}
+	n := float64(len(closes) - 1)
+	return math.Sqrt(max(0, squares/n-sum*sum/n/n)), largest
+}
+
+func liquidityFeatures(turnovers []float64, capital float64) []float64 {
+	recent, total := 0.0, 0.0
+	for i, value := range turnovers {
+		total += value
+		if i >= len(turnovers)-20 {
+			recent += value
+		}
+	}
+	return []float64{ratio(recent/20, total/float64(len(turnovers))), ratio(recent/20, capital), capital}
+}
+
+func flowFeatures(view market.View, code string, issued float64) []float64 {
+	var foreign, trust [3]float64
+	dealer := 0.0
+	windows := [3]market.Date{view.DateBefore(4), view.DateBefore(19), view.DateBefore(flowDays - 1)}
+	for _, flow := range view.Flows(code, flowDays) {
+		for i, start := range windows {
+			if flow.Date >= start {
+				foreign[i] += flow.Foreign
+				trust[i] += flow.Trust
+			}
+		}
+		if flow.Date >= windows[1] {
+			dealer += flow.Dealer
+		}
+	}
+	values := append(append(foreign[:], trust[:]...), dealer)
+	for i := range values {
+		values[i] = ratio(values[i], issued)
+	}
+	return values
+}
+
+func revenueFeatures(revenues []market.Revenue, currentMonth int, capital float64) []float64 {
+	missing := []float64{math.NaN(), math.NaN(), math.NaN(), math.NaN(), math.NaN(), math.NaN()}
+	if len(revenues) < 12 || monthsBetween(revenues[len(revenues)-1].Month, currentMonth) > maxRevenueLag {
+		return missing
+	}
+	recent := revenues[len(revenues)-12:]
+	if monthsBetween(recent[0].Month, recent[11].Month) != 11 {
+		return missing
+	}
+	growth := func(months int) float64 {
+		amount, yearAgo := 0.0, 0.0
+		for _, revenue := range recent[12-months:] {
+			amount += revenue.Amount
+			yearAgo += revenue.YearAgo
+		}
+		return ratio(amount, yearAgo)
+	}
+	high, year := 0.0, 0.0
+	for _, revenue := range recent {
+		high = max(high, revenue.Amount)
+		year += revenue.Amount
+	}
+	return []float64{growth(1), growth(3), growth(12), growth(3) - growth(12), ratio(recent[11].Amount, high), ratio(year, capital)}
+}
+
+func monthsBetween(from, to int) int { return (to/100-from/100)*12 + to%100 - from%100 }
+
+func ratio(a, b float64) float64 {
+	if b <= 0 {
+		return math.NaN()
+	}
+	return a / b
+}
+
+func rankColumns(raw [][]float64) [][]float32 {
+	ranked := make([][]float32, len(raw))
+	for i := range ranked {
+		ranked[i] = make([]float32, len(FeatureNames))
+	}
+	column := make([]float64, len(raw))
+	for feature := range FeatureNames {
+		for i, row := range raw {
+			column[i] = row[feature]
+		}
+		for i, rank := range Ranks(column) {
+			ranked[i][feature] = float32(rank)
+		}
+	}
+	return ranked
+}
+
+func Ranks(values []float64) []float64 {
+	ranks := make([]float64, len(values))
+	order := make([]int, 0, len(values))
+	for i, value := range values {
+		ranks[i] = neutralRank
+		if !math.IsNaN(value) {
+			order = append(order, i)
+		}
+	}
+	sort.Slice(order, func(a, b int) bool { return values[order[a]] < values[order[b]] })
+	for start := 0; start < len(order); {
+		end := start + 1
+		for end < len(order) && values[order[end]] == values[order[start]] {
+			end++
+		}
+		for _, i := range order[start:end] {
+			ranks[i] = float64(start+end) / 2 / float64(len(order))
+		}
+		start = end
+	}
+	return ranks
+}
