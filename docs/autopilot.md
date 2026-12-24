@@ -30,10 +30,11 @@
 | 6 | 模型與訊號 | 最佳化 | 身為投資人，我想要更多模型一起評分，以便結果不受亂數種子影響 | 高 | 低 | 完成 | [#3](https://github.com/Jyunlion/stock_analysis/pull/3) |
 | 7 | 風險與投組 | 最佳化 | 身為投資人，我想要降低換股成本，以便成本較高時仍贏過 0050 | 中 | 中 | 完成（降低換股頻率無效，改以閒置現金持有 0050 提高報酬） | [#5](https://github.com/Jyunlion/stock_analysis/pull/5) |
 | 10 | 風險與投組 | 最佳化 | 身為投資人，我想要更大的最大回撤餘裕，以便換種子或成本提高時仍不比 0050 差 | 高 | 中 | 暫停（第一輪無效，見 `docs/model.md`；2022～2024 年不宜再看，等 #8 的新期間） | [#6](https://github.com/Jyunlion/stock_analysis/pull/6) |
-| 8 | 驗證 | 功能 | 身為投資人，我想要把歷史資料往前補到 2005 年，以便用含金融海嘯的全新期間檢驗策略 | 高 | 高 | 進行中（檢驗規則見 `docs/plans/2026-12-25-older-history-check.md`，2026-12-25 02:22 起又被擋，已停在 2008-05-16，數小時後用 `stockbt fetch -from 2008-01-01 -to 2012-05-01 -interval 15s` 續傳） | [#7](https://github.com/Jyunlion/stock_analysis/pull/7) |
+| 8 | 驗證 | 功能 | 身為投資人，我想要把歷史資料往前補到 2005 年，以便用含金融海嘯的全新期間檢驗策略 | 高 | 高 | 進行中（檢驗規則見 `docs/plans/2026-12-25-older-history-check.md`，2026-12-25 02:22 起被擋約 40 分鐘，03:05 改用 `stockbt fetch -from 2008-01-01 -to 2012-05-01 -interval 25s` 續傳，順利時約需 9 小時） | [#7](https://github.com/Jyunlion/stock_analysis/pull/7) |
 | 11 | 模型與訊號 | 最佳化 | 身為投資人，我想要模型用更多資料學習（更大的選股範圍、更常重新訓練），以便選股更準 | 高 | 中 | 完成（選股範圍不再限市值前 300 大；更常重訓無效） | [#9](https://github.com/Jyunlion/stock_analysis/pull/9) |
 | 12 | 風險與投組 | 品質 | 身為投資人，我想要回測的滑價依跳動單位計算，以便成績接近實際能賺到的錢 | 高 | 低 | 完成 | [#10](https://github.com/Jyunlion/stock_analysis/pull/10) |
 | 13 | 模型與訊號 | 功能 | 身為投資人，我想要把上櫃股票納入訓練與選股，以便多約 800 檔可學、可挑 | 高 | 高 | 待辦（等擁有者允許連線 www.tpex.org.tw） | |
+| 14 | 驗證 | 品質 | 身為投資人，我想要報表直接說出哪幾年輸、最近幾年如何，並在打錯參數時提醒我，以便不被「過關」兩個字誤導 | 高 | 中 | 完成 | [#12](https://github.com/Jyunlion/stock_analysis/pull/12) |
 | 9 | 模擬交易 | 功能 | 身為投資人，我想要每週自動更新資料並記錄模擬交易結果，以便累積至少 3 個月的紀錄 | 高 | 中 | 待辦（步驟已寫好，12-28 收盤後才有第一筆資料） | [#8](https://github.com/Jyunlion/stock_analysis/pull/8) |
 
 ### #5 提高模型優勢
@@ -77,6 +78,7 @@
 | 6 | #11、#9 步驟文件 | [#8](https://github.com/Jyunlion/stock_analysis/pull/8)、[#9](https://github.com/Jyunlion/stock_analysis/pull/9) | 12-25 01:40 | 12-25 02:23 | 12-25 02:24 | 0 | 最大回撤 32.2% → 27.5%，過關情境 18 → 24 種 |
 | 7 | #12 | [#10](https://github.com/Jyunlion/stock_analysis/pull/10) | 12-25 02:24 | 12-25 02:28 | 12-25 02:30 | 0 | 27 種情境有 26 種過關 |
 | 8 | #5 | [#11](https://github.com/Jyunlion/stock_analysis/pull/11) | 12-25 02:31 | 12-25 02:50 | 12-25 02:50 | — | 三類新訊號都無效，只合併文件 |
+| 9 | #14 | [#12](https://github.com/Jyunlion/stock_analysis/pull/12) | 12-25 02:51 | 12-25 03:04 | 12-25 03:07 | 0 | 第 1 輪使用者測試的 11 個問題全部修正；發現最後三年只有 8 種情境過關 |
 
 ## 需要你處理
 - 允許環境連線 `www.tpex.org.tw`（櫃買中心），才能下載上櫃股票資料。
