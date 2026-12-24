@@ -20,6 +20,10 @@ const firstFlowDay market.Date = 20120502
 
 const FirstReductionDay market.Date = 20110101
 
+const firstForeignRevenueMonth = 201001
+
+func HasForeignRevenues(month int) bool { return month >= firstForeignRevenueMonth }
+
 var actionPaths = map[string]string{
 	"dividend":  "exRight/TWT49U",
 	"reduction": "reducation/TWTAUU",
@@ -191,6 +195,9 @@ func (c *Client) DomesticRevenueItems(from, to market.Date) ([]Item, error) {
 func ForeignRevenueItems(from, to market.Date) []Item {
 	var items []Item
 	for _, month := range Months(from, to) {
+		if !HasForeignRevenues(month) {
+			continue
+		}
 		items = append(items, Item{
 			Key:     ForeignRevenueKey(month),
 			Settled: endOfNextMonth(month),

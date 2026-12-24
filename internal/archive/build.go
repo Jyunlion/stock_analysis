@@ -224,6 +224,9 @@ func addRevenues(ds *market.Dataset, reader Reader, from, to market.Date) ([]str
 			{source.DomesticRevenueKey(month), func(body []byte) ([]source.RevenueRow, error) { return source.ParseRevenueReport(body, month) }},
 			{source.ForeignRevenueKey(month), source.ParseForeignRevenues},
 		}
+		if !source.HasForeignRevenues(month) {
+			pages = pages[:1]
+		}
 		for _, page := range pages {
 			if !reader.Cached(page.key) {
 				missing = append(missing, page.key)
