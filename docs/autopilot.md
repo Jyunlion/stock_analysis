@@ -30,9 +30,10 @@
 | 6 | 模型與訊號 | 最佳化 | 身為投資人，我想要更多模型一起評分，以便結果不受亂數種子影響 | 高 | 低 | 完成 | [#3](https://github.com/Jyunlion/stock_analysis/pull/3) |
 | 7 | 風險與投組 | 最佳化 | 身為投資人，我想要降低換股成本，以便成本較高時仍贏過 0050 | 中 | 中 | 完成（降低換股頻率無效，改以閒置現金持有 0050 提高報酬） | [#5](https://github.com/Jyunlion/stock_analysis/pull/5) |
 | 10 | 風險與投組 | 最佳化 | 身為投資人，我想要更大的最大回撤餘裕，以便換種子或成本提高時仍不比 0050 差 | 高 | 中 | 暫停（第一輪無效，見 `docs/model.md`；2022～2024 年不宜再看，等 #8 的新期間） | [#6](https://github.com/Jyunlion/stock_analysis/pull/6) |
-| 8 | 驗證 | 功能 | 身為投資人，我想要把歷史資料往前補到 2005 年，以便用含金融海嘯的全新期間檢驗策略 | 高 | 高 | 進行中（檢驗規則見 `docs/plans/2026-12-25-older-history-check.md`，等證交所解除限速） | [#7](https://github.com/Jyunlion/stock_analysis/pull/7) |
-| 11 | 模型與訊號 | 最佳化 | 身為投資人，我想要模型用更多資料學習（更大的選股範圍、更常重新訓練），以便選股更準 | 高 | 中 | 進行中 | `feat/more-training-data` |
-| 9 | 模擬交易 | 功能 | 身為投資人，我想要每週自動更新資料並記錄模擬交易結果，以便累積至少 3 個月的紀錄 | 高 | 中 | 待辦（12-28 收盤後才有第一筆資料） | |
+| 8 | 驗證 | 功能 | 身為投資人，我想要把歷史資料往前補到 2005 年，以便用含金融海嘯的全新期間檢驗策略 | 高 | 高 | 進行中（檢驗規則見 `docs/plans/2026-12-25-older-history-check.md`，下載進行中） | [#7](https://github.com/Jyunlion/stock_analysis/pull/7) |
+| 11 | 模型與訊號 | 最佳化 | 身為投資人，我想要模型用更多資料學習（更大的選股範圍、更常重新訓練），以便選股更準 | 高 | 中 | 完成（選股範圍不再限市值前 300 大；更常重訓無效） | [#9](https://github.com/Jyunlion/stock_analysis/pull/9) |
+| 12 | 風險與投組 | 品質 | 身為投資人，我想要回測的滑價依跳動單位計算，以便成績接近實際能賺到的錢 | 高 | 低 | 進行中 | `feat/tick-size-slippage` |
+| 9 | 模擬交易 | 功能 | 身為投資人，我想要每週自動更新資料並記錄模擬交易結果，以便累積至少 3 個月的紀錄 | 高 | 中 | 待辦（步驟已寫好，12-28 收盤後才有第一筆資料） | [#8](https://github.com/Jyunlion/stock_analysis/pull/8) |
 
 ### #5 提高模型優勢
 - 驗收條件：
@@ -60,6 +61,7 @@
 | 2026-12-25 | 預設改用 60 個模型，成績由 21.1% 降為 19.0% | 15 個模型的成績受種子影響太大，偏幸運 | [#3](https://github.com/Jyunlion/stock_analysis/pull/3) |
 | 2026-12-25 | 模擬交易的模型只用 2025 年以前的資料訓練 | 不動到封存期間 | [#4](https://github.com/Jyunlion/stock_analysis/pull/4) |
 | 2026-12-25 | 閒置的 20% 現金改持有 0050，持股上限改為 11 檔 | 只看 2016～2021 年決定，四組種子都改善；2022～2024 年確認一致 | [#5](https://github.com/Jyunlion/stock_analysis/pull/5) |
+| 2026-12-25 | 取消市值前 300 大的限制，不挑成績最高的「前 600 大」；採用條件先寫好才看 2022～2024 年 | 換一批種子仍較好，且少一個可調參數 | [#9](https://github.com/Jyunlion/stock_analysis/pull/9) |
 
 ## 批次紀錄
 | 批次 | 需求 | PR | 開始 | 開 PR | 合併 | CI 失敗次數 | 備註 |
@@ -69,6 +71,7 @@
 | 3 | #4 | [#4](https://github.com/Jyunlion/stock_analysis/pull/4) | 12-25 00:53 | 12-25 01:00 | 12-25 01:01 | 0 | |
 | 4 | #7 | [#5](https://github.com/Jyunlion/stock_analysis/pull/5) | 12-25 01:25 | 12-25 01:31 | 12-25 01:33 | 0 | 年化 19.0% → 22.2%，最大回撤 29.9% → 32.2% |
 | 5 | #10 | [#6](https://github.com/Jyunlion/stock_analysis/pull/6) | 12-25 01:33 | 12-25 01:36 | 12-25 01:36 | — | 市場廣度濾網確認失敗，只合併文件 |
+| 6 | #11、#9 步驟文件 | [#8](https://github.com/Jyunlion/stock_analysis/pull/8)、[#9](https://github.com/Jyunlion/stock_analysis/pull/9) | 12-25 01:40 | 12-25 02:23 | 12-25 02:24 | 0 | 最大回撤 32.2% → 27.5%，過關情境 18 → 24 種 |
 
 ## 需要你處理
 - 無
