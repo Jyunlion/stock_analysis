@@ -30,7 +30,7 @@ type Limits struct {
 	MaxWeight    float64
 }
 
-func StockLimits() Limits { return Limits{MaxPositions: 10, MaxWeight: 0.20} }
+func StockLimits() Limits { return Limits{MaxPositions: 11, MaxWeight: 0.20} }
 
 func SingleAssetLimits() Limits { return Limits{MaxPositions: 1, MaxWeight: 1} }
 
