@@ -29,8 +29,8 @@ type period struct {
 func periodFlags(flags *flag.FlagSet, start, end string) period {
 	return period{
 		dataset: flags.String("data", defaultDataset, "資料檔"),
-		start:   flags.String("from", start, "回測起始日期"),
-		end:     flags.String("to", end, "回測結束日期"),
+		start:   flags.String("from", start, "回測起始日期，例如 2023-01-01"),
+		end:     flags.String("to", end, "回測結束日期，例如 2023-12-31"),
 	}
 }
 
@@ -42,7 +42,7 @@ func (p period) load() (*market.Dataset, backtest.Config, error) {
 	}
 	ds, err := archive.Load(*p.dataset)
 	if err != nil {
-		return nil, config, fmt.Errorf("讀取資料檔失敗，請先執行 stockbt build：%w", err)
+		return nil, config, unreadable("資料檔", "stockbt build", err)
 	}
 	if latest := ds.Days[len(ds.Days)-1]; config.End > latest {
 		fmt.Fprintf(os.Stderr, "資料只到 %s，結果只算到那一天\n", latest)
@@ -69,6 +69,9 @@ func benchmark(args []string) error {
 }
 
 func runBenchmark(ds *market.Dataset, config backtest.Config) (backtest.Result, error) {
+	if ds.IndexOnOrBefore(config.End) <= ds.IndexOnOrAfter(config.Start) {
+		return backtest.Result{}, fmt.Errorf("%s ～ %s 之間不到 2 個交易日，請拉長期間", config.Start, config.End)
+	}
 	config.Limits = backtest.SingleAssetLimits()
 	return backtest.Run(ds, &strategy.BuyAndHold{Code: strategy.BenchmarkCode}, config)
 }
@@ -79,9 +82,9 @@ func runBacktest(args []string) error {
 	name := flags.String("strategy", "model", "策略：model（模型）、rule（動能加營收規則）、momentum（動能規則）")
 	modelFile := flags.String("models", defaultModels, "模型檔")
 	selection := modelSelection{file: modelFile}
-	selection.year = flags.Int("model-year", 0, "整段期間都用這一年的模型，0 表示每年用各自的模型。用來檢驗訓練資料以外的年份")
-	selection.seedGroup = flags.Int("seed-group", 0, "只用第幾組種子（每組 5 個），0 表示全部")
-	exposure := flags.Float64("exposure", 0.8, "選股比重（只用於 model 與 rule）")
+	selection.year = flags.Int("model-year", 0, "進階：整段期間都用這一年的模型，0 表示每年用各自的模型。用來檢驗訓練資料以外的年份")
+	selection.seedGroup = flags.Int("seed-group", 0, "進階：只用第幾組種子（每組 5 個），0 表示全部")
+	exposure := flags.Float64("exposure", 0.8, "買進模型選股的資金比重，大於 0 且不超過 1，0.8 表示 80%（只用於 model 與 rule）")
 	core := flags.Float64("core", 0.2, "用閒置現金持有 0050 的比重上限，0 表示保留現金（只用於 model 與 rule）")
 	trendFilter := flags.Bool("trend-filter", true, "0050 跌破 200 日均線時持股減半（只用於 model 與 rule）")
 	unseal := flags.Bool("unseal", false, "解除封存期間，只能在策略定案後使用一次")
@@ -182,7 +185,7 @@ func loadModels(path string, config backtest.Config) (*model.WalkForward, error)
 func readModels(path string) (*model.WalkForward, error) {
 	models, err := model.Load(path)
 	if err != nil {
-		return nil, fmt.Errorf("讀取模型檔失敗，請先執行 stockbt train：%w", err)
+		return nil, unreadable("模型檔", "stockbt train", err)
 	}
 	return models, nil
 }
@@ -197,7 +200,7 @@ func covering(models *model.WalkForward, config backtest.Config) (*model.WalkFor
 
 func checkSeal(end market.Date, unseal bool) error {
 	if end >= sealedFrom && !unseal {
-		return fmt.Errorf("%s 之後是封存的測試期間，策略定案後才能加上 --unseal 測試", sealedFrom)
+		return fmt.Errorf("%s 起的資料封存中，要等策略定案後才能看一次，請把 -to 改成更早的日期", sealedFrom)
 	}
 	return nil
 }
@@ -208,7 +211,11 @@ func printReport(names []string, results []backtest.Result) {
 		first, last := result.Curve[0], result.Curve[len(result.Curve)-1]
 		fmt.Printf("\n【%s】%s ～ %s\n", names[i], first.Date, last.Date)
 		fmt.Printf("  期末資產：%.0f 元（期初 %.0f 元）\n", last.Equity, result.InitialCash)
-		fmt.Printf("  總報酬：%.1f%%　年化報酬：%.2f%%\n", metrics.TotalReturn*100, metrics.CAGR*100)
+		if tooShort(result) {
+			fmt.Printf("  總報酬：%.1f%%（期間太短，不換算成年化）\n", metrics.TotalReturn*100)
+		} else {
+			fmt.Printf("  總報酬：%.1f%%　年化報酬：%.2f%%\n", metrics.TotalReturn*100, metrics.CAGR*100)
+		}
 		fmt.Printf("  最大回撤：%.2f%%　年化波動：%.1f%%　Sharpe：%.2f\n", metrics.MaxDrawdown*100, metrics.Volatility*100, metrics.Sharpe)
 		fmt.Printf("  交易：%d 筆　交易成本：%.0f 元　年週轉率：%.1f 倍\n", result.Trades, result.Costs, metrics.Turnover)
 		fmt.Printf("  因漲跌停或停牌未成交：%d 次　持有到下市：%d 次\n", result.BlockedOrders, len(result.Settlements))

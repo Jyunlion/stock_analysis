@@ -148,4 +148,16 @@ func printOutcomes(scenarios []scenario, outcomes []outcome) {
 		fmt.Printf("沒過關的情境：%s\n", strings.Join(failed, "、"))
 	}
 	fmt.Printf("只看最後 %d 年：%d 種情境中有 %d 種過關\n", recentYears, len(outcomes), recentPassed)
+	fmt.Printf("結論：%s\n", stability(len(outcomes), len(outcomes)-len(failed), recentPassed))
+}
+
+func stability(total, passed, recentPassed int) string {
+	switch {
+	case passed*10 < total*8:
+		return "換個條件就常常不過關，成績不穩定"
+	case recentPassed*10 < total*8:
+		return fmt.Sprintf("整段期間穩定，但最後 %d 年不穩定，不建議據此投入真錢", recentYears)
+	default:
+		return fmt.Sprintf("整段期間與最後 %d 年都穩定", recentYears)
+	}
 }
