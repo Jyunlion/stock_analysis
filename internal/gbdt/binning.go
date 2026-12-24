@@ -8,24 +8,29 @@ import (
 const maxBins = 64
 
 type binning struct {
-	edges [][]float32
-	codes [][]uint8
+	features int
+	edges    [][]float32
+	codes    []uint8
+}
+
+func (b *binning) row(i int32) []uint8 {
+	start := int(i) * b.features
+	return b.codes[start : start+b.features]
 }
 
 func newBinning(rows [][]float32) *binning {
 	features := len(rows[0])
-	b := &binning{edges: make([][]float32, features), codes: make([][]uint8, features)}
+	b := &binning{features: features, edges: make([][]float32, features), codes: make([]uint8, features*len(rows))}
+	values := make([]float32, len(rows))
 	for feature := range features {
-		values := make([]float32, len(rows))
 		for i, row := range rows {
 			values[i] = row[feature]
 		}
 		edges := quantileEdges(values)
-		codes := make([]uint8, len(rows))
-		for i, row := range rows {
-			codes[i] = uint8(sort.Search(len(edges), func(j int) bool { return row[feature] <= edges[j] }))
+		for i, value := range values {
+			b.codes[i*features+feature] = uint8(sort.Search(len(edges), func(j int) bool { return value <= edges[j] }))
 		}
-		b.edges[feature], b.codes[feature] = edges, codes
+		b.edges[feature] = edges
 	}
 	return b
 }

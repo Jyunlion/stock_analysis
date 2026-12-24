@@ -12,6 +12,8 @@ import (
 	"github.com/jyunlion/stock_analysis/internal/model"
 )
 
+const seedsPerGroup = 5
+
 type scenario struct {
 	name      string
 	config    backtest.Config
@@ -59,14 +61,16 @@ func robustness(args []string) error {
 }
 
 func robustnessScenarios(models *model.WalkForward, config backtest.Config) []scenario {
-	scenarios := []scenario{{"預設", config, model.NewPortfolio(models)}}
+	shared := model.Memoize(models)
+	scenarios := []scenario{{"預設", config, model.NewPortfolio(shared)}}
 	add := func(name string, change func(*backtest.Config, *model.Portfolio)) {
-		item := scenario{name, config, model.NewPortfolio(models)}
+		item := scenario{name, config, model.NewPortfolio(shared)}
 		change(&item.config, item.portfolio)
 		scenarios = append(scenarios, item)
 	}
-	for seed := range models.Seeds {
-		add(fmt.Sprintf("只用第 %d 組種子", seed+1), func(_ *backtest.Config, p *model.Portfolio) { p.Ranker = models.SingleSeed(seed) })
+	for first := 0; first+seedsPerGroup <= models.Seeds; first += seedsPerGroup {
+		name := fmt.Sprintf("只用第 %d～%d 個種子", first+1, first+seedsPerGroup)
+		add(name, func(_ *backtest.Config, p *model.Portfolio) { p.Ranker = models.SeedRange(first, seedsPerGroup) })
 	}
 	for year := int(config.Start)/10000 + 1; year < int(config.End)/10000-1; year++ {
 		add(fmt.Sprintf("%d 年才開始", year), func(c *backtest.Config, _ *model.Portfolio) { c.Start = market.Date(year*10000 + 101) })

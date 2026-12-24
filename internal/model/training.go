@@ -22,7 +22,7 @@ func DefaultConfig() Config {
 	return Config{
 		Universe: market.DefaultUniverse(),
 		Horizons: []int{20, 40, 60},
-		Seeds:    5,
+		Seeds:    20,
 		Tree: gbdt.Params{
 			Trees: 200, Depth: 4, LearningRate: 0.03, MinLeafSamples: 300, L2: 10,
 			RowFraction: 0.7, FeatureFraction: 0.6, Seed: 1,
@@ -48,33 +48,46 @@ func Train(ds *market.Dataset, config Config, firstYear, lastYear int) (*WalkFor
 		return nil, fmt.Errorf("nothing to train for %d-%d", firstYear, lastYear)
 	}
 	histories := collect(ds, config, yearStart(lastYear))
-	type job struct {
-		year, horizon, seed int
-	}
-	var jobs []job
-	for year := firstYear; year <= lastYear; year++ {
-		for horizon := range config.Horizons {
-			for seed := range config.Seeds {
-				jobs = append(jobs, job{year, horizon, seed})
-			}
-		}
-	}
-	members := make([]*gbdt.Model, len(jobs))
-	failures := make([]error, len(jobs))
-	each(len(jobs), func(i int) {
-		rows, labels := samplesKnownBefore(histories[jobs[i].horizon], yearStart(jobs[i].year))
-		params := config.Tree
-		params.Seed += uint64(jobs[i].seed)
-		members[i], failures[i] = gbdt.Train(rows, labels, params)
+	groups := make([]trainingGroup, (lastYear-firstYear+1)*len(config.Horizons))
+	each(len(groups), func(i int) {
+		year, horizon := firstYear+i/len(config.Horizons), i%len(config.Horizons)
+		groups[i] = newTrainingGroup(histories[horizon], year)
+	})
+	members := make([]*gbdt.Model, len(groups)*config.Seeds)
+	failures := make([]error, len(members))
+	each(len(members), func(i int) {
+		members[i], failures[i] = groups[i/config.Seeds].train(config.Tree, i%config.Seeds)
 	})
 	models := &WalkForward{Features: FeatureNames, Universe: config.Universe, Seeds: config.Seeds, Members: map[int][]*gbdt.Model{}}
 	for i, member := range members {
+		year := groups[i/config.Seeds].year
 		if failures[i] != nil {
-			return nil, fmt.Errorf("train for %d: %w", jobs[i].year, failures[i])
+			return nil, fmt.Errorf("train for %d: %w", year, failures[i])
 		}
-		models.Members[jobs[i].year] = append(models.Members[jobs[i].year], member)
+		models.Members[year] = append(models.Members[year], member)
 	}
 	return models, nil
+}
+
+type trainingGroup struct {
+	year   int
+	data   *gbdt.Data
+	labels []float64
+	err    error
+}
+
+func newTrainingGroup(history []sample, year int) trainingGroup {
+	rows, labels := samplesKnownBefore(history, yearStart(year))
+	data, err := gbdt.NewData(rows)
+	return trainingGroup{year: year, data: data, labels: labels, err: err}
+}
+
+func (g trainingGroup) train(params gbdt.Params, seed int) (*gbdt.Model, error) {
+	if g.err != nil {
+		return nil, g.err
+	}
+	params.Seed += uint64(seed)
+	return gbdt.Train(g.data, g.labels, params)
 }
 
 func yearStart(year int) market.Date { return market.Date(year*10000 + 101) }

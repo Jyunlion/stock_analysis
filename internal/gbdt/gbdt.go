@@ -34,6 +34,24 @@ type Model struct {
 	Gain     []float64
 }
 
+type binnedNode struct {
+	feature, left, right int32
+	bin                  uint8
+	value                float64
+}
+
+func predictBinned(nodes []binnedNode, codes []uint8) float64 {
+	node := &nodes[0]
+	for node.left > 0 {
+		if codes[node.feature] <= node.bin {
+			node = &nodes[node.left]
+		} else {
+			node = &nodes[node.right]
+		}
+	}
+	return node.value
+}
+
 func (t Tree) predict(row []float32) float64 {
 	at := 0
 	for t.Nodes[at].Left > 0 {
@@ -57,23 +75,24 @@ func (m *Model) Predict(row []float32) float64 {
 type trainer struct {
 	params    Params
 	bins      *binning
+	nodes     []binnedNode
 	residuals []float64
 	gain      []float64
 	random    *rand.Rand
 }
 
-func Train(rows [][]float32, labels []float64, params Params) (*Model, error) {
-	if err := validate(rows, labels, params); err != nil {
+func Train(data *Data, labels []float64, params Params) (*Model, error) {
+	if err := validate(data, labels, params); err != nil {
 		return nil, err
 	}
-	features := len(rows[0])
+	features := data.bins.features
 	base := 0.0
 	for _, label := range labels {
 		base += label
 	}
 	base /= float64(len(labels))
 	t := &trainer{
-		params: params, bins: newBinning(rows), residuals: make([]float64, len(labels)),
+		params: params, bins: data.bins, residuals: make([]float64, len(labels)),
 		gain: make([]float64, features), random: rand.New(rand.NewPCG(params.Seed, 0)),
 	}
 	for i, label := range labels {
@@ -82,27 +101,36 @@ func Train(rows [][]float32, labels []float64, params Params) (*Model, error) {
 	model := &Model{Features: features, Base: base, Gain: t.gain}
 	for range params.Trees {
 		tree := t.grow(t.sampleRows(), t.sampleFeatures(features))
-		for i, row := range rows {
-			t.residuals[i] -= tree.predict(row)
+		for i := range t.residuals {
+			t.residuals[i] -= predictBinned(t.nodes, t.bins.row(int32(i)))
 		}
 		model.Trees = append(model.Trees, tree)
 	}
 	return model, nil
 }
 
-func validate(rows [][]float32, labels []float64, params Params) error {
-	if len(rows) == 0 || len(rows) != len(labels) {
-		return fmt.Errorf("got %d rows and %d labels", len(rows), len(labels))
+type Data struct{ bins *binning }
+
+func NewData(rows [][]float32) (*Data, error) {
+	if len(rows) == 0 {
+		return nil, errors.New("no rows")
 	}
 	for i, row := range rows {
 		if len(row) == 0 || len(row) != len(rows[0]) {
-			return fmt.Errorf("row %d has %d features, want %d", i, len(row), len(rows[0]))
+			return nil, fmt.Errorf("row %d has %d features, want %d", i, len(row), len(rows[0]))
 		}
 		for _, value := range row {
 			if value != value {
-				return fmt.Errorf("row %d contains NaN", i)
+				return nil, fmt.Errorf("row %d contains NaN", i)
 			}
 		}
+	}
+	return &Data{bins: newBinning(rows)}, nil
+}
+
+func validate(data *Data, labels []float64, params Params) error {
+	if rows := len(data.bins.codes) / data.bins.features; rows != len(labels) {
+		return fmt.Errorf("got %d rows and %d labels", rows, len(labels))
 	}
 	if params.Trees < 1 || params.Depth < 1 || params.MinLeafSamples < 1 || params.LearningRate <= 0 || params.L2 < 0 {
 		return errors.New("invalid tree parameters")
@@ -130,6 +158,7 @@ func (t *trainer) sampleFeatures(count int) []int {
 
 func (t *trainer) grow(rows []int32, features []int) Tree {
 	tree := Tree{}
+	t.nodes = t.nodes[:0]
 	t.addNode(&tree, rows, features, t.histogramsFor(rows, features, 0), 0)
 	return tree
 }
@@ -144,12 +173,12 @@ func (t *trainer) histogramsFor(rows []int32, features []int, depth int) []histo
 		return nil
 	}
 	histograms := make([]histogram, len(features))
-	for i, feature := range features {
-		h, codes := &histograms[i], t.bins.codes[feature]
-		for _, row := range rows {
-			code := codes[row]
-			h.sums[code] += t.residuals[row]
-			h.counts[code]++
+	for _, row := range rows {
+		codes, residual := t.bins.row(row), t.residuals[row]
+		for i, feature := range features {
+			code := codes[feature]
+			histograms[i].sums[code] += residual
+			histograms[i].counts[code]++
 		}
 	}
 	return histograms
@@ -193,7 +222,9 @@ func (t *trainer) addNode(tree *Tree, rows []int32, features []int, histograms [
 		sum += t.residuals[row]
 	}
 	index := len(tree.Nodes)
-	tree.Nodes = append(tree.Nodes, Node{Value: t.params.LearningRate * sum / (float64(len(rows)) + t.params.L2)})
+	value := t.params.LearningRate * sum / (float64(len(rows)) + t.params.L2)
+	tree.Nodes = append(tree.Nodes, Node{Value: value})
+	t.nodes = append(t.nodes, binnedNode{value: value})
 	if histograms == nil {
 		return index
 	}
@@ -207,6 +238,7 @@ func (t *trainer) addNode(tree *Tree, rows []int32, features []int, histograms [
 	leftIndex := t.addNode(tree, left, features, leftHistograms, depth+1)
 	rightIndex := t.addNode(tree, right, features, rightHistograms, depth+1)
 	tree.Nodes[index] = Node{Feature: best.feature, Threshold: t.bins.edges[best.feature][best.bin], Left: leftIndex, Right: rightIndex}
+	t.nodes[index] = binnedNode{feature: int32(best.feature), bin: uint8(best.bin), left: int32(leftIndex), right: int32(rightIndex)}
 	return index
 }
 
@@ -247,9 +279,8 @@ func (t *trainer) scan(h *histogram, feature, count int, sum float64) split {
 }
 
 func (t *trainer) partition(rows []int32, at split) (left, right []int32) {
-	codes := t.bins.codes[at.feature]
 	for _, row := range rows {
-		if int(codes[row]) <= at.bin {
+		if int(t.bins.row(row)[at.feature]) <= at.bin {
 			left = append(left, row)
 		} else {
 			right = append(right, row)

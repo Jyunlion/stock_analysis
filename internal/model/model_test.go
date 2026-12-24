@@ -203,3 +203,15 @@ func TestSavedModelsLoadUnchangedAndRejectOtherFeatures(t *testing.T) {
 		t.Fatal("coverage check is wrong")
 	}
 }
+
+func TestSeedRangeSplitsModelsWithoutOverlap(t *testing.T) {
+	models, err := Train(syntheticMarket(560), smallConfig(), 2022, 2022)
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := models.Members[2022]
+	first, second := models.SeedRange(0, 1).Members[2022], models.SeedRange(1, 1).Members[2022]
+	if len(all) != 4 || !slices.Equal(first, []*gbdt.Model{all[0], all[2]}) || !slices.Equal(second, []*gbdt.Model{all[1], all[3]}) {
+		t.Fatalf("got %d, %d and %d models", len(all), len(first), len(second))
+	}
+}
