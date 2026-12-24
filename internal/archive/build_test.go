@@ -75,6 +75,18 @@ func TestBuildKeepsDelistedStocksAndSkipsWarrants(t *testing.T) {
 	}
 }
 
+func TestDividendOnClosedMarketDayMovesToNextTradingDay(t *testing.T) {
+	files := sample()
+	files["action-dividend/2024"] = strings.ReplaceAll(files["action-dividend/2024"], "113年01月05日", "113年01月06日")
+	ds, _, err := Build(files, 20240103, 20240108)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if actions := ds.Instruments["1111"].Actions; len(actions) != 1 || actions[0].Date != 20240108 {
+		t.Fatalf("%+v", actions)
+	}
+}
+
 func TestInspectReportsOnlyUnexplainedJumps(t *testing.T) {
 	ds, _, err := Build(sample(), 20240103, 20240108)
 	if err != nil {

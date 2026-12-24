@@ -131,9 +131,12 @@ func addActions(ds *market.Dataset, reader Reader, from, to market.Date) error {
 	}
 	for _, rows := range parsed {
 		for _, row := range rows {
-			if in := ds.Instruments[row.Code]; in != nil && row.Date > ds.Days[in.FirstDay] && row.Date <= ds.Days[len(ds.Days)-1] {
-				in.Actions = append(in.Actions, row.Action)
+			in, effective := ds.Instruments[row.Code], ds.IndexOnOrAfter(row.Date)
+			if in == nil || effective <= in.FirstDay || effective == len(ds.Days) {
+				continue
 			}
+			row.Date = ds.Days[effective]
+			in.Actions = append(in.Actions, row.Action)
 		}
 	}
 	for _, in := range ds.Instruments {

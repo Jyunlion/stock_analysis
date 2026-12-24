@@ -48,6 +48,7 @@ func printAudit(audit archive.Audit, ds *market.Dataset, verbose bool) {
 	fmt.Printf("期間：%s ～ %s，共 %d 個交易日\n", ds.Days[0], ds.Days[len(ds.Days)-1], len(ds.Days))
 	fmt.Printf("股票：%d 檔，其中 %d 檔已下市\n", audit.Instruments, audit.Delisted)
 	fmt.Printf("超過漲跌幅限制且沒有除權息或減資紀錄：%d 筆\n", len(audit.UnexplainedJumps))
+	fmt.Printf("停牌或無成交後跳空：%d 筆\n", len(audit.JumpsAfterHalt))
 	fmt.Printf("除權息前收盤價與行情不符：%d 筆\n", len(audit.MismatchedActions))
 	fmt.Printf("沒有發行股數：%d 檔\n", len(audit.MissingShareCounts))
 	if !verbose {
@@ -55,6 +56,9 @@ func printAudit(audit archive.Audit, ds *market.Dataset, verbose bool) {
 	}
 	for _, item := range audit.UnexplainedJumps {
 		fmt.Printf("  漲跌異常 %s %s：%.2f → %.2f\n", item.Date, item.Code, item.Expected, item.Actual)
+	}
+	for _, item := range audit.JumpsAfterHalt {
+		fmt.Printf("  停牌後跳空 %s %s：%.2f → %.2f\n", item.Date, item.Code, item.Expected, item.Actual)
 	}
 	for _, item := range audit.MismatchedActions {
 		fmt.Printf("  參考價不符 %s %s：行情 %.2f，除權息表 %.2f\n", item.Date, item.Code, item.Expected, item.Actual)

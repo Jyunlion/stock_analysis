@@ -18,6 +18,7 @@ type Audit struct {
 	Instruments        int
 	Delisted           int
 	UnexplainedJumps   []Anomaly
+	JumpsAfterHalt     []Anomaly
 	MismatchedActions  []Anomaly
 	MissingShareCounts []string
 }
@@ -44,7 +45,7 @@ func Inspect(ds *market.Dataset) Audit {
 }
 
 func inspectPrices(ds *market.Dataset, in *market.Instrument, audit *Audit) {
-	last := 0.0
+	last, lastIndex := 0.0, 0
 	for i, bar := range in.Bars {
 		date := ds.Days[in.FirstDay+i]
 		action, adjusted := in.ActionOn(date)
@@ -61,10 +62,15 @@ func inspectPrices(ds *market.Dataset, in *market.Instrument, audit *Audit) {
 		if last > 0 && !listedDuringData {
 			down, up := market.PriceLimits(last, date, in.IsETF())
 			if bar.Close > up*1.001 || bar.Close < down*0.999 {
-				audit.UnexplainedJumps = append(audit.UnexplainedJumps, Anomaly{date, in.Code, last, bar.Close})
+				jump := Anomaly{date, in.Code, last, bar.Close}
+				if lastIndex == i-1 {
+					audit.UnexplainedJumps = append(audit.UnexplainedJumps, jump)
+				} else {
+					audit.JumpsAfterHalt = append(audit.JumpsAfterHalt, jump)
+				}
 			}
 		}
-		last = bar.Close
+		last, lastIndex = bar.Close, i
 	}
 }
 
