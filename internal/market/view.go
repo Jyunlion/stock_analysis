@@ -40,12 +40,8 @@ func (v View) IssuedShares(code string) (float64, bool) {
 	if !ok {
 		return 0, false
 	}
-	today := v.Date()
-	i := sort.Search(len(in.Shares), func(i int) bool { return in.Shares[i].Date > today }) - 1
-	if i < 0 {
-		return 0, false
-	}
-	return in.Shares[i].Issued, true
+	issued := in.IssuedOn(v.Date())
+	return issued, issued > 0
 }
 
 func (v View) Universe(rule UniverseRule) []string {

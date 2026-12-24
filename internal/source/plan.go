@@ -18,7 +18,7 @@ const (
 
 const firstFlowDay market.Date = 20120502
 
-const firstReductionYear = 2011
+const FirstReductionDay market.Date = 20110101
 
 var actionPaths = map[string]string{
 	"dividend":  "exRight/TWT49U",
@@ -62,7 +62,7 @@ func ReferenceItems(from, to market.Date) []Item {
 	}}
 	for year := int(from) / 10000; year <= int(to)/10000; year++ {
 		for kind, path := range actionPaths {
-			if kind == "reduction" && year < firstReductionYear {
+			if kind == "reduction" && year < int(FirstReductionDay)/10000 {
 				continue
 			}
 			items = append(items, Item{
@@ -213,6 +213,9 @@ func (c *Client) FetchAll(ctx context.Context, items []Item) error {
 		if err := c.Fetch(ctx, item.Key, item.URL, item.Validate); err != nil {
 			if ctx.Err() != nil {
 				return ctx.Err()
+			}
+			if errors.Is(err, ErrBlocked) {
+				return err
 			}
 			failures = append(failures, err)
 			if len(failures) >= 5 {

@@ -2,6 +2,7 @@ package source
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -27,6 +28,21 @@ func TestFetchRetriesBlockedPageAndKeepsOnlyValidContent(t *testing.T) {
 	body, err := client.Read("kind/one")
 	if err != nil || string(body) != "good" || calls != 2 {
 		t.Fatalf("%q %v calls=%d", body, err, calls)
+	}
+}
+
+func TestFetchAllStopsWhenTheSiteKeepsBlocking(t *testing.T) {
+	calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		http.Redirect(w, r, "/blocked", http.StatusTemporaryRedirect)
+	}))
+	defer server.Close()
+	valid := func([]byte) error { return nil }
+	items := []Item{{Key: "kind/one", URL: server.URL, Validate: valid}, {Key: "kind/two", URL: server.URL, Validate: valid}}
+	err := NewClient(t.TempDir(), time.Millisecond).FetchAll(context.Background(), items)
+	if !errors.Is(err, ErrBlocked) || calls != blockedAttempts {
+		t.Fatalf("err=%v calls=%d", err, calls)
 	}
 }
 
