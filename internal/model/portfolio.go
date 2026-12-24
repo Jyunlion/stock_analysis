@@ -1,0 +1,169 @@
+package model
+
+import (
+	"fmt"
+	"math"
+	"sort"
+
+	"github.com/jyunlion/stock_analysis/internal/market"
+)
+
+type Ranker interface {
+	Rank(view market.View) []string
+}
+
+func (w *WalkForward) Covers(from, to market.Date) error {
+	for year := int(from) / 10000; year <= int(to)/10000; year++ {
+		if len(w.Members[year]) == 0 {
+			return fmt.Errorf("no model trained for %d", year)
+		}
+	}
+	return nil
+}
+
+func (w *WalkForward) Rank(view market.View) []string {
+	section := Extract(view, w.Universe)
+	scores := make([]float64, len(section.Codes))
+	for _, member := range w.Members[int(section.Date)/10000] {
+		predictions := make([]float64, len(section.Rows))
+		for i, row := range section.Rows {
+			predictions[i] = member.Predict(row)
+		}
+		for i, value := range standardize(predictions) {
+			scores[i] += value
+		}
+	}
+	return rankedCodes(section.Codes, scores)
+}
+
+func standardize(values []float64) []float64 {
+	n, sum, squares := float64(len(values)), 0.0, 0.0
+	for _, value := range values {
+		sum += value
+	}
+	mean := sum / n
+	for _, value := range values {
+		squares += (value - mean) * (value - mean)
+	}
+	deviation := math.Sqrt(squares / n)
+	standardized := make([]float64, len(values))
+	if deviation < 1e-12 {
+		return standardized
+	}
+	for i, value := range values {
+		standardized[i] = (value - mean) / deviation
+	}
+	return standardized
+}
+
+type RuleRanker struct {
+	Universe market.UniverseRule
+	Features []string
+}
+
+func MomentumAndRevenue() RuleRanker {
+	return RuleRanker{
+		Universe: market.DefaultUniverse(),
+		Features: []string{"return_240_skip_20", "distance_to_high_240", "revenue_growth_3"},
+	}
+}
+
+func (r RuleRanker) Rank(view market.View) []string {
+	section := Extract(view, r.Universe)
+	scores := make([]float64, len(section.Codes))
+	for feature, name := range FeatureNames {
+		for _, wanted := range r.Features {
+			if name != wanted {
+				continue
+			}
+			for i, row := range section.Rows {
+				scores[i] += float64(row[feature])
+			}
+		}
+	}
+	return rankedCodes(section.Codes, scores)
+}
+
+func rankedCodes(codes []string, scores []float64) []string {
+	order := make([]int, len(codes))
+	for i := range order {
+		order[i] = i
+	}
+	sort.Slice(order, func(a, b int) bool {
+		if scores[order[a]] != scores[order[b]] {
+			return scores[order[a]] > scores[order[b]]
+		}
+		return codes[order[a]] < codes[order[b]]
+	})
+	ranked := make([]string, len(codes))
+	for i, at := range order {
+		ranked[i] = codes[at]
+	}
+	return ranked
+}
+
+type TrendFilter struct {
+	Code         string
+	AverageDays  int
+	WeakExposure float64
+}
+
+func (f TrendFilter) Multiplier(view market.View) float64 {
+	if f.AverageDays == 0 {
+		return 1
+	}
+	closes, ok := view.AdjustedCloses(f.Code, f.AverageDays)
+	if !ok {
+		return 1
+	}
+	sum := 0.0
+	for _, price := range closes {
+		sum += price
+	}
+	if closes[len(closes)-1] < sum/float64(len(closes)) {
+		return f.WeakExposure
+	}
+	return 1
+}
+
+type Portfolio struct {
+	Ranker    Ranker
+	Positions int
+	KeepRank  int
+	Exposure  float64
+	Filter    TrendFilter
+	held      map[string]bool
+}
+
+func NewPortfolio(ranker Ranker) *Portfolio {
+	return &Portfolio{Ranker: ranker, Positions: 10, KeepRank: 60, Exposure: 0.8}
+}
+
+func (p *Portfolio) Targets(view market.View) map[string]float64 {
+	p.held = p.choose(p.Ranker.Rank(view))
+	targets := map[string]float64{}
+	weight := p.Exposure * p.Filter.Multiplier(view) / float64(p.Positions)
+	if weight <= 0 {
+		return targets
+	}
+	for code := range p.held {
+		targets[code] = weight
+	}
+	return targets
+}
+
+func (p *Portfolio) choose(ranked []string) map[string]bool {
+	chosen := map[string]bool{}
+	for _, code := range ranked[:min(p.KeepRank, len(ranked))] {
+		if p.held[code] {
+			chosen[code] = true
+		}
+	}
+	for _, code := range ranked {
+		if len(chosen) >= p.Positions {
+			break
+		}
+		chosen[code] = true
+	}
+	return chosen
+}

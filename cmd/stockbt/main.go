@@ -23,6 +23,7 @@ const usage = `用法：stockbt <指令> [參數]
   fetch      從證交所與公開資訊觀測站下載歷史資料（可中斷後續傳）
   build      整理原始資料，建立回測用的資料檔並檢查品質
   benchmark  計算 0050 含息報酬與最大回撤
+  train      訓練選股模型，每年只用該年以前的資料
   backtest   用歷史資料回測策略，並和 0050 比較
 
 每個指令都可以加 -h 查看參數。`
@@ -51,6 +52,8 @@ func run(ctx context.Context, args []string) error {
 		return build(args[1:])
 	case "benchmark":
 		return benchmark(args[1:])
+	case "train":
+		return train(args[1:])
 	case "backtest":
 		return runBacktest(args[1:])
 	case "-h", "--help", "help":
