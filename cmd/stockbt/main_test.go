@@ -10,6 +10,7 @@ import (
 
 	"github.com/jyunlion/stock_analysis/internal/backtest"
 	"github.com/jyunlion/stock_analysis/internal/market"
+	"github.com/jyunlion/stock_analysis/internal/model"
 )
 
 func TestSealedPeriodNeedsExplicitUnseal(t *testing.T) {
@@ -157,6 +158,14 @@ func TestDataIsCompleteOnlyAfterTheEvening(t *testing.T) {
 		}
 		if got := latestCompleteDay(now); got != want {
 			t.Errorf("%s: got %s want %s", clock, got, want)
+		}
+	}
+}
+
+func TestEveryFeatureGroupHasALabel(t *testing.T) {
+	for _, group := range model.FeatureGroups() {
+		if groupLabels[group] == "" {
+			t.Errorf("%s has no label", group)
 		}
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"maps"
 	"os"
 	"slices"
+	"strings"
 
 	"github.com/jyunlion/stock_analysis/internal/archive"
 	"github.com/jyunlion/stock_analysis/internal/backtest"
@@ -15,6 +16,8 @@ import (
 )
 
 const paperFrom market.Date = 20261225
+
+const shownReasons = 2
 
 func paper(args []string) error {
 	_, err := paperReport(args, os.Stdout)
@@ -71,7 +74,7 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 		write("模擬資產：%.0f 元（%+.2f%%）　0050 同期：%+.2f%%\n", result.Curve[len(result.Curve)-1].Equity,
 			backtest.Measure(result).TotalReturn*100, backtest.Measure(baseline).TotalReturn*100)
 	}
-	printAccount(out, ds, result)
+	printAccount(out, ds, result, models.Explain(market.NewView(ds, len(ds.Days)-1), year, slices.Collect(maps.Keys(result.Next))))
 	return latest, nil
 }
 
@@ -82,7 +85,25 @@ func orderTiming(result backtest.Result) string {
 	return "只有今天是該週最後一個交易日時才會成交，其他日子僅供參考"
 }
 
-func printAccount(out io.Writer, ds *market.Dataset, result backtest.Result) {
+var groupLabels = map[string]string{
+	"momentum": "股價走勢", "volatility": "波動程度", "trading": "成交熱度", "size": "公司規模",
+	"foreign": "外資買賣", "trust": "投信買賣", "dealer": "自營商買賣", "revenue": "月營收",
+}
+
+func describeReasons(reasons []model.Reason) string {
+	var labels []string
+	for _, reason := range reasons[:min(shownReasons, len(reasons))] {
+		if reason.Score > 0 {
+			labels = append(labels, groupLabels[reason.Group])
+		}
+	}
+	if len(labels) == 0 {
+		return ""
+	}
+	return "　主要加分：" + strings.Join(labels, "、")
+}
+
+func printAccount(out io.Writer, ds *market.Dataset, result backtest.Result, reasons map[string][]model.Reason) {
 	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
 	write("\n現金：%.0f 元\n目前持股：%d 檔\n", result.Cash, len(result.Holdings))
 	for _, held := range result.Holdings {
@@ -98,7 +119,7 @@ func printAccount(out io.Writer, ds *market.Dataset, result backtest.Result) {
 	}
 	write("\n目標持股（以最新收盤計算）：\n")
 	for _, code := range slices.Sorted(maps.Keys(result.Next)) {
-		write("  %s %s　%.0f%%\n", code, ds.Instruments[code].Name, result.Next[code]*100)
+		write("  %s %s　%.0f%%%s\n", code, ds.Instruments[code].Name, result.Next[code]*100, describeReasons(reasons[code]))
 	}
 	write("\n下一個交易日開盤的買賣清單（%s）：\n", orderTiming(result))
 	printOrders(out, ds, plannedOrders(ds, result))

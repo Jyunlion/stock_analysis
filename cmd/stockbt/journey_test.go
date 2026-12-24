@@ -80,7 +80,7 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 	requireAll(t, output(t, "robustness", "-from", "2023-01-01"), "只用第 16～20 個種子", "整段期間：", "結論：")
 
 	before := output(t, "paper")
-	requireAll(t, before, "模擬交易 2026-12-25 ～ 2026-12-28", "模擬交易第一天", "現金：1000000 元", "目前持股：0 檔", "成交紀錄：0 筆", "買進 0050")
+	requireAll(t, before, "模擬交易 2026-12-25 ～ 2026-12-28", "模擬交易第一天", "現金：1000000 元", "目前持股：0 檔", "成交紀錄：0 筆", "主要加分：", "買進 0050")
 	if orders := strings.Count(before, "  買進 "); orders != 11 {
 		t.Errorf("planned %d buys, want 10 stocks and 0050\n%s", orders, before)
 	}
