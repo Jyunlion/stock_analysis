@@ -2,7 +2,7 @@
 
 - 日期：2026-12-24
 - 狀態：完成
-- PR：<待補>
+- PR：https://github.com/Jyunlion/stock_analysis/pull/1
 
 ## 目標
 

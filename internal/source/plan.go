@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/jyunlion/stock_analysis/internal/market"
 )
@@ -25,6 +26,7 @@ var actionPaths = map[string]string{
 type Item struct {
 	Key      string
 	URL      string
+	Settled  market.Date
 	Validate func([]byte) error
 }
 
@@ -32,8 +34,9 @@ func CalendarItems(from, to market.Date) []Item {
 	var items []Item
 	for _, month := range Months(from, to) {
 		items = append(items, Item{
-			Key: fmt.Sprintf("calendar/%d", month),
-			URL: fmt.Sprintf("%s/afterTrading/FMTQIK?date=%d01&response=json", exchangeURL, month),
+			Key:     fmt.Sprintf("calendar/%d", month),
+			Settled: market.Date(month*100 + 31),
+			URL:     fmt.Sprintf("%s/afterTrading/FMTQIK?date=%d01&response=json", exchangeURL, month),
 			Validate: func(body []byte) error {
 				_, err := ParseCalendar(body)
 				return err
@@ -45,8 +48,9 @@ func CalendarItems(from, to market.Date) []Item {
 
 func ReferenceItems(from, to market.Date) []Item {
 	items := []Item{{
-		Key: "delisting/all",
-		URL: exchangeURL + "/company/suspendListing?response=json",
+		Key:     "delisting/all",
+		Settled: to,
+		URL:     exchangeURL + "/company/suspendListing?response=json",
 		Validate: func(body []byte) error {
 			_, err := ParseDelistings(body)
 			return err
@@ -55,8 +59,9 @@ func ReferenceItems(from, to market.Date) []Item {
 	for year := int(from) / 10000; year <= int(to)/10000; year++ {
 		for kind, path := range actionPaths {
 			items = append(items, Item{
-				Key: fmt.Sprintf("action-%s/%d", kind, year),
-				URL: fmt.Sprintf("%s/%s?startDate=%d0101&endDate=%d1231&response=json", exchangeURL, path, year, year),
+				Key:     fmt.Sprintf("action-%s/%d", kind, year),
+				Settled: endOfYear(year),
+				URL:     fmt.Sprintf("%s/%s?startDate=%d0101&endDate=%d1231&response=json", exchangeURL, path, year, year),
 				Validate: func(body []byte) error {
 					_, err := ParseActions(body)
 					return ignoreNoData(err)
@@ -119,8 +124,9 @@ func ReportIndexItems(from, to market.Date) []Item {
 	var items []Item
 	for year := int(from) / 10000; year <= int(to)/10000; year++ {
 		items = append(items, Item{
-			Key: fmt.Sprintf("revenue-index/%d", year),
-			URL: fmt.Sprintf("%s/statistics/download?type=04&date=%d0101&response=json", exchangeURL, year),
+			Key:     fmt.Sprintf("revenue-index/%d", year),
+			Settled: endOfYear(year + 1),
+			URL:     fmt.Sprintf("%s/statistics/download?type=04&date=%d0101&response=json", exchangeURL, year),
 			Validate: func(body []byte) error {
 				_, err := ParseReportIndex(body)
 				return err
@@ -176,8 +182,9 @@ func ForeignRevenueItems(from, to market.Date) []Item {
 	var items []Item
 	for _, month := range Months(from, to) {
 		items = append(items, Item{
-			Key: ForeignRevenueKey(month),
-			URL: fmt.Sprintf("%s/t21sc03_%d_%d_1.html", revenueURL, month/100-1911, month%100),
+			Key:     ForeignRevenueKey(month),
+			Settled: endOfNextMonth(month),
+			URL:     fmt.Sprintf("%s/t21sc03_%d_%d_1.html", revenueURL, month/100-1911, month%100),
 			Validate: func(body []byte) error {
 				_, err := ParseForeignRevenues(body)
 				return err
@@ -190,7 +197,7 @@ func ForeignRevenueItems(from, to market.Date) []Item {
 func (c *Client) FetchAll(ctx context.Context, items []Item) error {
 	var failures []error
 	for i, item := range items {
-		if c.Cached(item.Key) {
+		if c.fresh(item) {
 			continue
 		}
 		if err := c.Fetch(ctx, item.Key, item.URL, item.Validate); err != nil {
@@ -222,6 +229,12 @@ func Months(from, to market.Date) []int {
 		}
 	}
 	return months
+}
+
+func endOfYear(year int) market.Date { return market.Date(year*10000 + 1231) }
+
+func endOfNextMonth(month int) market.Date {
+	return market.DateOf(time.Date(month/100, time.Month(month%100+2), 0, 0, 0, 0, 0, time.UTC))
 }
 
 func ignoreNoData(err error) error {

@@ -12,6 +12,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/jyunlion/stock_analysis/internal/market"
 )
 
 type Client struct {
@@ -35,6 +37,11 @@ func NewClient(dir string, interval time.Duration) *Client {
 func (c *Client) Cached(key string) bool {
 	_, err := os.Stat(c.path(key))
 	return err == nil
+}
+
+func (c *Client) fresh(item Item) bool {
+	info, err := os.Stat(c.path(item.Key))
+	return err == nil && (item.Settled == 0 || market.DateOf(info.ModTime()) > item.Settled)
 }
 
 func (c *Client) Read(key string) ([]byte, error) {
