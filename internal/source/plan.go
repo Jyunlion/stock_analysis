@@ -10,8 +10,9 @@ import (
 )
 
 const (
-	exchangeURL = "https://www.twse.com.tw/rwd/zh"
-	revenueURL  = "https://mopsov.twse.com.tw/nas/t21/sii"
+	exchangeRoot = "https://www.twse.com.tw"
+	exchangeURL  = exchangeRoot + "/rwd/zh"
+	revenueURL   = "https://mopsov.twse.com.tw/nas/t21/sii"
 )
 
 var actionPaths = map[string]string{
@@ -114,19 +115,74 @@ func IssuedItems(days []market.Date) []Item {
 	return items
 }
 
-func RevenueItems(from, to market.Date) []Item {
+func ReportIndexItems(from, to market.Date) []Item {
+	var items []Item
+	for year := int(from) / 10000; year <= int(to)/10000; year++ {
+		items = append(items, Item{
+			Key: fmt.Sprintf("revenue-index/%d", year),
+			URL: fmt.Sprintf("%s/statistics/download?type=04&date=%d0101&response=json", exchangeURL, year),
+			Validate: func(body []byte) error {
+				_, err := ParseReportIndex(body)
+				return err
+			},
+		})
+	}
+	return items
+}
+
+func DomesticRevenueKey(month int) string { return fmt.Sprintf("revenue-domestic/%d", month) }
+
+func ForeignRevenueKey(month int) string { return fmt.Sprintf("revenue-foreign/%d", month) }
+
+func (c *Client) DomesticRevenueItems(from, to market.Date) ([]Item, error) {
+	reports := map[int]string{}
+	for _, item := range ReportIndexItems(from, to) {
+		body, err := c.Read(item.Key)
+		if err != nil {
+			return nil, err
+		}
+		paths, err := ParseReportIndex(body)
+		if err != nil {
+			return nil, fmt.Errorf("parse %s: %w", item.Key, err)
+		}
+		var year int
+		if _, err := fmt.Sscanf(item.Key, "revenue-index/%d", &year); err != nil {
+			return nil, err
+		}
+		for month, path := range paths {
+			reports[year*100+month] = path
+		}
+	}
 	var items []Item
 	for _, month := range Months(from, to) {
-		for origin := range 2 {
-			items = append(items, Item{
-				Key: fmt.Sprintf("revenue/%d-%d", month, origin),
-				URL: fmt.Sprintf("%s/t21sc03_%d_%d_%d.html", revenueURL, month/100-1911, month%100, origin),
-				Validate: func(body []byte) error {
-					_, err := ParseRevenues(body)
-					return err
-				},
-			})
+		path, ok := reports[month]
+		if !ok {
+			slog.Warn("revenue report not published", "month", month)
+			continue
 		}
+		items = append(items, Item{
+			Key: DomesticRevenueKey(month),
+			URL: exchangeRoot + path,
+			Validate: func(body []byte) error {
+				_, err := ParseRevenueReport(body, month)
+				return err
+			},
+		})
+	}
+	return items, nil
+}
+
+func ForeignRevenueItems(from, to market.Date) []Item {
+	var items []Item
+	for _, month := range Months(from, to) {
+		items = append(items, Item{
+			Key: ForeignRevenueKey(month),
+			URL: fmt.Sprintf("%s/t21sc03_%d_%d_1.html", revenueURL, month/100-1911, month%100),
+			Validate: func(body []byte) error {
+				_, err := ParseForeignRevenues(body)
+				return err
+			},
+		})
 	}
 	return items
 }

@@ -85,10 +85,40 @@ func TestParseDelistingsAndCalendar(t *testing.T) {
 	}
 }
 
-func TestParseRevenuesConvertsThousandsToDollars(t *testing.T) {
-	rows, err := ParseRevenues(fixture(t, "revenue-202401.html"))
-	if err != nil || len(rows) != 2 || rows[0] != (RevenueRow{"1101", 7237930000}) {
+func TestParseForeignRevenuesConvertsThousandsToDollars(t *testing.T) {
+	rows, err := ParseForeignRevenues(fixture(t, "revenue-202401.html"))
+	if err != nil || len(rows) != 2 || rows[0] != (RevenueRow{"1101", 7237930000, 7325221000}) {
 		t.Fatalf("%v %v", rows, err)
+	}
+}
+
+func TestParseRevenueReportReadsOriginalFigures(t *testing.T) {
+	body := fixture(t, "revenue-report-201801.zip")
+	rows, err := ParseRevenueReport(body, 201801)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) < 800 || rows[0] != (RevenueRow{"1101", 9617393000, 6131670000}) {
+		t.Fatalf("%d rows, first %+v", len(rows), rows[0])
+	}
+	if _, err := ParseRevenueReport(body, 201802); err == nil {
+		t.Fatal("report of another month accepted")
+	}
+}
+
+func TestReportNumberHandlesParenthesesAndNotApplicable(t *testing.T) {
+	for raw, want := range map[string]float64{"(60,563)": -60563, "不適用": 0, " 1,234 ": 1234, "": 0} {
+		if got, err := reportNumber(raw); err != nil || got != want {
+			t.Errorf("%q: got %v %v", raw, got, err)
+		}
+	}
+}
+
+func TestParseReportIndexKeepsIrregularFileNames(t *testing.T) {
+	body := []byte(`{"stat":"OK","fields":["報表名稱","1月","2月","3月"],"data":[["國內上市公司營業收入彙總表","/x?url=/staticFiles/a/20181_C04003.zip","","/x?url=/staticFiles/a/201803_C04003.zip"]]}`)
+	paths, err := ParseReportIndex(body)
+	if err != nil || len(paths) != 2 || paths[1] != "/staticFiles/a/20181_C04003.zip" || paths[3] != "/staticFiles/a/201803_C04003.zip" {
+		t.Fatalf("%v %v", paths, err)
 	}
 }
 
@@ -100,7 +130,7 @@ func TestEmptyAndBlockedResponsesAreNotAccepted(t *testing.T) {
 	if _, err := ParseQuotes(blocked); err == nil {
 		t.Fatal("blocked quote page accepted")
 	}
-	if _, err := ParseRevenues(blocked); err == nil {
+	if _, err := ParseForeignRevenues(blocked); err == nil {
 		t.Fatal("blocked revenue page accepted")
 	}
 }

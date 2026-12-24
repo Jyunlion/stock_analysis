@@ -108,7 +108,14 @@ func fetch(ctx context.Context, args []string) error {
 		case "flow":
 			items = source.FlowItems(days)
 		case "revenue":
-			items = source.RevenueItems(from, to)
+			if err := client.FetchAll(ctx, source.ReportIndexItems(from, to)); err != nil {
+				return err
+			}
+			reports, err := client.DomesticRevenueItems(from, to)
+			if err != nil {
+				return err
+			}
+			items = append(reports, source.ForeignRevenueItems(from, to)...)
 		default:
 			return fmt.Errorf("沒有 %q 這種資料", kind)
 		}

@@ -33,6 +33,7 @@ type Flow struct {
 type Revenue struct {
 	Month       int
 	Amount      float64
+	YearAgo     float64
 	AvailableOn Date
 }
 

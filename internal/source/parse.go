@@ -37,8 +37,9 @@ type Delisting struct {
 }
 
 type RevenueRow struct {
-	Code   string
-	Amount float64
+	Code    string
+	Amount  float64
+	YearAgo float64
 }
 
 func ParseCalendar(body []byte) ([]market.Date, error) {
@@ -168,9 +169,9 @@ func ParseDelistings(body []byte) ([]Delisting, error) {
 	return delistings, nil
 }
 
-var revenueRow = regexp.MustCompile(`(?i)<td align=center>\s*(\d{4})\s*</td>\s*<td align=left>[^<]*</td>\s*<td nowrap>\s*(-?[\d,]*)\s*</td>`)
+var foreignRevenueRow = regexp.MustCompile(`(?i)<td align=center>\s*(\d{4})\s*</td>\s*<td align=left>[^<]*</td>\s*<td nowrap>\s*(-?[\d,]*)\s*</td>\s*<td nowrap>\s*-?[\d,]*\s*</td>\s*<td nowrap>\s*(-?[\d,]*)\s*</td>`)
 
-func ParseRevenues(body []byte) ([]RevenueRow, error) {
+func ParseForeignRevenues(body []byte) ([]RevenueRow, error) {
 	if !bytes.Contains(bytes.ToLower(body), []byte("</html>")) || bytes.Contains(body, []byte("SECURITY REASONS")) {
 		return nil, fmt.Errorf("incomplete revenue page of %d bytes", len(body))
 	}
@@ -182,12 +183,16 @@ func ParseRevenues(body []byte) ([]RevenueRow, error) {
 		return nil, fmt.Errorf("revenue table missing from page of %d bytes", len(body))
 	}
 	var rows []RevenueRow
-	for _, match := range revenueRow.FindAllSubmatch(decoded, -1) {
+	for _, match := range foreignRevenueRow.FindAllSubmatch(decoded, -1) {
 		amount, err := number(string(match[2]))
 		if err != nil {
 			return nil, err
 		}
-		rows = append(rows, RevenueRow{string(match[1]), amount * 1000})
+		yearAgo, err := number(string(match[3]))
+		if err != nil {
+			return nil, err
+		}
+		rows = append(rows, RevenueRow{string(match[1]), amount * 1000, yearAgo * 1000})
 	}
 	return rows, nil
 }

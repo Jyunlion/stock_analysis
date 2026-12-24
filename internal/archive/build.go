@@ -206,33 +206,40 @@ func addFlows(ds *market.Dataset, reader Reader) ([]string, error) {
 }
 
 func addRevenues(ds *market.Dataset, reader Reader, from, to market.Date) ([]string, error) {
-	months := source.Months(from, to)
-	items := source.RevenueItems(from, to)
-	parsed, missing, err := readItems(reader, items, source.ParseRevenues)
-	if err != nil {
-		return nil, err
-	}
-	unpublished := map[string]bool{}
-	for i, rows := range parsed {
-		month := months[i/2]
+	var missing []string
+	for _, month := range source.Months(from, to) {
 		available, ok := market.RevenueAvailableOn(ds.Days, month)
 		if !ok {
-			unpublished[items[i].Key] = true
 			continue
 		}
-		for _, row := range rows {
-			if in := ds.Instruments[row.Code]; in != nil {
-				in.Revenues = append(in.Revenues, market.Revenue{Month: month, Amount: row.Amount, AvailableOn: available})
+		pages := []struct {
+			key   string
+			parse func([]byte) ([]source.RevenueRow, error)
+		}{
+			{source.DomesticRevenueKey(month), func(body []byte) ([]source.RevenueRow, error) { return source.ParseRevenueReport(body, month) }},
+			{source.ForeignRevenueKey(month), source.ParseForeignRevenues},
+		}
+		for _, page := range pages {
+			if !reader.Cached(page.key) {
+				missing = append(missing, page.key)
+				continue
+			}
+			body, err := reader.Read(page.key)
+			if err != nil {
+				return nil, err
+			}
+			rows, err := page.parse(body)
+			if err != nil {
+				return nil, fmt.Errorf("parse %s: %w", page.key, err)
+			}
+			for _, row := range rows {
+				if in := ds.Instruments[row.Code]; in != nil {
+					in.Revenues = append(in.Revenues, market.Revenue{Month: month, Amount: row.Amount, YearAgo: row.YearAgo, AvailableOn: available})
+				}
 			}
 		}
 	}
-	var gaps []string
-	for _, key := range missing {
-		if !unpublished[key] {
-			gaps = append(gaps, key)
-		}
-	}
-	return gaps, nil
+	return missing, nil
 }
 
 func addDelistings(ds *market.Dataset, reader Reader) error {
