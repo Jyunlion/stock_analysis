@@ -1,0 +1,121 @@
+package archive
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/jyunlion/stock_analysis/internal/market"
+)
+
+type memory map[string]string
+
+func (m memory) Cached(key string) bool { _, ok := m[key]; return ok }
+
+func (m memory) Read(key string) ([]byte, error) {
+	body, ok := m[key]
+	if !ok {
+		return nil, fmt.Errorf("%s: %w", key, os.ErrNotExist)
+	}
+	return []byte(body), nil
+}
+
+func (m memory) TradingDays(_, _ market.Date) ([]market.Date, error) {
+	return []market.Date{20240103, 20240104, 20240105, 20240108}, nil
+}
+
+const noData = `{"stat":"很抱歉，沒有符合條件的資料!"}`
+
+func quotePage(rows ...string) string {
+	return `{"stat":"OK","tables":[{},{"fields":["證券代號","證券名稱","成交金額","開盤價","最高價","最低價","收盤價"],"data":[` + strings.Join(rows, ",") + `]}]}`
+}
+
+func quoteRow(code string, price string) string {
+	return fmt.Sprintf(`["%s","名稱","1,000","%s","%s","%s","%s"]`, code, price, price, price, price)
+}
+
+func sample() memory {
+	files := memory{
+		"quote/20240103": quotePage(quoteRow("1111", "100"), quoteRow("2222", "50"), quoteRow("030001", "1")),
+		"quote/20240104": quotePage(quoteRow("1111", "--"), quoteRow("2222", "50")),
+		"quote/20240105": quotePage(quoteRow("1111", "90"), quoteRow("3333", "10")),
+		"quote/20240108": quotePage(quoteRow("1111", "120"), quoteRow("3333", "10")),
+		"delisting/all":  `{"status":"ok","fields":["終止上市日期","公司名稱","上市編號"],"data":[["113/01/08","名稱","2222"],["090/01/01","舊公司","1111"]]}`,
+		"action-dividend/2024": `{"stat":"OK","fields":["資料日期","股票代號","除權息前收盤價","除權息參考價","開盤競價基準"],
+			"data":[["113年01月05日","1111","100.00","90.00","90.00"]]}`,
+	}
+	for _, kind := range []string{"reduction", "parvalue", "etfsplit"} {
+		files["action-"+kind+"/2024"] = noData
+	}
+	return files
+}
+
+func TestBuildKeepsDelistedStocksAndSkipsWarrants(t *testing.T) {
+	ds, coverage, err := Build(sample(), 20240103, 20240108)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ds.Instruments["030001"] != nil {
+		t.Fatal("warrant kept")
+	}
+	if got := ds.Instruments["2222"]; len(got.Bars) != 2 || got.DelistedOn != 20240108 {
+		t.Fatalf("%+v", got)
+	}
+	if got := ds.Instruments["1111"]; got.DelistedOn != 0 || len(got.Actions) != 1 || got.Bars[1].Traded() {
+		t.Fatalf("%+v", got)
+	}
+	if got := ds.Instruments["3333"]; got.FirstDay != 2 {
+		t.Fatalf("%+v", got)
+	}
+	if coverage.Complete() || len(coverage.MissingFlows) != 4 || len(coverage.MissingQuotes) != 0 {
+		t.Fatalf("%+v", coverage)
+	}
+}
+
+func TestInspectReportsOnlyUnexplainedJumps(t *testing.T) {
+	ds, _, err := Build(sample(), 20240103, 20240108)
+	if err != nil {
+		t.Fatal(err)
+	}
+	audit := Inspect(ds)
+	if len(audit.UnexplainedJumps) != 1 || audit.UnexplainedJumps[0].Date != 20240108 || len(audit.MismatchedActions) != 0 {
+		t.Fatalf("%+v", audit)
+	}
+}
+
+func TestBuildFailsWithoutCorporateActions(t *testing.T) {
+	files := sample()
+	delete(files, "action-dividend/2024")
+	if _, _, err := Build(files, 20240103, 20240108); err == nil {
+		t.Fatal("missing dividends must not be ignored")
+	}
+}
+
+func TestSnapshotRoundTrip(t *testing.T) {
+	ds, _, err := Build(sample(), 20240103, 20240108)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "nested", "dataset.gob")
+	if err := Save(path, ds); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := Load(path)
+	if err != nil || !reflect.DeepEqual(ds, loaded) {
+		t.Fatalf("snapshot differs: %v", err)
+	}
+}
+
+func TestMergeSameDayCombinesDifferentEventsOnce(t *testing.T) {
+	merged := mergeSameDay([]market.Action{
+		{Date: 20240105, PrevClose: 100, Reference: 90},
+		{Date: 20240105, PrevClose: 100, Reference: 90},
+		{Date: 20240105, PrevClose: 100, Reference: 200},
+	})
+	if len(merged) != 1 || merged[0].Reference != 180 {
+		t.Fatalf("%+v", merged)
+	}
+}

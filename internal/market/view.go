@@ -1,0 +1,154 @@
+package market
+
+import "sort"
+
+type View struct {
+	dataset *Dataset
+	day     int
+}
+
+func NewView(ds *Dataset, day int) View { return View{dataset: ds, day: day} }
+
+func (v View) Date() Date { return v.dataset.Days[v.day] }
+
+type UniverseRule struct {
+	MaxRank           int
+	MinMedianTurnover float64
+	TurnoverDays      int
+	MinHistoryDays    int
+}
+
+func DefaultUniverse() UniverseRule {
+	return UniverseRule{MaxRank: 300, MinMedianTurnover: 20_000_000, TurnoverDays: 20, MinHistoryDays: 250}
+}
+
+func (v View) MarketCap(code string) (float64, bool) {
+	in, ok := v.dataset.Instruments[code]
+	if !ok {
+		return 0, false
+	}
+	bar, ok := in.BarAt(v.day)
+	if !ok || !bar.Traded() {
+		return 0, false
+	}
+	today := v.Date()
+	i := sort.Search(len(in.Shares), func(i int) bool { return in.Shares[i].Date > today }) - 1
+	if i < 0 {
+		return 0, false
+	}
+	return in.Shares[i].Issued * bar.Close, true
+}
+
+func (v View) Universe(rule UniverseRule) []string {
+	type ranked struct {
+		code string
+		cap  float64
+	}
+	var all []ranked
+	for code, in := range v.dataset.Instruments {
+		if !in.IsCommonStock() {
+			continue
+		}
+		if value, ok := v.MarketCap(code); ok {
+			all = append(all, ranked{code, value})
+		}
+	}
+	sort.Slice(all, func(i, j int) bool {
+		if all[i].cap != all[j].cap {
+			return all[i].cap > all[j].cap
+		}
+		return all[i].code < all[j].code
+	})
+	if len(all) > rule.MaxRank {
+		all = all[:rule.MaxRank]
+	}
+	var codes []string
+	for _, item := range all {
+		if v.day-v.dataset.Instruments[item.code].FirstDay+1 < rule.MinHistoryDays {
+			continue
+		}
+		if v.MedianTurnover(item.code, rule.TurnoverDays) >= rule.MinMedianTurnover {
+			codes = append(codes, item.code)
+		}
+	}
+	return codes
+}
+
+func (v View) MedianTurnover(code string, days int) float64 {
+	in, ok := v.dataset.Instruments[code]
+	if !ok || days <= 0 {
+		return 0
+	}
+	values := make([]float64, 0, days)
+	for d := v.day - days + 1; d <= v.day; d++ {
+		bar, _ := in.BarAt(d)
+		values = append(values, bar.Turnover)
+	}
+	sort.Float64s(values)
+	middle := len(values) / 2
+	if len(values)%2 == 1 {
+		return values[middle]
+	}
+	return (values[middle-1] + values[middle]) / 2
+}
+
+func (v View) AdjustedCloses(code string, count int) ([]float64, bool) {
+	in, ok := v.dataset.Instruments[code]
+	first := v.day - count + 1
+	if !ok || count <= 0 || first < in.FirstDay || v.day >= in.FirstDay+len(in.Bars) {
+		return nil, false
+	}
+	closes := make([]float64, count)
+	last := 0.0
+	for d := first; d >= in.FirstDay && last == 0; d-- {
+		if bar, _ := in.BarAt(d); bar.Traded() {
+			last = bar.Close
+		}
+	}
+	if last == 0 {
+		return nil, false
+	}
+	for i := range closes {
+		day := first + i
+		if i > 0 {
+			if action, found := in.ActionOn(v.dataset.Days[day]); found {
+				ratio := action.Reference / action.PrevClose
+				for j := range i {
+					closes[j] *= ratio
+				}
+				last *= ratio
+			}
+		}
+		if bar, _ := in.BarAt(day); bar.Traded() {
+			last = bar.Close
+		}
+		closes[i] = last
+	}
+	return closes, true
+}
+
+func (v View) Revenues(code string) []Revenue {
+	in, ok := v.dataset.Instruments[code]
+	if !ok {
+		return nil
+	}
+	today := v.Date()
+	var available []Revenue
+	for _, revenue := range in.Revenues {
+		if revenue.AvailableOn <= today {
+			available = append(available, revenue)
+		}
+	}
+	return available
+}
+
+func (v View) Flows(code string, count int) []Flow {
+	in, ok := v.dataset.Instruments[code]
+	if !ok {
+		return nil
+	}
+	today := v.Date()
+	end := sort.Search(len(in.Flows), func(i int) bool { return in.Flows[i].Date > today })
+	start := max(0, end-count)
+	return append([]Flow(nil), in.Flows[start:end]...)
+}
