@@ -21,7 +21,7 @@ type Config struct {
 func DefaultConfig() Config {
 	return Config{
 		Universe: market.DefaultUniverse(),
-		Horizons: []int{40, 80, 120},
+		Horizons: []int{20, 40, 60},
 		Seeds:    20,
 		Tree: gbdt.Params{
 			Trees: 200, Depth: 4, LearningRate: 0.03, MinLeafSamples: 300, L2: 10,
