@@ -19,7 +19,7 @@ type UniverseRule struct {
 }
 
 func DefaultUniverse() UniverseRule {
-	return UniverseRule{MaxRank: 300, MinMedianTurnover: 20_000_000, TurnoverDays: 20, MinHistoryDays: 250}
+	return UniverseRule{MinMedianTurnover: 20_000_000, TurnoverDays: 20, MinHistoryDays: 250}
 }
 
 func (v View) MarketCap(code string) (float64, bool) {
@@ -68,7 +68,7 @@ func (v View) Universe(rule UniverseRule) []string {
 		}
 		return all[i].code < all[j].code
 	})
-	if len(all) > rule.MaxRank {
+	if rule.MaxRank > 0 && len(all) > rule.MaxRank {
 		all = all[:rule.MaxRank]
 	}
 	var codes []string

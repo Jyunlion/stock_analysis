@@ -13,7 +13,7 @@ go build -o bin/stockbt ./cmd/stockbt
 bin/stockbt fetch       # 下載歷史資料，可中斷後續傳，第一次需要數小時
 bin/stockbt build       # 整理資料並檢查品質
 bin/stockbt benchmark   # 0050 含息基準
-bin/stockbt train       # 訓練選股模型，4 核心約需 4 分鐘
+bin/stockbt train       # 訓練選股模型，4 核心約需 6 分鐘
 bin/stockbt backtest    # 選股模型和 0050 比較，-strategy 可換成對照規則
 bin/stockbt paper       # 2026-12-25 起的模擬交易：持股、成交紀錄與下一次的目標
 bin/stockbt robustness  # 更換種子、起始日、成本與參數，檢查結果是否穩定
