@@ -18,6 +18,10 @@ func TestPlanSkipsDataTheExchangeNeverPublished(t *testing.T) {
 			reductions[item.Key] = true
 		}
 	}
+	foreign := ForeignRevenueItems(20080101, 20100228)
+	if len(foreign) != 2 || foreign[0].Key != "revenue-foreign/201001" {
+		t.Fatalf("foreign revenues = %+v", foreign)
+	}
 	if len(reductions) != 1 || !reductions["action-reduction/2011"] {
 		t.Fatalf("reductions = %v", reductions)
 	}
