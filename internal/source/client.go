@@ -16,6 +16,13 @@ import (
 	"github.com/jyunlion/stock_analysis/internal/market"
 )
 
+const (
+	attempts        = 8
+	blockedAttempts = 5
+)
+
+var ErrBlocked = errors.New("blocked by the site")
+
 type Client struct {
 	http     *http.Client
 	interval time.Duration
@@ -58,8 +65,8 @@ func (c *Client) Read(key string) ([]byte, error) {
 }
 
 func (c *Client) Fetch(ctx context.Context, key, url string, validate func([]byte) error) error {
-	const attempts = 8
 	var err error
+	blocked := 0
 	for attempt := range attempts {
 		if err = c.pause(ctx, min(c.interval<<attempt, time.Minute)); err != nil {
 			return err
@@ -74,6 +81,11 @@ func (c *Client) Fetch(ctx context.Context, key, url string, validate func([]byt
 			return ctx.Err()
 		}
 		slog.Warn("fetch failed", "key", key, "attempt", attempt+1, "error", err)
+		if !errors.Is(err, ErrBlocked) {
+			blocked = 0
+		} else if blocked++; blocked == blockedAttempts {
+			break
+		}
 	}
 	return fmt.Errorf("fetch %s: %w", key, err)
 }
@@ -101,6 +113,9 @@ func (c *Client) get(ctx context.Context, url string) ([]byte, error) {
 		return nil, err
 	}
 	defer func() { _ = response.Body.Close() }()
+	if response.StatusCode == http.StatusTemporaryRedirect {
+		return nil, fmt.Errorf("%w: %s", ErrBlocked, response.Status)
+	}
 	if response.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("unexpected status %s", response.Status)
 	}

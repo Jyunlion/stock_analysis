@@ -53,6 +53,7 @@ func Build(reader Reader, from, to market.Date) (*market.Dataset, Coverage, erro
 	if coverage.MissingIssued, err = addIssued(ds, reader); err != nil {
 		return nil, coverage, err
 	}
+	inferReductions(ds, source.FirstReductionDay)
 	if coverage.MissingFlows, err = addFlows(ds, reader); err != nil {
 		return nil, coverage, err
 	}

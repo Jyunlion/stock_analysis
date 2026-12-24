@@ -71,6 +71,14 @@ func (in *Instrument) ActionOn(date Date) (Action, bool) {
 	return Action{}, false
 }
 
+func (in *Instrument) IssuedOn(date Date) float64 {
+	i := sort.Search(len(in.Shares), func(i int) bool { return in.Shares[i].Date > date }) - 1
+	if i < 0 {
+		return 0
+	}
+	return in.Shares[i].Issued
+}
+
 type Dataset struct {
 	Days        []Date
 	Instruments map[string]*Instrument

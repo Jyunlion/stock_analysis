@@ -49,7 +49,11 @@ func run(ctx context.Context, args []string) error {
 	}
 	switch args[0] {
 	case "fetch":
-		return fetch(ctx, args[1:])
+		err := fetch(ctx, args[1:])
+		if errors.Is(err, source.ErrBlocked) {
+			return fmt.Errorf("網站暫時擋下連線，已下載的資料都會保留，請過幾小時再執行同一個指令續傳：%w", err)
+		}
+		return err
 	case "build":
 		return build(args[1:])
 	case "benchmark":
