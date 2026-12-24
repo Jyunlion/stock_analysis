@@ -39,8 +39,8 @@ func TestLearnsInteractionOnUnseenRows(t *testing.T) {
 	}
 	unseen, want := interactionData(1000, 2)
 	total := 0.0
-	for i, row := range unseen {
-		total += math.Pow(model.Predict(row)-want[i], 2)
+	for i, prediction := range model.Predict(unseen) {
+		total += (prediction - want[i]) * (prediction - want[i])
 	}
 	if mse := total / 1000; mse > 0.05 {
 		t.Fatalf("mse = %v", mse)
@@ -67,7 +67,7 @@ func TestConstantFeaturesPredictMean(t *testing.T) {
 	options := params()
 	options.RowFraction = 1
 	model, err := train(rows, labels, options)
-	if err != nil || math.Abs(model.Predict([]float32{1})-0.5) > 1e-9 {
+	if err != nil || math.Abs(model.Predict([][]float32{{1}})[0]-0.5) > 1e-9 {
 		t.Fatalf("%v %v", model, err)
 	}
 }

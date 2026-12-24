@@ -64,12 +64,17 @@ func (t Tree) predict(row []float32) float64 {
 	return t.Nodes[at].Value
 }
 
-func (m *Model) Predict(row []float32) float64 {
-	total := m.Base
-	for _, tree := range m.Trees {
-		total += tree.predict(row)
+func (m *Model) Predict(rows [][]float32) []float64 {
+	totals := make([]float64, len(rows))
+	for i := range totals {
+		totals[i] = m.Base
 	}
-	return total
+	for _, tree := range m.Trees {
+		for i, row := range rows {
+			totals[i] += tree.predict(row)
+		}
+	}
+	return totals
 }
 
 type trainer struct {
