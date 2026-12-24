@@ -107,6 +107,8 @@ func TestPriceLimitsFollowTickSizeAndEra(t *testing.T) {
 		{100, 20150529, false, 93, 107},
 		{33.35, 20240105, false, 30.05, 36.65},
 		{48, 20240105, true, 43.2, 52.8},
+		{1234, 20270702, false, 1115, 1355},
+		{1234, 20270705, false, 1111, 1357},
 	}
 	for _, c := range cases {
 		down, up := PriceLimits(c.reference, c.date, c.etf)
