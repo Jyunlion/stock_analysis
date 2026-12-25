@@ -31,6 +31,7 @@ func otcSample() longMemory {
 	}
 	files := memory{
 		"delisting/all":       `{"status":"ok","fields":["終止上市日期","公司名稱","上市編號"],"data":[["090/01/01","舊公司","9999"]]}`,
+		source.ListingKey:     `{"stat":"OK","fields":["公司代號","公司簡稱","股票上市買賣日期","備註"],"data":[["2222","轉上市","112.02.13","櫃轉市"],["4444","直接上市","112.02.13",""]]}`,
 		source.OTCListedKey:   finmindPage(`{"stock_id":"6111","stock_name":"上櫃","type":"tpex"}`, `{"stock_id":"7111","stock_name":"興櫃","type":"emerging"}`, `{"stock_id":"1111","stock_name":"上市","type":"tpex"}`),
 		source.OTCDelistedKey: finmindPage(`{"date":"2023-02-01","stock_id":"6222","stock_name":"已下櫃"}`, `{"date":"2010-02-01","stock_id":"6333","stock_name":"太早"}`),
 		source.OTCSplitKey:    finmindPage(),
@@ -65,6 +66,16 @@ func otcSample() longMemory {
 	stock("6222", 0, 25, 30_000_000)
 	stock("2222", 2, 39, 30_000_000)
 	return longMemory{files, days}
+}
+
+func TestOTCCandidatesSkipDirectExchangeListings(t *testing.T) {
+	files := otcSample()
+	last := files.days[len(files.days)-1]
+	files.memory["quote/"+last.Compact()] = quotePage(quoteRow("1111", "100"), quoteRow("2222", "50"), quoteRow("4444", "50"))
+	codes, err := OTCCandidates(files, files.days)
+	if err != nil || !reflect.DeepEqual(codes, []string{"2222", "6111", "6222"}) {
+		t.Fatalf("%v %v", codes, err)
+	}
 }
 
 func buildWithOTC(t *testing.T, files longMemory) (*market.Dataset, OTCCoverage) {

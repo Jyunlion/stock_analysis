@@ -96,7 +96,7 @@ func TestHistoryCodesIncludeStocksDelistedInsideTheGap(t *testing.T) {
 
 func TestBuildStartsHistoryOnPublishedListingDay(t *testing.T) {
 	files := sampleWithGap()
-	files["listing/all"] = `{"stat":"OK","fields":["公司代號","公司簡稱","股票上市買賣日期"],"data":[["3333","新股","113.01.05"],["6666","更早","099.01.05"]]}`
+	files["listing/all"] = `{"stat":"OK","fields":["公司代號","公司簡稱","股票上市買賣日期","備註"],"data":[["3333","新股","113.01.05",""],["6666","更早","099.01.05",""]]}`
 	ds, _, err := Build(files, 20240103, 20240108)
 	if err != nil {
 		t.Fatal(err)

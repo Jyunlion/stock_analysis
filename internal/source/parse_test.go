@@ -160,13 +160,13 @@ func TestParseListingsReadsFirstTradingDay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(listings) != 2 || listings[1] != (Listing{"4426", "利勤", 20111216}) {
+	if len(listings) != 2 || listings[0].FromOTC || listings[1] != (Listing{"4426", "利勤", 20111216, true}) {
 		t.Fatalf("%+v", listings)
 	}
 }
 
 func TestParseListingsSkipsCompaniesNotTradingYet(t *testing.T) {
-	listings, err := ParseListings([]byte(`{"stat":"OK","fields":["公司代號","公司簡稱","股票上市買賣日期"],"data":[["1111","審議中",""]]}`))
+	listings, err := ParseListings([]byte(`{"stat":"OK","fields":["公司代號","公司簡稱","股票上市買賣日期","備註"],"data":[["1111","審議中","",""]]}`))
 	if err != nil || len(listings) != 0 {
 		t.Fatalf("%+v %v", listings, err)
 	}

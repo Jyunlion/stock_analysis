@@ -39,6 +39,7 @@ type Delisting struct {
 type Listing struct {
 	Code, Name string
 	Date       market.Date
+	FromOTC    bool
 }
 
 type RevenueRow struct {
@@ -179,7 +180,7 @@ func ParseListings(body []byte) ([]Listing, error) {
 	if err != nil {
 		return nil, err
 	}
-	at, err := parsed.columns("股票上市買賣日期", "公司代號", "公司簡稱")
+	at, err := parsed.columns("股票上市買賣日期", "公司代號", "公司簡稱", "備註")
 	if err != nil {
 		return nil, err
 	}
@@ -193,7 +194,7 @@ func ParseListings(body []byte) ([]Listing, error) {
 		if err != nil {
 			return nil, err
 		}
-		listings = append(listings, Listing{text(row, at[1]), text(row, at[2]), date})
+		listings = append(listings, Listing{text(row, at[1]), text(row, at[2]), date, strings.Contains(text(row, at[3]), "櫃轉市")})
 	}
 	return listings, nil
 }
