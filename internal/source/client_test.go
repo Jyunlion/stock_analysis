@@ -69,6 +69,31 @@ func TestFetchRestsAndResumesAfterBeingBlocked(t *testing.T) {
 	}
 }
 
+func TestFetchWaitsForTheQuotaWithoutLosingItsPlace(t *testing.T) {
+	for _, c := range []struct {
+		refused, wantCalls int
+		wantBlocked        bool
+	}{{attempts + 2, attempts + 3, false}, {1000, quotaRests + 1, true}} {
+		calls := 0
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			if calls++; calls <= c.refused {
+				w.WriteHeader(http.StatusPaymentRequired)
+				return
+			}
+			_, _ = w.Write([]byte("good"))
+		}))
+		client := NewClient(t.TempDir(), time.Microsecond)
+		client.QuotaRest = time.Microsecond
+		client.Cooldown = time.Millisecond
+		valid := func([]byte) error { return nil }
+		err := client.FetchAll(context.Background(), []Item{{Key: "kind/one", URL: server.URL, Validate: valid}})
+		server.Close()
+		if errors.Is(err, ErrBlocked) != c.wantBlocked || (!c.wantBlocked && err != nil) || calls != c.wantCalls {
+			t.Errorf("refused %d times: err=%v calls=%d want %d", c.refused, err, calls, c.wantCalls)
+		}
+	}
+}
+
 func TestFetchAllRefreshesFilesSavedBeforeTheirPeriodEnded(t *testing.T) {
 	calls := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
