@@ -103,8 +103,13 @@ func fillQuotes(reader Reader, days []market.Date, quotes [][]source.Quote, miss
 	if err != nil {
 		return nil, err
 	}
+	lastGap := gaps[missing[len(missing)-1]]
+	quotedAfterGaps := days[min(lastGap+1, len(days)-1)]
 	var absent []string
 	for _, code := range listed.codes() {
+		if listed[code].first > quotedAfterGaps {
+			continue
+		}
 		if !reader.Cached(source.HistoryKey(code)) {
 			absent = append(absent, code)
 			continue
