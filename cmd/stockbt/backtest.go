@@ -23,6 +23,8 @@ const (
 	maxCore       = 0.5
 	maxOddLotCost = 0.1
 	minTradeRate  = 0.01
+	staggeredRate = 0.005
+	maxTranches   = 5
 )
 
 type period struct {
@@ -111,12 +113,16 @@ func runBacktest(args []string) error {
 	core := flags.Float64("core", 0.2, "用閒置現金持有 0050 的比重上限，0 表示保留現金（只用於 model 與 rule）")
 	trendFilter := flags.Bool("trend-filter", true, "0050 跌破 200 日均線時持股減半（只用於 model 與 rule）")
 	industryCap := flags.Int("industry-cap", 0, "進階：新買進時同一產業最多持有幾檔，0 表示不限（只用於 model 與 rule）")
+	tranches := flags.Int("tranches", 1, "進階：把資金分成幾份輪流換股，1 表示每週一次全部換，5 表示每天換五分之一（只用於 model 與 rule）")
 	unseal := flags.Bool("unseal", false, "解除封存期間，只能在策略定案後使用一次")
 	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
 	if *exposure <= 0 || *exposure > 1 {
 		return fmt.Errorf("選股比重必須大於 0 且不超過 1，目前是 %g", *exposure)
+	}
+	if *tranches < 1 || *tranches > maxTranches {
+		return fmt.Errorf("分批數必須介於 1 與 %d，目前是 %d", maxTranches, *tranches)
 	}
 	if *industryCap < 0 {
 		return fmt.Errorf("同一產業的檔數不能是負數，目前是 %d", *industryCap)
@@ -144,6 +150,7 @@ func runBacktest(args []string) error {
 		portfolio.Exposure = *exposure
 		portfolio.Core.MaxWeight = *core
 		portfolio.MaxPerIndustry = *industryCap
+		portfolio.Tranches = *tranches
 		if !*trendFilter {
 			portfolio.Filter = model.TrendFilter{}
 		}
@@ -153,7 +160,7 @@ func runBacktest(args []string) error {
 	if err != nil {
 		return err
 	}
-	config.Limits = backtest.StockLimits()
+	config = staggered(config, *tranches)
 	result, err := backtest.Run(ds, chosen, config)
 	if err != nil {
 		return err
@@ -161,6 +168,14 @@ func runBacktest(args []string) error {
 	printReport([]string{label, "0050 含息"}, []backtest.Result{result, baseline})
 	printVerdict(os.Stdout, result, baseline)
 	return nil
+}
+
+func staggered(config backtest.Config, tranches int) backtest.Config {
+	config.Limits = backtest.StockLimits().Staggered(tranches)
+	if tranches > 1 {
+		config.MinTradeRate = staggeredRate
+	}
+	return config
 }
 
 type modelSelection struct {

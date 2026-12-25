@@ -219,6 +219,30 @@ func TestPortfolioCapsStocksPerIndustry(t *testing.T) {
 	}
 }
 
+func TestTranchesTakeTurnsChangingHoldings(t *testing.T) {
+	ds := &market.Dataset{Days: []market.Date{20240102}}
+	ranking := &fixedRanking{{"A", "B"}, {"C", "A"}, {"C", "A"}, {"C", "A"}}
+	portfolio := &Portfolio{Ranker: ranking, Positions: 1, KeepRank: 1, Tranches: 2, Exposure: 0.8, Core: Core{Code: "0050", MaxWeight: 0.2}}
+	if !portfolio.DecidesDaily() {
+		t.Fatal("tranches need a decision every day")
+	}
+	for step, want := range []map[string]float64{{"A": 0.8}, {"A": 0.4, "C": 0.4}, {"C": 0.8}} {
+		got := portfolio.Targets(market.NewView(ds, 0))
+		if math.Abs(got["0050"]-0.2) > 1e-9 {
+			t.Fatalf("step %d: core = %v", step, got["0050"])
+		}
+		delete(got, "0050")
+		if len(got) != len(want) {
+			t.Fatalf("step %d: got %v want %v", step, got, want)
+		}
+		for code, weight := range want {
+			if math.Abs(got[code]-weight) > 1e-9 {
+				t.Fatalf("step %d: got %v want %v", step, got, want)
+			}
+		}
+	}
+}
+
 func TestTrendFilterReducesExposureOnlyInWeakMarket(t *testing.T) {
 	ds := &market.Dataset{Days: []market.Date{20240102, 20240103, 20240104}, Instruments: map[string]*market.Instrument{
 		"0050": {Code: "0050", Bars: []market.Bar{{Open: 1, Close: 10}, {Open: 1, Close: 12}, {Open: 1, Close: 7}}},
