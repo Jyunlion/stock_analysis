@@ -89,7 +89,7 @@ func robustnessScenarios(models *model.WalkForward, config backtest.Config) []sc
 	for _, rank := range []int{30, 45, 80} {
 		add(fmt.Sprintf("跌出前 %d 名才換股", rank), func(_ *backtest.Config, p *model.Portfolio) { p.KeepRank = rank })
 	}
-	for _, exposure := range []float64{0.6, 0.8, 0.9} {
+	for _, exposure := range []float64{0.7, 0.9, 1} {
 		add(fmt.Sprintf("選股比重 %.0f%%", exposure*100), func(_ *backtest.Config, p *model.Portfolio) { p.Exposure = exposure })
 	}
 	add("閒置現金不買 0050", func(_ *backtest.Config, p *model.Portfolio) { p.Core.MaxWeight = 0 })

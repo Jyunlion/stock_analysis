@@ -212,7 +212,7 @@ type Portfolio struct {
 }
 
 func NewPortfolio(ranker Ranker) *Portfolio {
-	return &Portfolio{Ranker: ranker, Positions: 10, KeepRank: 60, Exposure: 0.7, Filter: DefaultTrendFilter(), Core: Core{Code: "0050", MaxWeight: 0.3}}
+	return &Portfolio{Ranker: ranker, Positions: 10, KeepRank: 60, Exposure: 0.8, Filter: DefaultTrendFilter(), Core: Core{Code: "0050", MaxWeight: 0.2}}
 }
 
 func (p *Portfolio) Targets(view market.View) map[string]float64 {
