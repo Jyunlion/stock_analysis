@@ -13,6 +13,11 @@ type Strategy interface {
 	Targets(view market.View) map[string]float64
 }
 
+type DailyStrategy interface {
+	Strategy
+	DecidesDaily() bool
+}
+
 type Costs struct {
 	CommissionRate float64
 	MinCommission  float64
@@ -20,10 +25,14 @@ type Costs struct {
 	ETFTaxRate     float64
 	SlippageRate   float64
 	SlippageTicks  float64
+	OddLotRate     float64
 }
 
-func (c Costs) slippage(price float64, date market.Date, etf bool) float64 {
-	return max(price*c.SlippageRate, c.SlippageTicks*market.TickSize(price, date, etf))
+const boardLot = 1000
+
+func (c Costs) slippage(price, units float64, date market.Date, etf bool) float64 {
+	oddShare := math.Mod(units, boardLot) / units
+	return max(price*c.SlippageRate, c.SlippageTicks*market.TickSize(price, date, etf)) + price*c.OddLotRate*oddShare
 }
 
 func (c Costs) commission(value float64) float64 {
@@ -48,11 +57,24 @@ func DefaultCosts() Costs {
 type Limits struct {
 	MaxPositions int
 	MaxWeight    float64
+	MaxETFWeight float64
 }
 
-func StockLimits() Limits { return Limits{MaxPositions: 11, MaxWeight: 0.20} }
+func (l Limits) weightOf(in *market.Instrument) float64 {
+	if in.IsETF() {
+		return l.MaxETFWeight
+	}
+	return l.MaxWeight
+}
 
-func SingleAssetLimits() Limits { return Limits{MaxPositions: 1, MaxWeight: 1} }
+func StockLimits() Limits { return Limits{MaxPositions: 11, MaxWeight: 0.20, MaxETFWeight: 0.50} }
+
+func (l Limits) Staggered(tranches int) Limits {
+	l.MaxPositions *= tranches
+	return l
+}
+
+func SingleAssetLimits() Limits { return Limits{MaxPositions: 1, MaxWeight: 1, MaxETFWeight: 1} }
 
 type Config struct {
 	Start, End   market.Date
@@ -133,6 +155,8 @@ func Run(ds *market.Dataset, strategy Strategy, config Config) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
+	daily, ok := strategy.(DailyStrategy)
+	everyDay := ok && daily.DecidesDaily()
 	s.record(first)
 	for day := first + 1; day <= last; day++ {
 		s.applyActions(day)
@@ -141,7 +165,7 @@ func Run(ds *market.Dataset, strategy Strategy, config Config) (Result, error) {
 		targets = nil
 		s.markToClose(day)
 		s.record(day)
-		if s.isLastTradingDayOfWeek(day) {
+		if everyDay || s.isLastTradingDayOfWeek(day) {
 			if targets, err = s.decide(strategy, day); err != nil {
 				return Result{}, err
 			}
@@ -173,11 +197,12 @@ func (s *simulation) decide(strategy Strategy, day int) (map[string]float64, err
 	}
 	total := 0.0
 	for code, weight := range targets {
-		if math.IsNaN(weight) || weight <= 0 || weight > s.config.Limits.MaxWeight+1e-9 {
-			return nil, fmt.Errorf("%s: weight %.4f of %s is outside limit", s.dataset.Days[day], weight, code)
-		}
-		if _, ok := s.dataset.Instruments[code]; !ok {
+		in, ok := s.dataset.Instruments[code]
+		if !ok {
 			return nil, fmt.Errorf("unknown instrument %s", code)
+		}
+		if math.IsNaN(weight) || weight <= 0 || weight > s.config.Limits.weightOf(in)+1e-9 {
+			return nil, fmt.Errorf("%s: weight %.4f of %s is outside limit", s.dataset.Days[day], weight, code)
 		}
 		total += weight
 	}
@@ -277,7 +302,7 @@ func (s *simulation) sell(day int, code string, units float64) bool {
 	}
 	held := s.positions[code]
 	units = min(units, held.units)
-	slippage := s.config.Costs.slippage(open, s.dataset.Days[day], s.dataset.Instruments[code].IsETF())
+	slippage := s.config.Costs.slippage(open, units, s.dataset.Days[day], s.dataset.Instruments[code].IsETF())
 	value := units * (open - slippage)
 	fees := s.config.Costs.SellingFees(s.dataset.Instruments[code], value)
 	s.cash += value - fees
@@ -297,14 +322,15 @@ func (s *simulation) buy(day int, code string, budget float64) {
 		s.result.BlockedOrders++
 		return
 	}
-	slippage := s.config.Costs.slippage(open, s.dataset.Days[day], s.dataset.Instruments[code].IsETF())
-	price := open + slippage
+	date, etf := s.dataset.Days[day], s.dataset.Instruments[code].IsETF()
 	budget = min(budget, s.cash)
 	spendable := min(budget/(1+s.config.Costs.CommissionRate), budget-s.config.Costs.MinCommission)
-	units := math.Floor(spendable / price)
+	units := math.Floor(spendable / (open + s.config.Costs.slippage(open, 1, date, etf)))
 	if units < 1 {
 		return
 	}
+	slippage := s.config.Costs.slippage(open, units, date, etf)
+	price := open + slippage
 	value := units * price
 	fees := s.config.Costs.commission(value)
 	s.cash -= value + fees

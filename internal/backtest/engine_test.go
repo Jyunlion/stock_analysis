@@ -117,6 +117,17 @@ func TestSlippageIsAtLeastTheConfiguredTicks(t *testing.T) {
 	}
 }
 
+func TestOddLotsCostExtraOnlyBeyondWholeLots(t *testing.T) {
+	in := &market.Instrument{Code: "1111", Bars: bars(flat(100, 9)...)}
+	costs := Costs{OddLotRate: 0.01}
+	result := run(t, dataset(in), byDate{days[0]: {"1111": 0.25}, days[1]: {}}, config(costs))
+	units := math.Floor(250_000 / 101.0)
+	odd := units - 2000
+	if want := 2 * odd * 100 * 0.01; math.Abs(result.Costs-want) > 1e-6 || math.Abs(1_000_000-finalEquity(result)-want) > 1e-6 {
+		t.Fatalf("costs=%v lost=%v want %v", result.Costs, 1_000_000-finalEquity(result), want)
+	}
+}
+
 func TestLimitUpBlocksBuying(t *testing.T) {
 	prices := flat(110, 9)
 	prices[0] = [2]float64{100, 100}
@@ -165,6 +176,13 @@ func TestLeverageAndConcentrationAreRejected(t *testing.T) {
 	c.Limits = StockLimits()
 	if _, err := Run(ds, fixed{"1111": 0.21}, c); err == nil {
 		t.Fatal("overweight position accepted")
+	}
+	ds.Instruments["0050"] = &market.Instrument{Code: "0050", Bars: bars(flat(100, 9)...)}
+	if _, err := Run(ds, fixed{"0050": 0.5}, c); err != nil {
+		t.Fatalf("diversified fund rejected: %v", err)
+	}
+	if _, err := Run(ds, fixed{"0050": 0.51}, c); err == nil {
+		t.Fatal("overweight fund accepted")
 	}
 	c.Limits = Limits{MaxPositions: 5, MaxWeight: 0.6}
 	if _, err := Run(ds, fixed{"1111": 0.6, "2222": 0.6}, c); err == nil {
@@ -264,5 +282,22 @@ func TestWeeklyReturnsCompoundToTheTotal(t *testing.T) {
 	}
 	if len(Weekly(Result{})) != 0 {
 		t.Fatal("empty result has weeks")
+	}
+}
+
+type everyDay struct{ calls int }
+
+func (e *everyDay) Targets(market.View) map[string]float64 {
+	e.calls++
+	return map[string]float64{"1111": 1}
+}
+
+func (e *everyDay) DecidesDaily() bool { return true }
+
+func TestDailyStrategyDecidesAfterEveryClose(t *testing.T) {
+	strategy := &everyDay{}
+	run(t, dataset(&market.Instrument{Code: "1111", Bars: bars(flat(10, len(days))...)}), strategy, config(Costs{}))
+	if strategy.calls != len(days) {
+		t.Fatalf("decided %d times in %d days", strategy.calls, len(days))
 	}
 }

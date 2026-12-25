@@ -103,7 +103,7 @@ func robustnessScenarios(models *model.WalkForward, config backtest.Config) []sc
 func doubled(costs backtest.Costs) backtest.Costs {
 	return backtest.Costs{
 		CommissionRate: costs.CommissionRate * 2, MinCommission: costs.MinCommission * 2,
-		StockTaxRate: costs.StockTaxRate * 2, ETFTaxRate: costs.ETFTaxRate * 2, SlippageRate: costs.SlippageRate * 2, SlippageTicks: costs.SlippageTicks * 2,
+		StockTaxRate: costs.StockTaxRate * 2, ETFTaxRate: costs.ETFTaxRate * 2, SlippageRate: costs.SlippageRate * 2, SlippageTicks: costs.SlippageTicks * 2, OddLotRate: costs.OddLotRate * 2,
 	}
 }
 

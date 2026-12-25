@@ -35,6 +35,7 @@ type Client struct {
 	interval  time.Duration
 	lastCall  time.Time
 	dir       string
+	token     string
 }
 
 func NewClient(dir string, interval time.Duration) *Client {
@@ -147,6 +148,9 @@ func (c *Client) get(ctx context.Context, url string) ([]byte, error) {
 		return nil, err
 	}
 	request.Header.Set("User-Agent", "Mozilla/5.0 (compatible; stockbt/1.0)")
+	if c.token != "" {
+		request.Header.Set("Authorization", "Bearer "+c.token)
+	}
 	response, err := c.http.Do(request)
 	if err != nil {
 		return nil, err

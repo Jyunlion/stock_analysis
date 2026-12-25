@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"maps"
+	"math"
 	"os"
 	"slices"
 
@@ -17,13 +18,20 @@ import (
 const sealedFrom market.Date = 20250101
 
 const (
-	initialCash  = 1_000_000
-	minTradeRate = 0.01
+	initialCash   = 1_000_000
+	minCash       = 10_000
+	maxCore       = 0.5
+	maxOddLotCost = 0.1
+	minTradeRate  = 0.01
+	staggeredRate = 0.005
+	maxTranches   = 5
 )
 
 type period struct {
 	dataset    *string
 	start, end *string
+	cash       *float64
+	oddLot     *float64
 }
 
 func periodFlags(flags *flag.FlagSet, start, end string) period {
@@ -31,6 +39,8 @@ func periodFlags(flags *flag.FlagSet, start, end string) period {
 		dataset: flags.String("data", defaultDataset, "資料檔"),
 		start:   flags.String("from", start, "回測起始日期，例如 2023-01-01"),
 		end:     flags.String("to", end, "回測結束日期，例如 2023-12-31"),
+		cash:    flags.Float64("cash", initialCash, "起始資金（元）。資金越少，買零股的比例越高"),
+		oddLot:  flags.Float64("odd-lot-cost", 0, "零股比整張多付的價差比例，0.002 表示買賣各 0.2%。只算不足 1,000 股的部分"),
 	}
 }
 
@@ -43,7 +53,14 @@ func (p period) checkSeal(unseal bool) error {
 }
 
 func (p period) load() (*market.Dataset, backtest.Config, error) {
-	config := backtest.Config{Cash: initialCash, Costs: backtest.DefaultCosts(), MinTradeRate: minTradeRate}
+	if !(*p.cash >= minCash) || math.IsInf(*p.cash, 1) {
+		return nil, backtest.Config{}, fmt.Errorf("起始資金至少要 %d 元，目前是 %.0f", minCash, *p.cash)
+	}
+	if !(*p.oddLot >= 0 && *p.oddLot <= maxOddLotCost) {
+		return nil, backtest.Config{}, fmt.Errorf("零股價差必須介於 0 與 %g，目前是 %g", maxOddLotCost, *p.oddLot)
+	}
+	config := backtest.Config{Cash: *p.cash, Costs: backtest.DefaultCosts(), MinTradeRate: minTradeRate}
+	config.Costs.OddLotRate = *p.oddLot
 	var err error
 	if config.Start, config.End, err = parseRange(*p.start, *p.end); err != nil {
 		return nil, config, err
@@ -95,6 +112,8 @@ func runBacktest(args []string) error {
 	exposure := flags.Float64("exposure", 0.8, "買進模型選股的資金比重，大於 0 且不超過 1，0.8 表示 80%（只用於 model 與 rule）")
 	core := flags.Float64("core", 0.2, "用閒置現金持有 0050 的比重上限，0 表示保留現金（只用於 model 與 rule）")
 	trendFilter := flags.Bool("trend-filter", true, "0050 跌破 200 日均線時持股減半（只用於 model 與 rule）")
+	industryCap := flags.Int("industry-cap", 0, "進階：新買進時同一產業最多持有幾檔，0 表示不限（只用於 model 與 rule）")
+	tranches := flags.Int("tranches", 1, "進階：把資金分成幾份輪流換股，1 表示每週一次全部換，5 表示每天換五分之一（只用於 model 與 rule）")
 	unseal := flags.Bool("unseal", false, "解除封存期間，只能在策略定案後使用一次")
 	if err := parseFlags(flags, args); err != nil {
 		return err
@@ -102,8 +121,14 @@ func runBacktest(args []string) error {
 	if *exposure <= 0 || *exposure > 1 {
 		return fmt.Errorf("選股比重必須大於 0 且不超過 1，目前是 %g", *exposure)
 	}
-	if *core < 0 || *core > 0.2 {
-		return fmt.Errorf("0050 的比重必須介於 0 與 0.2，目前是 %g", *core)
+	if *tranches < 1 || *tranches > maxTranches {
+		return fmt.Errorf("分批數必須介於 1 與 %d，目前是 %d", maxTranches, *tranches)
+	}
+	if *industryCap < 0 {
+		return fmt.Errorf("同一產業的檔數不能是負數，目前是 %d", *industryCap)
+	}
+	if *core < 0 || *core > maxCore {
+		return fmt.Errorf("0050 的比重必須介於 0 與 %g，目前是 %g", maxCore, *core)
 	}
 	if err := options.checkSeal(*unseal); err != nil {
 		return err
@@ -112,6 +137,11 @@ func runBacktest(args []string) error {
 	if err != nil {
 		return err
 	}
+	if *industryCap > 0 {
+		if err := requireIndustries(ds); err != nil {
+			return err
+		}
+	}
 	chosen, label, err := chooseStrategy(*name, selection, config)
 	if err != nil {
 		return err
@@ -119,6 +149,8 @@ func runBacktest(args []string) error {
 	if portfolio, ok := chosen.(*model.Portfolio); ok {
 		portfolio.Exposure = *exposure
 		portfolio.Core.MaxWeight = *core
+		portfolio.MaxPerIndustry = *industryCap
+		portfolio.Tranches = *tranches
 		if !*trendFilter {
 			portfolio.Filter = model.TrendFilter{}
 		}
@@ -128,7 +160,7 @@ func runBacktest(args []string) error {
 	if err != nil {
 		return err
 	}
-	config.Limits = backtest.StockLimits()
+	config = staggered(config, *tranches)
 	result, err := backtest.Run(ds, chosen, config)
 	if err != nil {
 		return err
@@ -136,6 +168,14 @@ func runBacktest(args []string) error {
 	printReport([]string{label, "0050 含息"}, []backtest.Result{result, baseline})
 	printVerdict(os.Stdout, result, baseline)
 	return nil
+}
+
+func staggered(config backtest.Config, tranches int) backtest.Config {
+	config.Limits = backtest.StockLimits().Staggered(tranches)
+	if tranches > 1 {
+		config.MinTradeRate = staggeredRate
+	}
+	return config
 }
 
 type modelSelection struct {

@@ -26,7 +26,7 @@ func syntheticMarket(from, to market.Date, holidays ...market.Date) *market.Data
 		codes = append(codes, fmt.Sprintf("%d", 1101+n))
 	}
 	for n, code := range codes {
-		in := &market.Instrument{Code: code, Name: "測試" + code, Shares: []market.ShareCount{{Date: from, Issued: 1e8 * float64(n+1)}}}
+		in := &market.Instrument{Code: code, Name: "測試" + code, Industry: fmt.Sprintf("產業%d", n%8), Shares: []market.ShareCount{{Date: from, Issued: 1e8 * float64(n+1)}}}
 		price := 50.0
 		for day := range ds.Days {
 			price *= 1 + 0.0003 + 0.01*math.Sin(float64(day*(n+3)))
@@ -77,6 +77,8 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 	save(20261228)
 	requireAll(t, output(t, "train", "-from-year", "2023", "-to-year", "2025"), "已訓練 2023～2025 年的模型，每年 60 個")
 	requireAll(t, output(t, "backtest", "-from", "2023-01-01"), "【選股模型】2023-01-02 ～ 2024-12-31", "結論：", "贏過 0050 的機率")
+	requireAll(t, output(t, "backtest", "-from", "2023-01-01", "-cash", "300000"), "期初 300000 元")
+	requireAll(t, output(t, "backtest", "-from", "2024-07-01", "-tranches", "5", "-industry-cap", "3"), "【選股模型】2024-07-01 ～ 2024-12-31", "結論：")
 	requireAll(t, output(t, "robustness", "-from", "2023-01-01"), "只用第 16～20 個種子", "整段期間：", "結論：")
 
 	before := output(t, "paper")

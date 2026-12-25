@@ -81,6 +81,20 @@ func TestBuildReportsMissingHistories(t *testing.T) {
 	}
 }
 
+func TestStocksListedLongAfterTheGapNeedNoHistory(t *testing.T) {
+	files := sampleWithGap()
+	files["quote/20240105"] = strings.ReplaceAll(sample()["quote/20240105"], "3333", "1101")
+	files["history/1101"] = historyPage("1101", map[string]float64{"2024-01-05": 10})
+	delete(files, "history/3333")
+	_, coverage, err := Build(files, 20240103, 20240108)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(coverage.MissingHistories) != 0 || !reflect.DeepEqual(coverage.FilledQuotes, []market.Date{20240104}) {
+		t.Fatalf("%+v", coverage)
+	}
+}
+
 func TestHistoryCodesIncludeStocksDelistedInsideTheGap(t *testing.T) {
 	files := sampleWithGap()
 	files["delisting/all"] = strings.ReplaceAll(files["delisting/all"], `["090/01/01","舊公司","1111"]`, `["113/01/05","只在缺口","4444"],["090/01/01","舊公司","5555"]`)

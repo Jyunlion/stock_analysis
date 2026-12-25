@@ -54,6 +54,15 @@ func unreadable(what, command string, err error) error {
 	return fmt.Errorf("在目前的資料夾 %s 找不到%s。\n請先用 cd 切換到專案資料夾再執行；如果還沒有建立%s，請執行 %s", folder, what, what, command)
 }
 
+func requireIndustries(ds *market.Dataset) error {
+	for _, in := range ds.Instruments {
+		if in.Industry != "" {
+			return nil
+		}
+	}
+	return errors.New("資料檔沒有產業分類，請執行 stockbt fetch -only industry，再執行 stockbt build")
+}
+
 func parseDate(text string) (market.Date, error) {
 	date, err := market.ParseDate(text)
 	if err != nil {

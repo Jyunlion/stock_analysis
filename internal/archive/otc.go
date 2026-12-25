@@ -279,6 +279,9 @@ func AddOTC(ds *market.Dataset, reader Reader) (OTCCoverage, error) {
 		prepend(ds, official, earlier)
 		coverage.Extended++
 	}
+	if err := addIndustries(ds, reader); err != nil {
+		return coverage, err
+	}
 	return coverage, ds.Validate()
 }
 

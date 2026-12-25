@@ -3,7 +3,9 @@ package model
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"math"
+	"slices"
 	"sort"
 	"sync"
 
@@ -202,13 +204,21 @@ type Core struct {
 }
 
 type Portfolio struct {
-	Ranker    Ranker
-	Positions int
-	KeepRank  int
-	Exposure  float64
-	Filter    TrendFilter
-	Core      Core
-	held      map[string]bool
+	Ranker         Ranker
+	Positions      int
+	KeepRank       int
+	MaxPerIndustry int
+	Tranches       int
+	Exposure       float64
+	Filter         TrendFilter
+	Core           Core
+	tranches       []tranche
+	next           int
+}
+
+type tranche struct {
+	held       map[string]bool
+	multiplier float64
 }
 
 func NewPortfolio(ranker Ranker) *Portfolio {
@@ -216,32 +226,55 @@ func NewPortfolio(ranker Ranker) *Portfolio {
 }
 
 func (p *Portfolio) Targets(view market.View) map[string]float64 {
-	p.held = p.choose(p.Ranker.Rank(view))
+	p.refresh(view)
 	targets := map[string]float64{}
-	multiplier := p.Filter.Multiplier(view)
-	if weight := p.Exposure * multiplier / float64(p.Positions); weight > 0 {
-		for code := range p.held {
-			targets[code] = weight
+	add := func(code string, weight float64) {
+		if share := weight / float64(len(p.tranches)); share > 1e-9 {
+			targets[code] += share
 		}
 	}
-	if weight := min(p.Core.MaxWeight, 1-p.Exposure) * multiplier; weight > 1e-9 {
-		targets[p.Core.Code] = weight
+	for _, part := range p.tranches {
+		for _, code := range slices.Sorted(maps.Keys(part.held)) {
+			add(code, p.Exposure*part.multiplier/float64(p.Positions))
+		}
+		add(p.Core.Code, min(p.Core.MaxWeight, 1-p.Exposure)*part.multiplier)
 	}
 	return targets
 }
 
-func (p *Portfolio) choose(ranked []string) map[string]bool {
-	chosen := map[string]bool{}
+func (p *Portfolio) DecidesDaily() bool { return p.Tranches > 1 }
+
+func (p *Portfolio) refresh(view market.View) {
+	ranked, multiplier := p.Ranker.Rank(view), p.Filter.Multiplier(view)
+	if p.tranches == nil {
+		p.tranches = make([]tranche, max(1, p.Tranches))
+		for i := range p.tranches {
+			p.tranches[i] = tranche{p.choose(view, ranked, nil), multiplier}
+		}
+		return
+	}
+	p.tranches[p.next] = tranche{p.choose(view, ranked, p.tranches[p.next].held), multiplier}
+	p.next = (p.next + 1) % len(p.tranches)
+}
+
+func (p *Portfolio) choose(view market.View, ranked []string, held map[string]bool) map[string]bool {
+	chosen, sameIndustry := map[string]bool{}, map[string]int{}
 	for _, code := range ranked[:min(p.KeepRank, len(ranked))] {
-		if p.held[code] {
+		if held[code] {
 			chosen[code] = true
+			sameIndustry[view.Industry(code)]++
 		}
 	}
 	for _, code := range ranked {
 		if len(chosen) >= p.Positions {
 			break
 		}
+		industry := view.Industry(code)
+		if chosen[code] || p.MaxPerIndustry > 0 && industry != "" && sameIndustry[industry] >= p.MaxPerIndustry {
+			continue
+		}
 		chosen[code] = true
+		sameIndustry[industry]++
 	}
 	return chosen
 }

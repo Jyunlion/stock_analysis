@@ -12,9 +12,20 @@ import (
 )
 
 const (
-	finmindURL      = "https://api.finmindtrade.com/api/v4/data"
-	FinMindInterval = 12 * time.Second
+	finmindURL         = "https://api.finmindtrade.com/api/v4/data"
+	anonymousInterval  = 12 * time.Second
+	registeredInterval = 6 * time.Second
 )
+
+func NewFinMindClient(dir string, interval time.Duration, token string) *Client {
+	fastest := anonymousInterval
+	if token != "" {
+		fastest = registeredInterval
+	}
+	client := NewClient(dir, max(interval, fastest))
+	client.token = token
+	return client
+}
 
 type finmindResponse[T any] struct {
 	Status  int    `json:"status"`
