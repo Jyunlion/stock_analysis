@@ -50,7 +50,7 @@
 | 28 | 模型與訊號 | 最佳化 | 身為投資人，我想要模型也學過 2008～2012 年的市場，以便遇到大跌時更可靠 | 高 | 低 | 完成（不採用，多出的報酬是換股日運氣，見 `docs/plans/2026-12-25-longer-training-history.md`） | [#49](https://github.com/Jyunlion/stock_analysis/pull/49) |
 | 29 | 模擬交易 | 功能 | 身為投資人，我想要報告先告訴我這週輸贏、要不要動作、下次哪天執行，並對照每週與 0050 的差距，以便下班後幾分鐘看完 | 高 | 低 | 完成 | [#37](https://github.com/Jyunlion/stock_analysis/pull/37)、[#38](https://github.com/Jyunlion/stock_analysis/pull/38) |
 | 30 | 風險與投組 | 最佳化 | 身為投資人，我想要月營收一公布就換股，以便不讓最重要的訊號放到週末 | 高 | 低 | 完成（年化差距在雜訊內、最大回撤變差，不採用） | [#39](https://github.com/Jyunlion/stock_analysis/pull/39) |
-| 31 | 驗證 | 品質 | 身為投資人，我想要回測計入零股比整張多付的價差，並能換成自己的資金規模，以便知道實際能賺多少 | 高 | 低 | 進行中（參數已加上；還要從證交所零股行情單抽查 2024 年中小型股的價差，再決定預設值） | [#40](https://github.com/Jyunlion/stock_analysis/pull/40) |
+| 31 | 驗證 | 品質 | 身為投資人，我想要回測計入零股比整張多付的價差，並能換成自己的資金規模，以便知道實際能賺多少 | 高 | 低 | 完成（零股每次多付約 0.04%～0.09%，滑價假設大致已涵蓋，預設不加；只抽查一天） | [#40](https://github.com/Jyunlion/stock_analysis/pull/40)、[#64](https://github.com/Jyunlion/stock_analysis/pull/64) |
 | 32 | 風險與投組 | 最佳化 | 身為投資人，我想要多持有一點 0050，以便回撤更小、成本更低 | 高 | 低 | 完成（2008～2012 年也未過關，不採用） | [#41](https://github.com/Jyunlion/stock_analysis/pull/41) |
 | 33 | 模型與訊號 | 最佳化 | 身為投資人，我想要把文獻中有依據的策略融進模型，以便多幾個有理論支持的優勢來源 | 高 | 中 | 進行中（由「研究文獻策略並應用到選股模型」討論串負責；第一輪依持股波動減碼在 2022～2024 年失敗，不採用） | [#43](https://github.com/Jyunlion/stock_analysis/pull/43) |
 | 34 | 模型與訊號 | 功能 | 身為投資人，我想要模型參考股價淨值比與產業分類，以便多出價值與產業動能訊號 | 中 | 中 | 完成（產業特徵與每個產業最多 3 檔都不採用；股價淨值比改由 #36 處理） | [#45](https://github.com/Jyunlion/stock_analysis/pull/45) |
@@ -132,6 +132,7 @@
 | 34 | #37 | [#52](https://github.com/Jyunlion/stock_analysis/pull/52)、[#53](https://github.com/Jyunlion/stock_analysis/pull/53) | 12-25 19:05 | 12-25 19:40 | 12-25 19:40 | — | 只合併文件。成交結構訊號不採用；整張的滑價假設沒有低估；FinMind token 已生效 |
 | 35 | #36 | [#54](https://github.com/Jyunlion/stock_analysis/pull/54)、[#55](https://github.com/Jyunlion/stock_analysis/pull/55)、[#56](https://github.com/Jyunlion/stock_analysis/pull/56) | 12-25 21:07 | 12-25 22:25 | 12-25 22:25 | — | 只合併文件。淨值訊號不採用；採用門檻改為勝過分批換股的亂數對照組 |
 | 36 | #20 | [#62](https://github.com/Jyunlion/stock_analysis/pull/62) | 12-26 00:30 | 12-26 00:50 | 12-26 00:50 | — | 只合併文件。融資融券訊號不採用；三組新訊號只有成交結構有資訊，不做合併檢驗 |
+| 37 | #31、模擬對照組 | [#63](https://github.com/Jyunlion/stock_analysis/pull/63)、[#64](https://github.com/Jyunlion/stock_analysis/pull/64) | 12-26 00:55 | 12-26 06:05 | 12-26 06:05 | — | 只合併文件。登記「現行＋排序網路」當模擬對照組；零股價差比預期小 |
 
 ## 需要你處理
 - 不急：未來開戶時，優先選電子下單折扣高、零股每筆最低 1 元的券商。手續費 2.8 折約讓年化多 1.4 個百分點，整理見 `docs/research-updates.md`。
