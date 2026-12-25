@@ -25,7 +25,6 @@ var FeatureNames = []string{
 	"foreign_flow_5", "foreign_flow_20", "foreign_flow_60",
 	"trust_flow_5", "trust_flow_20", "trust_flow_60", "dealer_flow_20",
 	"revenue_growth_1", "revenue_growth_3", "revenue_growth_12", "revenue_acceleration", "revenue_to_high_12", "revenue_to_price",
-	"book_to_price", "equity_return", "equity_return_change", "book_growth",
 	"margin_ratio", "margin_change_4w", "margin_usage", "short_to_margin",
 	"trade_size_20_120", "closing_imbalance_20", "close_location_20", "daily_range_20", "price_impact_20",
 }
@@ -60,7 +59,6 @@ func rawFeatures(view market.View, code string) ([]float64, bool) {
 	values = append(values, liquidityFeatures(view.Turnovers(code, 120), capital)...)
 	values = append(values, flowFeatures(view, code, issued)...)
 	values = append(values, revenueFeatures(view.Revenues(code), int(view.Date())/100, capital)...)
-	values = append(values, valueFeatures(view.ValuationsBeforeToday(code), view.DateBefore(maxBookLag), capital)...)
 	values = append(values, marginFeatures(view, code, issued)...)
 	values = append(values, tradingFeatures(view.RecentBars(code, 120), closes[len(closes)-21:])...)
 	return values, true
