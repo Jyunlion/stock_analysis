@@ -51,6 +51,7 @@
 | 29 | 模擬交易 | 功能 | 身為投資人，我想要報告先告訴我這週輸贏、要不要動作、下次哪天執行，並對照每週與 0050 的差距，以便下班後幾分鐘看完 | 高 | 低 | 完成 | [#37](https://github.com/Jyunlion/stock_analysis/pull/37)、[#38](https://github.com/Jyunlion/stock_analysis/pull/38) |
 | 30 | 風險與投組 | 最佳化 | 身為投資人，我想要月營收一公布就換股，以便不讓最重要的訊號放到週末 | 高 | 低 | 完成（年化差距在雜訊內、最大回撤變差，不採用） | [#39](https://github.com/Jyunlion/stock_analysis/pull/39) |
 | 31 | 驗證 | 品質 | 身為投資人，我想要回測計入零股比整張多付的價差，並能換成自己的資金規模，以便知道實際能賺多少 | 高 | 低 | 進行中（參數已加上；還要從證交所零股行情單抽查 2024 年中小型股的價差，再決定預設值） | [#40](https://github.com/Jyunlion/stock_analysis/pull/40) |
+| 32 | 風險與投組 | 最佳化 | 身為投資人，我想要多持有一點 0050，以便回撤更小、成本更低 | 高 | 低 | 進行中（70% 選股、30% 0050 差一種情境未達條件；等 #8 的資料，用事先寫好的規則再判定） | [#41](https://github.com/Jyunlion/stock_analysis/pull/41) |
 | 14 | 驗證 | 品質 | 身為投資人，我想要報表直接說出哪幾年輸、最近幾年如何，並在打錯參數時提醒我，以便不被「過關」兩個字誤導 | 高 | 中 | 完成 | [#12](https://github.com/Jyunlion/stock_analysis/pull/12) |
 | 9 | 模擬交易 | 功能 | 身為投資人，我想要每週自動更新資料並記錄模擬交易結果，以便累積至少 3 個月的紀錄 | 高 | 中 | 待辦（步驟已寫好，12-28 收盤後產生第一批買進清單，12-29 成交，之後每週最後一個交易日換股） | [#8](https://github.com/Jyunlion/stock_analysis/pull/8) |
 
@@ -85,6 +86,7 @@
 | 2026-12-25 | 不使用公開資訊觀測站的季財報彙總表 | 缺少後來下市的公司，會偷看未來 | [#11](https://github.com/Jyunlion/stock_analysis/pull/11) |
 | 2026-12-25 | 拉長預測天數平均報酬較高，仍依事先寫好的條件放棄 | 2022～2024 年幾乎沒有進步，表示在同一段六年資料上繼續挑設定效果有限；之後優先取得新資料（#8、#13） | [#14](https://github.com/Jyunlion/stock_analysis/pull/14) |
 | 2026-12-25 | 新增資料來源 FinMind，補早年行情與上櫃股票 | 證交所反覆限速。擁有者已核准連線；52 檔、11,021 筆重疊資料與證交所完全相同 | [#31](https://github.com/Jyunlion/stock_analysis/pull/31) |
+| 2026-12-25 | 「70% 選股、30% 0050」只差一種情境未達條件，仍不採用，改在 2008～2012 年再判定 | 看過結果才放寬條件，等於挑好看的成績 | [#41](https://github.com/Jyunlion/stock_analysis/pull/41) |
 
 ## 批次紀錄
 | 批次 | 需求 | PR | 開始 | 開 PR | 合併 | CI 失敗次數 | 備註 |
@@ -117,6 +119,7 @@
 | 26 | #29 | [#37](https://github.com/Jyunlion/stock_analysis/pull/37)、[#38](https://github.com/Jyunlion/stock_analysis/pull/38) | 12-25 12:35 | 12-25 12:43 | 12-25 12:52 | 0 | 第 3 輪使用者測試的 9 個問題全部修正 |
 | 27 | #30 | [#39](https://github.com/Jyunlion/stock_analysis/pull/39) | 12-25 12:55 | 12-25 13:00 | 12-25 13:00 | — | 只合併文件 |
 | 28 | #31 | [#40](https://github.com/Jyunlion/stock_analysis/pull/40) | 12-25 12:59 | 12-25 13:38 | 12-25 13:40 | 0 | 零股每多付 0.1%，年化約少 0.5～1 個百分點 |
+| 29 | #32 | [#41](https://github.com/Jyunlion/stock_analysis/pull/41) | 12-25 13:48 | 12-25 13:52 | 12-25 13:55 | 0 | 2016～2021 年 30 種情境全部過關，但穩健性檢查 25 種，未達 26 種 |
 
 ## 需要你處理
 - 選擇性：在 FinMind 免費註冊，把 token 存到環境的 Network secrets（網域 `api.finmindtrade.com`、標頭 `Authorization`、值 `Bearer <token>`），下載時間約減半。
