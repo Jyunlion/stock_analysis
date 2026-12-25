@@ -29,11 +29,15 @@ func TickSize(price float64, date Date, etf bool) float64 {
 	}
 }
 
-func PriceLimits(reference float64, date Date, etf bool) (down, up float64) {
-	rate := 0.10
+func PriceLimitRate(date Date) float64 {
 	if date < tenPercentLimitSince {
-		rate = 0.07
+		return 0.07
 	}
+	return 0.10
+}
+
+func PriceLimits(reference float64, date Date, etf bool) (down, up float64) {
+	rate := PriceLimitRate(date)
 	const epsilon = 1e-9
 	upRaw, downRaw := reference*(1+rate), reference*(1-rate)
 	upTick, downTick := TickSize(upRaw, date, etf), TickSize(downRaw, date, etf)

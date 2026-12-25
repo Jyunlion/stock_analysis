@@ -30,7 +30,7 @@
 | 6 | 模型與訊號 | 最佳化 | 身為投資人，我想要更多模型一起評分，以便結果不受亂數種子影響 | 高 | 低 | 完成 | [#3](https://github.com/Jyunlion/stock_analysis/pull/3) |
 | 7 | 風險與投組 | 最佳化 | 身為投資人，我想要降低換股成本，以便成本較高時仍贏過 0050 | 中 | 中 | 完成（降低換股頻率無效，改以閒置現金持有 0050 提高報酬） | [#5](https://github.com/Jyunlion/stock_analysis/pull/5) |
 | 10 | 風險與投組 | 最佳化 | 身為投資人，我想要更大的最大回撤餘裕，以便換種子或成本提高時仍不比 0050 差 | 高 | 中 | 暫停（第一輪無效，見 `docs/model.md`；2022～2024 年不宜再看，等 #8 的新期間） | [#6](https://github.com/Jyunlion/stock_analysis/pull/6) |
-| 8 | 驗證 | 功能 | 身為投資人，我想要把歷史資料往前補到 2005 年，以便用含金融海嘯的全新期間檢驗策略 | 高 | 高 | 進行中（2009-03-04 起的行情與發行股數都改從 FinMind 逐檔補，月營收仍從證交所慢慢抓。中斷時續傳：`stockbt fetch -only history,history-shares -from 2008-01-01 -to 2012-05-02` 與 `stockbt fetch -only revenue -from 2008-01-01 -to 2012-05-02 -interval 40s`，兩個可以同時跑。檢驗規則見 `docs/plans/2026-12-25-older-history-check.md`） | [#7](https://github.com/Jyunlion/stock_analysis/pull/7) |
+| 8 | 驗證 | 功能 | 身為投資人，我想要把歷史資料往前補到 2005 年，以便用含金融海嘯的全新期間檢驗策略 | 高 | 高 | 完成（六個版本都未過關，見 `docs/plans/2026-12-25-older-history-check.md`） | [#7](https://github.com/Jyunlion/stock_analysis/pull/7)、[#48](https://github.com/Jyunlion/stock_analysis/pull/48) |
 | 11 | 模型與訊號 | 最佳化 | 身為投資人，我想要模型用更多資料學習（更大的選股範圍、更常重新訓練），以便選股更準 | 高 | 中 | 完成（選股範圍不再限市值前 300 大；更常重訓無效） | [#9](https://github.com/Jyunlion/stock_analysis/pull/9) |
 | 12 | 風險與投組 | 品質 | 身為投資人，我想要回測的滑價依跳動單位計算，以便成績接近實際能賺到的錢 | 高 | 低 | 完成 | [#10](https://github.com/Jyunlion/stock_analysis/pull/10) |
 | 13 | 模型與訊號 | 功能 | 身為投資人，我想要把上櫃股票納入訓練與選股，以便多約 800 檔可學、可挑 | 高 | 高 | 進行中（改用 FinMind，不需要櫃買中心網站；早年行情下載完後執行 `stockbt fetch -only otc -to 2024-12-31`，約 16 小時，採用條件見 `docs/plans/2026-12-25-otc-stocks.md`） | [#32](https://github.com/Jyunlion/stock_analysis/pull/32) |
@@ -47,15 +47,15 @@
 | 25 | 模擬交易 | 功能 | 身為投資人，我想要看到模型為什麼選這檔股票，以便判斷合不合理 | 中 | 低 | 完成 | [#27](https://github.com/Jyunlion/stock_analysis/pull/27) |
 | 26 | 風險與投組 | 最佳化 | 身為投資人，我想要大盤轉弱時不必賣股票也能避險，以便少付成本、保留選股優勢 | 高 | 低 | 完成（報酬變好但最大回撤略差於 0050，不採用） | [#28](https://github.com/Jyunlion/stock_analysis/pull/28) |
 | 27 | 風險與投組 | 最佳化 | 身為投資人，我想要在收盤時就成交，以便不被隔夜跳空吃掉優勢 | 高 | 中 | 完成（收盤前沒有當晚公布的資料，沒有差別，不採用） | [#29](https://github.com/Jyunlion/stock_analysis/pull/29) |
-| 28 | 模型與訊號 | 最佳化 | 身為投資人，我想要模型也學過 2008～2012 年的市場，以便遇到大跌時更可靠 | 高 | 低 | 待辦（等 #8 檢驗做完，條件見 `docs/plans/2026-12-25-longer-training-history.md`） | |
+| 28 | 模型與訊號 | 最佳化 | 身為投資人，我想要模型也學過 2008～2012 年的市場，以便遇到大跌時更可靠 | 高 | 低 | 完成（不採用，多出的報酬是換股日運氣，見 `docs/plans/2026-12-25-longer-training-history.md`） | [#49](https://github.com/Jyunlion/stock_analysis/pull/49) |
 | 29 | 模擬交易 | 功能 | 身為投資人，我想要報告先告訴我這週輸贏、要不要動作、下次哪天執行，並對照每週與 0050 的差距，以便下班後幾分鐘看完 | 高 | 低 | 完成 | [#37](https://github.com/Jyunlion/stock_analysis/pull/37)、[#38](https://github.com/Jyunlion/stock_analysis/pull/38) |
 | 30 | 風險與投組 | 最佳化 | 身為投資人，我想要月營收一公布就換股，以便不讓最重要的訊號放到週末 | 高 | 低 | 完成（年化差距在雜訊內、最大回撤變差，不採用） | [#39](https://github.com/Jyunlion/stock_analysis/pull/39) |
 | 31 | 驗證 | 品質 | 身為投資人，我想要回測計入零股比整張多付的價差，並能換成自己的資金規模，以便知道實際能賺多少 | 高 | 低 | 進行中（參數已加上；還要從證交所零股行情單抽查 2024 年中小型股的價差，再決定預設值） | [#40](https://github.com/Jyunlion/stock_analysis/pull/40) |
-| 32 | 風險與投組 | 最佳化 | 身為投資人，我想要多持有一點 0050，以便回撤更小、成本更低 | 高 | 低 | 進行中（70% 選股、30% 0050 差一種情境未達條件；等 #8 的資料，用事先寫好的規則再判定） | [#41](https://github.com/Jyunlion/stock_analysis/pull/41) |
+| 32 | 風險與投組 | 最佳化 | 身為投資人，我想要多持有一點 0050，以便回撤更小、成本更低 | 高 | 低 | 完成（2008～2012 年也未過關，不採用） | [#41](https://github.com/Jyunlion/stock_analysis/pull/41) |
 | 33 | 模型與訊號 | 最佳化 | 身為投資人，我想要把文獻中有依據的策略融進模型，以便多幾個有理論支持的優勢來源 | 高 | 中 | 進行中（由「研究文獻策略並應用到選股模型」討論串負責；第一輪依持股波動減碼在 2022～2024 年失敗，不採用） | [#43](https://github.com/Jyunlion/stock_analysis/pull/43) |
-| 34 | 模型與訊號 | 功能 | 身為投資人，我想要模型參考股價淨值比與產業分類，以便多出價值與產業動能訊號 | 中 | 中 | 待辦（產業分類已完成：產業特徵不採用，每個產業最多 3 檔等 #8 再判定；股價淨值比改由 #36 處理） | [#45](https://github.com/Jyunlion/stock_analysis/pull/45) |
+| 34 | 模型與訊號 | 功能 | 身為投資人，我想要模型參考股價淨值比與產業分類，以便多出價值與產業動能訊號 | 中 | 中 | 完成（產業特徵與每個產業最多 3 檔都不採用；股價淨值比改由 #36 處理） | [#45](https://github.com/Jyunlion/stock_analysis/pull/45) |
 | 14 | 驗證 | 品質 | 身為投資人，我想要報表直接說出哪幾年輸、最近幾年如何，並在打錯參數時提醒我，以便不被「過關」兩個字誤導 | 高 | 中 | 完成 | [#12](https://github.com/Jyunlion/stock_analysis/pull/12) |
-| 35 | 風險與投組 | 最佳化 | 身為投資人，我想要成績不受剛好星期幾換股影響，以便相信回測數字 | 高 | 中 | 進行中（分 5 批、每天換一批，30 種情境全部過關，但兩項條件差一點；等 #8 的資料判定，見 `docs/plans/2026-12-25-staggered-rebalance.md`） | [#47](https://github.com/Jyunlion/stock_analysis/pull/47) |
+| 35 | 風險與投組 | 最佳化 | 身為投資人，我想要成績不受剛好星期幾換股影響，以便相信回測數字 | 高 | 中 | 完成（分 5 批、每天換一批，2008～2012 年也未過關，不採用；之後比較模型時用它降低雜訊，見 `docs/plans/2026-12-25-staggered-rebalance.md`） | [#47](https://github.com/Jyunlion/stock_analysis/pull/47) |
 | 36 | 模型與訊號 | 功能 | 身為投資人，我想要模型參考公司淨值與獲利能力，以便多出和股價、營收不同來源的訊號 | 高 | 中 | 進行中（程式在 `feat/book-value-signals` 分支，採用條件已寫好；早年發行股數下載完後，用該分支執行 `fetch -only valuation -from 2008-01-01 -to 2024-12-31`） | |
 | 9 | 模擬交易 | 功能 | 身為投資人，我想要每週自動更新資料並記錄模擬交易結果，以便累積至少 3 個月的紀錄 | 高 | 中 | 待辦（步驟已寫好，12-28 收盤後產生第一批買進清單，12-29 成交，之後每週最後一個交易日換股） | [#8](https://github.com/Jyunlion/stock_analysis/pull/8) |
 
@@ -127,6 +127,7 @@
 | 30 | #8 備份、#13 下載加速 | [#42](https://github.com/Jyunlion/stock_analysis/pull/42)、[#44](https://github.com/Jyunlion/stock_analysis/pull/44) | 12-25 14:10 | 12-25 15:11 | 12-25 16:02 | 0 | 更正備份還原順序；有 token 時每小時 600 次 |
 | 31 | #34 產業分類、亂數對照組 | [#45](https://github.com/Jyunlion/stock_analysis/pull/45)、[#46](https://github.com/Jyunlion/stock_analysis/pull/46) | 12-25 16:07 | 12-25 16:26 | 12-25 16:28 | 0 | 每個產業最多 3 檔通過條件，但旁邊的設定不支持，預設不變 |
 | 32 | #35 | [#47](https://github.com/Jyunlion/stock_analysis/pull/47) | 12-25 17:02 | 12-25 17:08 | 12-25 17:10 | 0 | 換股日的運氣就能讓年化差 10 個百分點 |
+| 33 | #8、#28 | [#48](https://github.com/Jyunlion/stock_analysis/pull/48)、[#49](https://github.com/Jyunlion/stock_analysis/pull/49)、[#50](https://github.com/Jyunlion/stock_analysis/pull/50)、[#51](https://github.com/Jyunlion/stock_analysis/pull/51) | 12-25 18:35 | 12-25 18:41 | 12-25 19:03 | 0 | 2008～2012 年檢驗六個版本都未過關，停止微調，改測新資料 |
 
 ## 需要你處理
 - 選擇性：在 FinMind 免費註冊，把 token 存到環境的 Network secrets（網域 `api.finmindtrade.com`、標頭 `Authorization`、值 `Bearer <token>`），下載會快很多：沒有 token 時實際每小時只有約 150 次，上櫃資料約需 28 小時；有 token 每小時 600 次，約 7 小時。
