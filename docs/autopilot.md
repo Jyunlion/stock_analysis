@@ -127,7 +127,7 @@
 | 30 | #8 備份、#13 下載加速 | [#42](https://github.com/Jyunlion/stock_analysis/pull/42)、[#44](https://github.com/Jyunlion/stock_analysis/pull/44) | 12-25 14:10 | 12-25 15:11 | 12-25 16:02 | 0 | 更正備份還原順序；有 token 時每小時 600 次 |
 | 31 | #34 產業分類、亂數對照組 | [#45](https://github.com/Jyunlion/stock_analysis/pull/45)、[#46](https://github.com/Jyunlion/stock_analysis/pull/46) | 12-25 16:07 | 12-25 16:26 | 12-25 16:28 | 0 | 每個產業最多 3 檔通過條件，但旁邊的設定不支持，預設不變 |
 | 32 | #35 | [#47](https://github.com/Jyunlion/stock_analysis/pull/47) | 12-25 17:02 | 12-25 17:08 | 12-25 17:10 | 0 | 換股日的運氣就能讓年化差 10 個百分點 |
-| 33 | #8、#28 | [#48](https://github.com/Jyunlion/stock_analysis/pull/48)、[#49](https://github.com/Jyunlion/stock_analysis/pull/49)、[#50](https://github.com/Jyunlion/stock_analysis/pull/50) | 12-25 18:35 | 12-25 18:41 | 12-25 18:47 | 0 | 2008～2012 年檢驗六個版本都未過關，停止微調，改測新資料 |
+| 33 | #8、#28 | [#48](https://github.com/Jyunlion/stock_analysis/pull/48)、[#49](https://github.com/Jyunlion/stock_analysis/pull/49)、[#50](https://github.com/Jyunlion/stock_analysis/pull/50)、[#51](https://github.com/Jyunlion/stock_analysis/pull/51) | 12-25 18:35 | 12-25 18:41 | 12-25 19:03 | 0 | 2008～2012 年檢驗六個版本都未過關，停止微調，改測新資料 |
 
 ## 需要你處理
 - 選擇性：在 FinMind 免費註冊，把 token 存到環境的 Network secrets（網域 `api.finmindtrade.com`、標頭 `Authorization`、值 `Bearer <token>`），下載會快很多：沒有 token 時實際每小時只有約 150 次，上櫃資料約需 28 小時；有 token 每小時 600 次，約 7 小時。
