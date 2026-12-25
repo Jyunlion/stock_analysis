@@ -69,7 +69,7 @@ func ParseQuotes(body []byte) ([]Quote, error) {
 	if err != nil {
 		return nil, err
 	}
-	at, err := parsed.columns("證券代號", "證券名稱", "開盤價", "最高價", "最低價", "收盤價", "成交金額")
+	at, err := parsed.columns("證券代號", "證券名稱", "開盤價", "最高價", "最低價", "收盤價", "成交金額", "成交筆數", "最後揭示買量", "最後揭示賣量")
 	if err != nil {
 		return nil, err
 	}
@@ -81,6 +81,7 @@ func ParseQuotes(body []byte) ([]Quote, error) {
 		}
 		quotes = append(quotes, Quote{text(row, at[0]), text(row, at[1]), market.Bar{
 			Open: values[0], High: values[1], Low: values[2], Close: values[3], Turnover: values[4],
+			Trades: values[5], BidVolume: values[6], AskVolume: values[7],
 		}})
 	}
 	return quotes, nil

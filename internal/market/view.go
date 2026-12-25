@@ -194,3 +194,15 @@ func (v View) MarginsBeforeToday(code string, count int) []Margin {
 	end := sort.Search(len(in.Margins), func(i int) bool { return in.Margins[i].Date >= today })
 	return append([]Margin(nil), in.Margins[max(0, end-count):end]...)
 }
+
+func (v View) RecentBars(code string, days int) []Bar {
+	bars := make([]Bar, days)
+	in, ok := v.dataset.Instruments[code]
+	if !ok {
+		return bars
+	}
+	for i := range bars {
+		bars[i], _ = in.BarAt(v.day - days + 1 + i)
+	}
+	return bars
+}

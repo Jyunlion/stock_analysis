@@ -8,6 +8,8 @@ import (
 type Bar struct {
 	Open, High, Low, Close float64
 	Turnover               float64
+	Trades                 float64
+	BidVolume, AskVolume   float64
 }
 
 func (b Bar) Traded() bool { return b.Open > 0 && b.Close > 0 }
