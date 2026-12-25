@@ -33,6 +33,9 @@ func build(args []string) error {
 	}
 	fmt.Printf("缺少的檔案：每日行情 %d、發行股數 %d、三大法人 %d、月營收 %d\n",
 		len(coverage.MissingQuotes), len(coverage.MissingIssued), len(coverage.MissingFlows), len(coverage.MissingRevenues))
+	if len(coverage.FilledQuotes)+len(coverage.MissingHistories) > 0 {
+		fmt.Printf("每日行情改用 FinMind 逐檔資料補上：%d 天，還沒下載的股票 %d 檔\n", len(coverage.FilledQuotes), len(coverage.MissingHistories))
+	}
 	if !coverage.Complete() && !*partial {
 		return fmt.Errorf("資料還沒下載完，請先執行 stockbt fetch，或加上 --allow-missing")
 	}
