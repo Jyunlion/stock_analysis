@@ -17,7 +17,10 @@ import (
 
 const paperFrom market.Date = 20261225
 
-const shownReasons = 2
+const (
+	shownReasons = 2
+	trialMonths  = 3
+)
 
 func paper(args []string) error {
 	_, err := paperReport(args, os.Stdout)
@@ -71,11 +74,29 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 		if err != nil {
 			return 0, err
 		}
-		write("模擬資產：%.0f 元（%+.2f%%）　0050 同期：%+.2f%%\n", result.Curve[len(result.Curve)-1].Equity,
-			backtest.Measure(result).TotalReturn*100, backtest.Measure(baseline).TotalReturn*100)
+		printTrial(out, result, baseline)
 	}
 	printAccount(out, ds, result, models.Explain(market.NewView(ds, len(ds.Days)-1), year, slices.Collect(maps.Keys(result.Next))))
 	return latest, nil
+}
+
+func printTrial(out io.Writer, result, baseline backtest.Result) {
+	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
+	mine, reference := backtest.Measure(result), backtest.Measure(baseline)
+	first, last := result.Curve[0].Date, result.Curve[len(result.Curve)-1]
+	write("模擬資產：%.0f 元（%+.2f%%）　0050 同期：%+.2f%%\n", last.Equity, mine.TotalReturn*100, reference.TotalReturn*100)
+	write("最大回撤：%.2f%%　0050 同期：%.2f%%\n", mine.MaxDrawdown*100, reference.MaxDrawdown*100)
+	if end := market.DateOf(first.Time().AddDate(0, trialMonths, 0)); last.Date < end {
+		write("試跑進度：至少要到 %s 才滿 %d 個月。主要用來確認流程與成交是否正常，輸贏多半是運氣\n", end, trialMonths)
+	} else {
+		write("試跑進度：已滿 %d 個月\n", trialMonths)
+	}
+	write("參考：2016～2024 年回測中，任意 %d 個月和 0050 的差距有八成落在 -10～+11 個百分點\n", trialMonths)
+	write("\n| 該週最後交易日 | 模擬 | 0050 | 差距 |\n|---|---|---|---|\n")
+	weeks, referenceWeeks := backtest.Weekly(result), backtest.Weekly(baseline)
+	for i, week := range weeks {
+		write("| %s | %+.2f%% | %+.2f%% | %+.2f 個百分點 |\n", week.End, week.Return*100, referenceWeeks[i].Return*100, (week.Return-referenceWeeks[i].Return)*100)
+	}
 }
 
 func orderTiming(result backtest.Result) string {

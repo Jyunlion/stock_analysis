@@ -15,8 +15,9 @@ import (
 )
 
 const (
-	completeHour = 20
-	reportFolder = "data/paper"
+	completeHour   = 20
+	reportFolder   = "data/paper"
+	weeklyInterval = 20 * time.Second
 )
 
 var taipei = time.FixedZone("Asia/Taipei", 8*60*60)
@@ -37,7 +38,7 @@ func weekly(ctx context.Context, args []string) error {
 	}
 	target := latestCompleteDay(time.Now())
 	fmt.Fprintf(os.Stderr, "更新資料到 %s（當天的資料要晚上 %d 點後才完整）\n", target, completeHour)
-	if err := run(ctx, []string{"fetch", "-to", target.String()}); err != nil {
+	if err := run(ctx, []string{"fetch", "-to", target.String(), "-interval", weeklyInterval.String()}); err != nil {
 		return err
 	}
 	if err := build([]string{"-to", target.String()}); err != nil {
