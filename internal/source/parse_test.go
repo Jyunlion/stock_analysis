@@ -154,14 +154,3 @@ func TestMonthsCrossYear(t *testing.T) {
 		t.Fatalf("%v", got)
 	}
 }
-
-func TestParseMarginsReadsBothBalancesInShares(t *testing.T) {
-	margins, err := ParseMargins(fixture(t, "margin-20181227.json"), 20181227)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := MarginBalance{"1101", market.Margin{Date: 20181227, Long: 11_508_000, Short: 399_000, Limit: 1_277_014_000}}
-	if len(margins) != 3 || margins[0] != want {
-		t.Fatalf("got %+v", margins)
-	}
-}

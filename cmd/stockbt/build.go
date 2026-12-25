@@ -20,6 +20,7 @@ func build(args []string) error {
 	toText := flags.String("to", latestCompleteDay(time.Now()).String(), "結束日期，預設是資料已經完整的最近一天")
 	partial := flags.Bool("allow-missing", false, "資料沒下載完也照樣建立")
 	otc := flags.Bool("otc", false, "加入上櫃股票，要先執行 stockbt fetch -only otc")
+	margin := flags.Bool("margin", false, "加入融資融券，要先執行 stockbt fetch -only margin")
 	verbose := flags.Bool("v", false, "列出每一筆異常")
 	if err := parseFlags(flags, args); err != nil {
 		return err
@@ -44,6 +45,16 @@ func build(args []string) error {
 	if *otc {
 		if err := addOTC(ds, reader, *partial); err != nil {
 			return err
+		}
+	}
+	if *margin {
+		missing, err := archive.AddMargins(ds, reader)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("融資融券：還沒下載的股票 %d 檔\n", len(missing))
+		if len(missing) > 0 && !*partial {
+			return fmt.Errorf("融資融券還沒下載完，請先執行 stockbt fetch -only margin，或加上 --allow-missing")
 		}
 	}
 	printAudit(archive.Inspect(ds), ds, *verbose)

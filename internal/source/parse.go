@@ -21,14 +21,6 @@ type Issued struct {
 	Shares float64
 }
 
-const (
-	marginBalanceField = "今日餘額"
-	marginLongColumn   = 6
-	marginLimitColumn  = 7
-	marginShortColumn  = 12
-	sharesPerLot       = 1000
-)
-
 type InstitutionalFlow struct {
 	Code string
 	market.Flow
@@ -128,36 +120,6 @@ func ParseFlows(body []byte, date market.Date) ([]InstitutionalFlow, error) {
 		}})
 	}
 	return flows, nil
-}
-
-type MarginBalance struct {
-	Code string
-	market.Margin
-}
-
-func ParseMargins(body []byte, date market.Date) ([]MarginBalance, error) {
-	parsed, err := decodeTable(body, marginBalanceField)
-	if err != nil {
-		return nil, err
-	}
-	if len(parsed.Fields) <= marginShortColumn || parsed.Fields[marginLongColumn] != marginBalanceField || parsed.Fields[marginShortColumn] != marginBalanceField {
-		return nil, fmt.Errorf("unexpected margin fields %v", parsed.Fields)
-	}
-	balances := make([]MarginBalance, 0, len(parsed.Data))
-	for _, row := range parsed.Data {
-		code := text(row, 0)
-		if code == "" {
-			continue
-		}
-		values, err := numbers(row, []int{marginLongColumn, marginShortColumn, marginLimitColumn})
-		if err != nil {
-			return nil, err
-		}
-		balances = append(balances, MarginBalance{code, market.Margin{
-			Date: date, Long: values[0] * sharesPerLot, Short: values[1] * sharesPerLot, Limit: values[2] * sharesPerLot,
-		}})
-	}
-	return balances, nil
 }
 
 func ParseActions(body []byte) ([]CorporateAction, error) {

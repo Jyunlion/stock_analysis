@@ -80,9 +80,6 @@ func Build(reader Reader, from, to market.Date) (*market.Dataset, Coverage, erro
 	if coverage.MissingFlows, err = addFlows(ds, reader); err != nil {
 		return nil, coverage, err
 	}
-	if err := addMargins(ds, reader); err != nil {
-		return nil, coverage, err
-	}
 	if coverage.MissingRevenues, err = addRevenues(ds, reader, from, to); err != nil {
 		return nil, coverage, err
 	}
@@ -236,29 +233,6 @@ func addFlows(ds *market.Dataset, reader Reader) ([]string, error) {
 		}
 	}
 	return missing, nil
-}
-
-func addMargins(ds *market.Dataset, reader Reader) error {
-	for _, day := range source.MarginDays(ds.Days) {
-		key := source.MarginKey(day)
-		if !reader.Cached(key) {
-			continue
-		}
-		body, err := reader.Read(key)
-		if err != nil {
-			return err
-		}
-		rows, err := source.ParseMargins(body, day)
-		if err != nil && !errors.Is(err, source.ErrNoData) {
-			return fmt.Errorf("parse %s: %w", key, err)
-		}
-		for _, row := range rows {
-			if in := ds.Instruments[row.Code]; in != nil {
-				in.Margins = append(in.Margins, row.Margin)
-			}
-		}
-	}
-	return nil
 }
 
 func addRevenues(ds *market.Dataset, reader Reader, from, to market.Date) ([]string, error) {
