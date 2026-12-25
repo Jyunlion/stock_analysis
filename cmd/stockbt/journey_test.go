@@ -80,24 +80,31 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 	requireAll(t, output(t, "robustness", "-from", "2023-01-01"), "只用第 16～20 個種子", "整段期間：", "結論：")
 
 	before := output(t, "paper")
-	requireAll(t, before, "模擬交易 2026-12-25 ～ 2026-12-28", "模擬交易第一天", "現金：1000000 元", "目前持股：0 檔", "成交紀錄：0 筆", "主要加分：", "買進 0050")
+	requireAll(t, before, "模擬交易 2026-12-25 ～ 2026-12-28", "第一天只決定要買什麼", "模擬賣出 0 檔、買進 11 檔", "下次：2026-12-31（週四）晚上 8 點後", "模擬交易第一天", "現金：1000000 元", "目前持股：0 檔", "成交紀錄：0 筆", "主要加分：", "買進 0050")
 	if orders := strings.Count(before, "  買進 "); orders != 11 {
 		t.Errorf("planned %d buys, want 10 stocks and 0050\n%s", orders, before)
 	}
 	save(20261229)
 	after := output(t, "paper")
-	requireAll(t, after, "目前持股：11 檔", "成交紀錄：11 筆", "2026-12-29 買進 0050", "只有今天是該週最後一個交易日")
+	requireAll(t, after, "目前持股：11 檔", "成交紀錄：11 筆", "2026-12-29 買進 0050", "只有今天是該週最後一個交易日", "這週還沒結束，先不換股", "如果現在全部賣出")
 	if planned, filled := tradedCodes(before), tradedCodes(after); !slices.Equal(planned, filled) {
 		t.Errorf("planned %v but filled %v", planned, filled)
 	}
 	save(20270104)
-	requireAll(t, output(t, "paper"), "2027-01-04")
+	requireAll(t, output(t, "paper"), "2027-01-04", "試跑進度：至少要到 2027-03-28 才滿 3 個月", "| 2026-12-31 | ", "| 2027-01-04 | ", "最大回撤：")
+	if official := output(t, "paper"); strings.Contains(official, "另一次試算") {
+		t.Errorf("official record is marked as a trial:\n%s", official)
+	}
+	requireAll(t, output(t, "paper", "-from", "2026-12-30"), "從 2026-12-30 才開始的另一次試算")
 	if err := saveReport("reports"); err != nil {
 		t.Fatal(err)
 	}
 	if saved, err := os.ReadFile("reports/2027-01-04.txt"); err != nil || !strings.HasSuffix(output(t, "paper"), string(saved)) {
 		t.Errorf("saved report differs: %v\n%s", err, saved)
 	}
+	save(20270329)
+	requireAll(t, output(t, "paper"), "試跑進度：已滿 3 個月")
+	save(20270104)
 	for line := range strings.Lines(output(t, "paper")) {
 		if fields := strings.Fields(line); len(fields) > 2 && (fields[1] == "買進" || fields[1] == "賣出") && fields[0] != "2026-12-29" && fields[0] != "2027-01-04" {
 			t.Errorf("traded outside the weekly schedule: %s", line)

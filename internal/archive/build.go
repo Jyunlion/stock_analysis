@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"runtime"
 	"sort"
+	"strings"
 
 	"golang.org/x/sync/errgroup"
 
@@ -23,6 +24,7 @@ type Coverage struct {
 	MissingHistories []string
 	FilledQuotes     []market.Date
 	MissingIssued    []string
+	FilledIssued     []string
 	MissingFlows     []string
 	MissingRevenues  []string
 }
@@ -44,6 +46,26 @@ func (c *Coverage) settleFilled(days []market.Date, quotes [][]source.Quote) {
 		}
 	}
 	c.MissingQuotes = unfilled
+}
+
+func (c *Coverage) fillIssued(ds *market.Dataset, reader Reader) error {
+	dates := make([]market.Date, len(c.MissingIssued))
+	for i, key := range c.MissingIssued {
+		dates[i] = ds.Days[indexOfKey(ds.Days, "issued/", key)]
+	}
+	absent, err := fillShares(ds, reader, firstDayOfWeek(ds.Days, dates[0]), dates[len(dates)-1])
+	if err == nil && len(absent) == 0 {
+		c.FilledIssued, c.MissingIssued = c.MissingIssued, nil
+	}
+	return err
+}
+
+func firstDayOfWeek(days []market.Date, date market.Date) market.Date {
+	i := indexOnOrAfter(days, date)
+	for i > 0 && days[i-1].SameWeek(date) {
+		i--
+	}
+	return days[i]
 }
 
 func Build(reader Reader, from, to market.Date) (*market.Dataset, Coverage, error) {
@@ -75,6 +97,11 @@ func Build(reader Reader, from, to market.Date) (*market.Dataset, Coverage, erro
 	}
 	if coverage.MissingIssued, err = addIssued(ds, reader); err != nil {
 		return nil, coverage, err
+	}
+	if len(coverage.MissingIssued) > 0 {
+		if err := coverage.fillIssued(ds, reader); err != nil {
+			return nil, coverage, err
+		}
 	}
 	inferReductions(ds, source.FirstReductionDay)
 	if coverage.MissingFlows, err = addFlows(ds, reader); err != nil {
@@ -144,7 +171,7 @@ func addQuotes(ds *market.Dataset, quotes [][]source.Quote) {
 func addActions(ds *market.Dataset, reader Reader, from, to market.Date) error {
 	var items []source.Item
 	for _, item := range source.ReferenceItems(from, to) {
-		if item.Key != "delisting/all" {
+		if strings.HasPrefix(item.Key, "action-") {
 			items = append(items, item)
 		}
 	}

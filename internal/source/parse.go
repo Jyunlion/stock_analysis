@@ -36,6 +36,12 @@ type Delisting struct {
 	Date       market.Date
 }
 
+type Listing struct {
+	Code, Name string
+	Date       market.Date
+	FromOTC    bool
+}
+
 type RevenueRow struct {
 	Code    string
 	Amount  float64
@@ -167,6 +173,30 @@ func ParseDelistings(body []byte) ([]Delisting, error) {
 		delistings = append(delistings, Delisting{text(row, at[2]), text(row, at[1]), date})
 	}
 	return delistings, nil
+}
+
+func ParseListings(body []byte) ([]Listing, error) {
+	parsed, err := decodeTable(body, "股票上市買賣日期")
+	if err != nil {
+		return nil, err
+	}
+	at, err := parsed.columns("股票上市買賣日期", "公司代號", "公司簡稱", "備註")
+	if err != nil {
+		return nil, err
+	}
+	listings := make([]Listing, 0, len(parsed.Data))
+	for _, row := range parsed.Data {
+		day := text(row, at[0])
+		if day == "" {
+			continue
+		}
+		date, err := rocDate(strings.ReplaceAll(day, ".", "/"))
+		if err != nil {
+			return nil, err
+		}
+		listings = append(listings, Listing{text(row, at[1]), text(row, at[2]), date, strings.Contains(text(row, at[3]), "櫃轉市")})
+	}
+	return listings, nil
 }
 
 var foreignRevenueRow = regexp.MustCompile(`(?i)<td align=center>\s*(\d{4})\s*</td>\s*<td align=left>[^<]*</td>\s*<td nowrap>\s*(-?[\d,]*)\s*</td>\s*<td nowrap>\s*-?[\d,]*\s*</td>\s*<td nowrap>\s*(-?[\d,]*)\s*</td>`)

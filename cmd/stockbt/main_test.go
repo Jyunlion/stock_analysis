@@ -97,9 +97,27 @@ func TestConclusionSaysWhichRuleFailed(t *testing.T) {
 	if got := conclusion("", true, true); got != "整段期間與最後 3 年都過關" {
 		t.Error(got)
 	}
-	if got := conclusion("", false, false); !strings.Contains(got, "期間不到 3 年") {
+	if got := conclusion("", false, false); !strings.Contains(got, "看不出是否穩定") {
 		t.Error(got)
 	}
+}
+
+func TestVerdictWarnsAboutNarrowAndVolatileWins(t *testing.T) {
+	curve := func(up, down float64) backtest.Result {
+		result, equity := backtest.Result{InitialCash: 100}, 100.0
+		for i := range 400 {
+			if i%2 == 0 {
+				equity *= up
+			} else {
+				equity *= down
+			}
+			result.Curve = append(result.Curve, backtest.Point{Date: market.DateOf(market.Date(20230102).Time().AddDate(0, 0, i)), Equity: equity})
+		}
+		return result
+	}
+	var out bytes.Buffer
+	printVerdict(&out, curve(1.02, 0.98078), curve(1.01, 0.99042))
+	requireAll(t, out.String(), "只贏不到 1 個百分點", "低於 0050 的", "這次從 2023-01-02 才開始買進")
 }
 
 func TestShortBacktestGivesNoVerdict(t *testing.T) {
@@ -135,13 +153,13 @@ func TestPlannedOrdersSellFirstAndSkipSmallChanges(t *testing.T) {
 		t.Fatalf("got %+v want %+v", got, want)
 	}
 	var out bytes.Buffer
-	printOrders(&out, ds, want)
+	printOrders(&out, ds, want, 60)
 	if text := out.String(); !strings.Contains(text, "賣出 2222 名稱　約 200 股") || !strings.Contains(text, "買進 1111 名稱　約 500 股　參考價 100.00　約 50000 元") {
 		t.Fatalf("orders:\n%s", text)
 	}
 	out.Reset()
-	printOrders(&out, ds, nil)
-	if !strings.Contains(out.String(), "不用買賣") {
+	printOrders(&out, ds, nil, 60)
+	if !strings.Contains(out.String(), "不用買賣：持有的股票都還在模型的前 60 名內") {
 		t.Fatalf("empty orders:\n%s", out.String())
 	}
 }
