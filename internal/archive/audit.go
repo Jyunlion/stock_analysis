@@ -2,7 +2,6 @@ package archive
 
 import (
 	"math"
-	"sort"
 
 	"github.com/jyunlion/stock_analysis/internal/market"
 )
@@ -27,7 +26,7 @@ const unrestrictedListingDays = 6
 
 func Inspect(ds *market.Dataset) Audit {
 	var audit Audit
-	for _, code := range sortedCodes(ds) {
+	for _, code := range sortedKeys(ds.Instruments) {
 		in := ds.Instruments[code]
 		if !in.IsCommonStock() && code != "0050" {
 			continue
@@ -72,13 +71,4 @@ func inspectPrices(ds *market.Dataset, in *market.Instrument, audit *Audit) {
 		}
 		last, lastIndex = bar.Close, i
 	}
-}
-
-func sortedCodes(ds *market.Dataset) []string {
-	codes := make([]string, 0, len(ds.Instruments))
-	for code := range ds.Instruments {
-		codes = append(codes, code)
-	}
-	sort.Strings(codes)
-	return codes
 }

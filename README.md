@@ -70,6 +70,8 @@ bin/stockbt weekly
 
 證交所的早年行情一直抓不到時，可以改從 [FinMind](https://finmind.github.io/) 逐檔補：先跑 `bin/stockbt fetch -only issued`，再跑 `bin/stockbt fetch -only history`，都要加上相同的 `-from` 與 `-to`。`build` 只用它補證交所缺的日子。FinMind 免費方案限非商業的個人使用，每小時 300 次。
 
+上櫃股票還在測試，預設不使用。要試用時執行 `bin/stockbt fetch -only otc -to 2024-12-31`（約 16 小時），再執行 `bin/stockbt build -otc -to 2024-12-31 -out data/dataset-otc.gob`。
+
 2025 年起的資料是封存的測試期間，`backtest` 預設不能使用。策略定案後才能加 `--unseal` 測試一次。
 
 ## 測試

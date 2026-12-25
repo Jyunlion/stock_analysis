@@ -31,14 +31,7 @@ func (l listings) see(code, name string, date market.Date) {
 	l[code] = known
 }
 
-func (l listings) codes() []string {
-	codes := make([]string, 0, len(l))
-	for code := range l {
-		codes = append(codes, code)
-	}
-	sort.Strings(codes)
-	return codes
-}
+func (l listings) codes() []string { return sortedKeys(l) }
 
 func HistoryCodes(reader Reader, days []market.Date) ([]string, error) {
 	quotes, _, err := readItems(reader, source.QuoteItems(days), source.ParseQuotes)
