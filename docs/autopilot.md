@@ -48,6 +48,7 @@
 | 26 | 風險與投組 | 最佳化 | 身為投資人，我想要大盤轉弱時不必賣股票也能避險，以便少付成本、保留選股優勢 | 高 | 低 | 完成（報酬變好但最大回撤略差於 0050，不採用） | [#28](https://github.com/Jyunlion/stock_analysis/pull/28) |
 | 27 | 風險與投組 | 最佳化 | 身為投資人，我想要在收盤時就成交，以便不被隔夜跳空吃掉優勢 | 高 | 中 | 完成（收盤前沒有當晚公布的資料，沒有差別，不採用） | [#29](https://github.com/Jyunlion/stock_analysis/pull/29) |
 | 28 | 模型與訊號 | 最佳化 | 身為投資人，我想要模型也學過 2008～2012 年的市場，以便遇到大跌時更可靠 | 高 | 低 | 待辦（等 #8 檢驗做完，條件見 `docs/plans/2026-12-25-longer-training-history.md`） | |
+| 29 | 模擬交易 | 功能 | 身為投資人，我想要報告先告訴我這週輸贏、要不要動作、下次哪天執行，並對照每週與 0050 的差距，以便下班後幾分鐘看完 | 高 | 低 | 完成 | [#37](https://github.com/Jyunlion/stock_analysis/pull/37)、[#38](https://github.com/Jyunlion/stock_analysis/pull/38) |
 | 14 | 驗證 | 品質 | 身為投資人，我想要報表直接說出哪幾年輸、最近幾年如何，並在打錯參數時提醒我，以便不被「過關」兩個字誤導 | 高 | 中 | 完成 | [#12](https://github.com/Jyunlion/stock_analysis/pull/12) |
 | 9 | 模擬交易 | 功能 | 身為投資人，我想要每週自動更新資料並記錄模擬交易結果，以便累積至少 3 個月的紀錄 | 高 | 中 | 待辦（步驟已寫好，12-28 收盤後產生第一批買進清單，12-29 成交，之後每週最後一個交易日換股） | [#8](https://github.com/Jyunlion/stock_analysis/pull/8) |
 
@@ -111,6 +112,7 @@
 | 23 | #8、#13 | [#31](https://github.com/Jyunlion/stock_analysis/pull/31)、[#32](https://github.com/Jyunlion/stock_analysis/pull/32) | 12-25 09:41 | 12-25 09:45 | 12-25 09:55 | 0 | 新資料來源 FinMind，解開早年資料與上櫃股票的卡關 |
 | 24 | #13 比較基準、#8 | [#33](https://github.com/Jyunlion/stock_analysis/pull/33)、[#34](https://github.com/Jyunlion/stock_analysis/pull/34) | 12-25 09:56 | 12-25 10:05 | 12-25 10:07 | 0 | 換一批種子後最大回撤 28.9%，略差於 0050；早年發行股數改用 FinMind |
 | 25 | #13、#8 | [#35](https://github.com/Jyunlion/stock_analysis/pull/35)、[#36](https://github.com/Jyunlion/stock_analysis/pull/36) | 12-25 10:16 | 12-25 10:17 | 12-25 11:34 | 0 | 減少上櫃請求數；額度用完時等待而不是略過 |
+| 26 | #29 | [#37](https://github.com/Jyunlion/stock_analysis/pull/37)、[#38](https://github.com/Jyunlion/stock_analysis/pull/38) | 12-25 11:35 | 12-25 12:49 | 12-25 12:52 | 1 | 第 3 輪使用者測試的 9 個問題全部修正；#38 第一次推送時有一個測試沒過，已補修 |
 
 ## 需要你處理
 - 選擇性：在 FinMind 免費註冊，把 token 存到環境的 Network secrets（網域 `api.finmindtrade.com`、標頭 `Authorization`、值 `Bearer <token>`），下載時間約減半。
