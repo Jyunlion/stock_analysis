@@ -112,7 +112,7 @@
 | 23 | #8、#13 | [#31](https://github.com/Jyunlion/stock_analysis/pull/31)、[#32](https://github.com/Jyunlion/stock_analysis/pull/32) | 12-25 09:41 | 12-25 09:45 | 12-25 09:55 | 0 | 新資料來源 FinMind，解開早年資料與上櫃股票的卡關 |
 | 24 | #13 比較基準、#8 | [#33](https://github.com/Jyunlion/stock_analysis/pull/33)、[#34](https://github.com/Jyunlion/stock_analysis/pull/34) | 12-25 09:56 | 12-25 10:05 | 12-25 10:07 | 0 | 換一批種子後最大回撤 28.9%，略差於 0050；早年發行股數改用 FinMind |
 | 25 | #13、#8 | [#35](https://github.com/Jyunlion/stock_analysis/pull/35)、[#36](https://github.com/Jyunlion/stock_analysis/pull/36) | 12-25 10:16 | 12-25 10:17 | 12-25 11:34 | 0 | 減少上櫃請求數；額度用完時等待而不是略過 |
-| 26 | #29 | [#37](https://github.com/Jyunlion/stock_analysis/pull/37)、[#38](https://github.com/Jyunlion/stock_analysis/pull/38) | 12-25 11:35 | 12-25 12:49 | 12-25 12:52 | 1 | 第 3 輪使用者測試的 9 個問題全部修正；#38 第一次推送時有一個測試沒過，已補修 |
+| 26 | #29 | [#37](https://github.com/Jyunlion/stock_analysis/pull/37)、[#38](https://github.com/Jyunlion/stock_analysis/pull/38) | 12-25 12:35 | 12-25 12:43 | 12-25 12:52 | 0 | 第 3 輪使用者測試的 9 個問題全部修正 |
 
 ## 需要你處理
 - 選擇性：在 FinMind 免費註冊，把 token 存到環境的 Network secrets（網域 `api.finmindtrade.com`、標頭 `Authorization`、值 `Bearer <token>`），下載時間約減半。
