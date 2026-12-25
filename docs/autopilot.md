@@ -122,6 +122,7 @@
 | 27 | #30 | [#39](https://github.com/Jyunlion/stock_analysis/pull/39) | 12-25 12:55 | 12-25 13:00 | 12-25 13:00 | — | 只合併文件 |
 | 28 | #31 | [#40](https://github.com/Jyunlion/stock_analysis/pull/40) | 12-25 12:59 | 12-25 13:38 | 12-25 13:40 | 0 | 零股每多付 0.1%，年化約少 0.5～1 個百分點 |
 | 29 | #32 | [#41](https://github.com/Jyunlion/stock_analysis/pull/41) | 12-25 13:48 | 12-25 13:52 | 12-25 13:55 | 0 | 2016～2021 年 30 種情境全部過關，但穩健性檢查 25 種，未達 26 種 |
+| 30 | #8 備份、#13 下載加速 | [#42](https://github.com/Jyunlion/stock_analysis/pull/42)、[#44](https://github.com/Jyunlion/stock_analysis/pull/44) | 12-25 14:10 | 12-25 15:11 | 12-25 16:02 | 0 | 更正備份還原順序；有 token 時每小時 600 次 |
 
 ## 需要你處理
 - 選擇性：在 FinMind 免費註冊，把 token 存到環境的 Network secrets（網域 `api.finmindtrade.com`、標頭 `Authorization`、值 `Bearer <token>`），下載會快很多：沒有 token 時實際每小時只有約 150 次，上櫃資料約需 28 小時；有 token 每小時 600 次，約 7 小時。
