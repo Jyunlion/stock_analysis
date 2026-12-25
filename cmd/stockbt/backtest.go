@@ -20,6 +20,7 @@ const sealedFrom market.Date = 20250101
 const (
 	initialCash   = 1_000_000
 	minCash       = 10_000
+	maxCore       = 0.5
 	maxOddLotCost = 0.1
 	minTradeRate  = 0.01
 )
@@ -116,8 +117,8 @@ func runBacktest(args []string) error {
 	if *exposure <= 0 || *exposure > 1 {
 		return fmt.Errorf("選股比重必須大於 0 且不超過 1，目前是 %g", *exposure)
 	}
-	if *core < 0 || *core > 0.2 {
-		return fmt.Errorf("0050 的比重必須介於 0 與 0.2，目前是 %g", *core)
+	if *core < 0 || *core > maxCore {
+		return fmt.Errorf("0050 的比重必須介於 0 與 %g，目前是 %g", maxCore, *core)
 	}
 	if err := options.checkSeal(*unseal); err != nil {
 		return err

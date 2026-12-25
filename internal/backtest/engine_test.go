@@ -177,6 +177,13 @@ func TestLeverageAndConcentrationAreRejected(t *testing.T) {
 	if _, err := Run(ds, fixed{"1111": 0.21}, c); err == nil {
 		t.Fatal("overweight position accepted")
 	}
+	ds.Instruments["0050"] = &market.Instrument{Code: "0050", Bars: bars(flat(100, 9)...)}
+	if _, err := Run(ds, fixed{"0050": 0.5}, c); err != nil {
+		t.Fatalf("diversified fund rejected: %v", err)
+	}
+	if _, err := Run(ds, fixed{"0050": 0.51}, c); err == nil {
+		t.Fatal("overweight fund accepted")
+	}
 	c.Limits = Limits{MaxPositions: 5, MaxWeight: 0.6}
 	if _, err := Run(ds, fixed{"1111": 0.6, "2222": 0.6}, c); err == nil {
 		t.Fatal("leverage accepted")

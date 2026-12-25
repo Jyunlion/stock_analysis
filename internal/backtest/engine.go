@@ -52,11 +52,19 @@ func DefaultCosts() Costs {
 type Limits struct {
 	MaxPositions int
 	MaxWeight    float64
+	MaxETFWeight float64
 }
 
-func StockLimits() Limits { return Limits{MaxPositions: 11, MaxWeight: 0.20} }
+func (l Limits) weightOf(in *market.Instrument) float64 {
+	if in.IsETF() {
+		return l.MaxETFWeight
+	}
+	return l.MaxWeight
+}
 
-func SingleAssetLimits() Limits { return Limits{MaxPositions: 1, MaxWeight: 1} }
+func StockLimits() Limits { return Limits{MaxPositions: 11, MaxWeight: 0.20, MaxETFWeight: 0.50} }
+
+func SingleAssetLimits() Limits { return Limits{MaxPositions: 1, MaxWeight: 1, MaxETFWeight: 1} }
 
 type Config struct {
 	Start, End   market.Date
@@ -177,11 +185,12 @@ func (s *simulation) decide(strategy Strategy, day int) (map[string]float64, err
 	}
 	total := 0.0
 	for code, weight := range targets {
-		if math.IsNaN(weight) || weight <= 0 || weight > s.config.Limits.MaxWeight+1e-9 {
-			return nil, fmt.Errorf("%s: weight %.4f of %s is outside limit", s.dataset.Days[day], weight, code)
-		}
-		if _, ok := s.dataset.Instruments[code]; !ok {
+		in, ok := s.dataset.Instruments[code]
+		if !ok {
 			return nil, fmt.Errorf("unknown instrument %s", code)
+		}
+		if math.IsNaN(weight) || weight <= 0 || weight > s.config.Limits.weightOf(in)+1e-9 {
+			return nil, fmt.Errorf("%s: weight %.4f of %s is outside limit", s.dataset.Days[day], weight, code)
 		}
 		total += weight
 	}
