@@ -20,10 +20,14 @@ type Costs struct {
 	ETFTaxRate     float64
 	SlippageRate   float64
 	SlippageTicks  float64
+	OddLotRate     float64
 }
 
-func (c Costs) slippage(price float64, date market.Date, etf bool) float64 {
-	return max(price*c.SlippageRate, c.SlippageTicks*market.TickSize(price, date, etf))
+const boardLot = 1000
+
+func (c Costs) slippage(price, units float64, date market.Date, etf bool) float64 {
+	oddShare := math.Mod(units, boardLot) / units
+	return max(price*c.SlippageRate, c.SlippageTicks*market.TickSize(price, date, etf)) + price*c.OddLotRate*oddShare
 }
 
 func (c Costs) commission(value float64) float64 {
@@ -277,7 +281,7 @@ func (s *simulation) sell(day int, code string, units float64) bool {
 	}
 	held := s.positions[code]
 	units = min(units, held.units)
-	slippage := s.config.Costs.slippage(open, s.dataset.Days[day], s.dataset.Instruments[code].IsETF())
+	slippage := s.config.Costs.slippage(open, units, s.dataset.Days[day], s.dataset.Instruments[code].IsETF())
 	value := units * (open - slippage)
 	fees := s.config.Costs.SellingFees(s.dataset.Instruments[code], value)
 	s.cash += value - fees
@@ -297,14 +301,15 @@ func (s *simulation) buy(day int, code string, budget float64) {
 		s.result.BlockedOrders++
 		return
 	}
-	slippage := s.config.Costs.slippage(open, s.dataset.Days[day], s.dataset.Instruments[code].IsETF())
-	price := open + slippage
+	date, etf := s.dataset.Days[day], s.dataset.Instruments[code].IsETF()
 	budget = min(budget, s.cash)
 	spendable := min(budget/(1+s.config.Costs.CommissionRate), budget-s.config.Costs.MinCommission)
-	units := math.Floor(spendable / price)
+	units := math.Floor(spendable / (open + s.config.Costs.slippage(open, 1, date, etf)))
 	if units < 1 {
 		return
 	}
+	slippage := s.config.Costs.slippage(open, units, date, etf)
+	price := open + slippage
 	value := units * price
 	fees := s.config.Costs.commission(value)
 	s.cash -= value + fees

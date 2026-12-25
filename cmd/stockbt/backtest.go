@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"maps"
+	"math"
 	"os"
 	"slices"
 
@@ -17,13 +18,17 @@ import (
 const sealedFrom market.Date = 20250101
 
 const (
-	initialCash  = 1_000_000
-	minTradeRate = 0.01
+	initialCash   = 1_000_000
+	minCash       = 10_000
+	maxOddLotCost = 0.1
+	minTradeRate  = 0.01
 )
 
 type period struct {
 	dataset    *string
 	start, end *string
+	cash       *float64
+	oddLot     *float64
 }
 
 func periodFlags(flags *flag.FlagSet, start, end string) period {
@@ -31,6 +36,8 @@ func periodFlags(flags *flag.FlagSet, start, end string) period {
 		dataset: flags.String("data", defaultDataset, "資料檔"),
 		start:   flags.String("from", start, "回測起始日期，例如 2023-01-01"),
 		end:     flags.String("to", end, "回測結束日期，例如 2023-12-31"),
+		cash:    flags.Float64("cash", initialCash, "起始資金（元）。資金越少，買零股的比例越高"),
+		oddLot:  flags.Float64("odd-lot-cost", 0, "零股比整張多付的價差比例，0.002 表示買賣各 0.2%。只算不足 1,000 股的部分"),
 	}
 }
 
@@ -43,7 +50,14 @@ func (p period) checkSeal(unseal bool) error {
 }
 
 func (p period) load() (*market.Dataset, backtest.Config, error) {
-	config := backtest.Config{Cash: initialCash, Costs: backtest.DefaultCosts(), MinTradeRate: minTradeRate}
+	if !(*p.cash >= minCash) || math.IsInf(*p.cash, 1) {
+		return nil, backtest.Config{}, fmt.Errorf("起始資金至少要 %d 元，目前是 %.0f", minCash, *p.cash)
+	}
+	if !(*p.oddLot >= 0 && *p.oddLot <= maxOddLotCost) {
+		return nil, backtest.Config{}, fmt.Errorf("零股價差必須介於 0 與 %g，目前是 %g", maxOddLotCost, *p.oddLot)
+	}
+	config := backtest.Config{Cash: *p.cash, Costs: backtest.DefaultCosts(), MinTradeRate: minTradeRate}
+	config.Costs.OddLotRate = *p.oddLot
 	var err error
 	if config.Start, config.End, err = parseRange(*p.start, *p.end); err != nil {
 		return nil, config, err

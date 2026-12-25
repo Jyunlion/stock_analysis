@@ -77,6 +77,7 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 	save(20261228)
 	requireAll(t, output(t, "train", "-from-year", "2023", "-to-year", "2025"), "已訓練 2023～2025 年的模型，每年 60 個")
 	requireAll(t, output(t, "backtest", "-from", "2023-01-01"), "【選股模型】2023-01-02 ～ 2024-12-31", "結論：", "贏過 0050 的機率")
+	requireAll(t, output(t, "backtest", "-from", "2023-01-01", "-cash", "300000"), "期初 300000 元")
 	requireAll(t, output(t, "robustness", "-from", "2023-01-01"), "只用第 16～20 個種子", "整段期間：", "結論：")
 
 	before := output(t, "paper")

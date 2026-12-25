@@ -120,6 +120,22 @@ func TestVerdictWarnsAboutNarrowAndVolatileWins(t *testing.T) {
 	requireAll(t, out.String(), "只贏不到 1 個百分點", "低於 0050 的", "這次從 2023-01-02 才開始買進")
 }
 
+func TestStartingCashMustBeEnoughToTrade(t *testing.T) {
+	for _, cash := range []string{"0", "-5", "NaN", "+Inf", "9999"} {
+		if err := run(context.Background(), []string{"backtest", "-cash=" + cash}); err == nil || !strings.Contains(err.Error(), "起始資金至少要 10000 元") {
+			t.Errorf("cash %s: %v", cash, err)
+		}
+	}
+}
+
+func TestOddLotCostMustBeARealisticFraction(t *testing.T) {
+	for _, cost := range []string{"-0.1", "0.2", "NaN"} {
+		if err := run(context.Background(), []string{"backtest", "-odd-lot-cost=" + cost}); err == nil || !strings.Contains(err.Error(), "零股價差必須介於 0 與 0.1") {
+			t.Errorf("odd lot cost %s: %v", cost, err)
+		}
+	}
+}
+
 func TestShortBacktestGivesNoVerdict(t *testing.T) {
 	short := backtest.Result{InitialCash: 100, Curve: []backtest.Point{{Date: 20241230, Equity: 100}, {Date: 20241231, Equity: 102}}}
 	var out bytes.Buffer
