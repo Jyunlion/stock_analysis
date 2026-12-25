@@ -2,11 +2,11 @@
 
 ## 概觀
 
-單一 Go 命令列程式 `stockbt`，在本機執行。它從證交所與公開資訊觀測站下載原始資料，整理成一個資料檔，再用這個檔案訓練模型與回測。沒有伺服器、資料庫、API 或使用者介面。
+單一 Go 命令列程式 `stockbt`，在本機執行。它從證交所與公開資訊觀測站下載原始資料（證交所缺的行情可用 FinMind 補），整理成一個資料檔，再用這個檔案訓練模型與回測。沒有伺服器、資料庫、API 或使用者介面。
 
 ```mermaid
 flowchart LR
-  A[證交所／公開資訊觀測站] -->|fetch| B[data/raw 原始回應]
+  A[證交所／公開資訊觀測站／FinMind] -->|fetch| B[data/raw 原始回應]
   B -->|build| C[data/dataset.gob]
   C -->|train| M[data/models.gob]
   C -->|benchmark、backtest、robustness、paper| D[回測報告]

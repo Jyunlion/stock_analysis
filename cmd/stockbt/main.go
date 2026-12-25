@@ -5,12 +5,14 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"log/slog"
 	"os"
 	"os/signal"
 	"strings"
 	"syscall"
 	"time"
 
+	"github.com/jyunlion/stock_analysis/internal/archive"
 	"github.com/jyunlion/stock_analysis/internal/market"
 	"github.com/jyunlion/stock_analysis/internal/source"
 )
@@ -82,7 +84,7 @@ func fetch(ctx context.Context, args []string) error {
 	dir := flags.String("raw", "data/raw", "原始資料資料夾")
 	fromText := flags.String("from", firstDate, "起始日期")
 	toText := flags.String("to", latestCompleteDay(time.Now()).String(), "結束日期，預設是資料已經完整的最近一天")
-	only := flags.String("only", "reference,quote,issued,flow,revenue", "要下載的資料，以逗號分隔")
+	only := flags.String("only", "reference,quote,issued,flow,revenue", "要下載的資料，以逗號分隔；另有 history：證交所每日行情抓不到時，改從 FinMind 逐檔補（每小時最多 300 檔）")
 	interval := flags.Duration("interval", 3*time.Second, "每次請求的最短間隔")
 	cooldown := flags.Duration("cooldown", 45*time.Minute, "被網站擋下後先等多久再續傳，每次加倍，連續 3 次仍被擋就停止；0 表示直接停止")
 	if err := parseFlags(flags, args); err != nil {
@@ -120,6 +122,17 @@ func fetch(ctx context.Context, args []string) error {
 			items = source.ReferenceItems(from, to)
 		case "quote":
 			items = source.QuoteItems(days)
+		case "history":
+			codes, err := archive.HistoryCodes(client, days)
+			if err != nil {
+				return err
+			}
+			slog.Info("history plan", "codes", len(codes))
+			patient := source.NewClient(*dir, max(*interval, source.HistoryInterval))
+			patient.Cooldown = *cooldown
+			if err := patient.FetchAll(ctx, source.HistoryItems(codes, from, to)); err != nil {
+				return err
+			}
 		case "issued":
 			items = source.IssuedItems(days)
 		case "flow":

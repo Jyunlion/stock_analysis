@@ -19,14 +19,31 @@ type Reader interface {
 }
 
 type Coverage struct {
-	MissingQuotes   []market.Date
-	MissingIssued   []string
-	MissingFlows    []string
-	MissingRevenues []string
+	MissingQuotes    []market.Date
+	MissingHistories []string
+	FilledQuotes     []market.Date
+	MissingIssued    []string
+	MissingFlows     []string
+	MissingRevenues  []string
 }
 
 func (c Coverage) Complete() bool {
 	return len(c.MissingQuotes)+len(c.MissingIssued)+len(c.MissingFlows)+len(c.MissingRevenues) == 0
+}
+
+func (c *Coverage) settleFilled(days []market.Date, quotes [][]source.Quote) {
+	if len(c.MissingHistories) > 0 {
+		return
+	}
+	var unfilled []market.Date
+	for _, date := range c.MissingQuotes {
+		if day := sort.Search(len(days), func(i int) bool { return days[i] >= date }); len(quotes[day]) > 0 {
+			c.FilledQuotes = append(c.FilledQuotes, date)
+		} else {
+			unfilled = append(unfilled, date)
+		}
+	}
+	c.MissingQuotes = unfilled
 }
 
 func Build(reader Reader, from, to market.Date) (*market.Dataset, Coverage, error) {
@@ -44,6 +61,12 @@ func Build(reader Reader, from, to market.Date) (*market.Dataset, Coverage, erro
 	}
 	if len(missing) == len(days) {
 		return nil, coverage, errors.New("no quotes downloaded")
+	}
+	if len(missing) > 0 {
+		if coverage.MissingHistories, err = fillQuotes(reader, days, quotes, coverage.MissingQuotes); err != nil {
+			return nil, coverage, err
+		}
+		coverage.settleFilled(days, quotes)
 	}
 	ds := &market.Dataset{Days: days, Instruments: map[string]*market.Instrument{}}
 	addQuotes(ds, quotes)
@@ -107,7 +130,9 @@ func addQuotes(ds *market.Dataset, quotes [][]source.Quote) {
 				}
 				ds.Instruments[quote.Code] = in
 			}
-			in.Name = quote.Name
+			if quote.Name != "" {
+				in.Name = quote.Name
+			}
 			for in.FirstDay+len(in.Bars) < day {
 				in.Bars = append(in.Bars, market.Bar{})
 			}
@@ -250,12 +275,16 @@ func addRevenues(ds *market.Dataset, reader Reader, from, to market.Date) ([]str
 	return missing, nil
 }
 
-func addDelistings(ds *market.Dataset, reader Reader) error {
+func readDelistings(reader Reader) ([]source.Delisting, error) {
 	body, err := reader.Read("delisting/all")
 	if err != nil {
-		return err
+		return nil, err
 	}
-	delistings, err := source.ParseDelistings(body)
+	return source.ParseDelistings(body)
+}
+
+func addDelistings(ds *market.Dataset, reader Reader) error {
+	delistings, err := readDelistings(reader)
 	if err != nil {
 		return err
 	}
