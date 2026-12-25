@@ -25,6 +25,7 @@ var featureGroups = []struct {
 	{"trust", []string{"trust_flow_"}},
 	{"dealer", []string{"dealer_flow_"}},
 	{"revenue", []string{"revenue_"}},
+	{"value", []string{"book_", "equity_return"}},
 }
 
 func FeatureGroups() []string {

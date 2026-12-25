@@ -12,6 +12,8 @@ const (
 	flowDays      = 60
 	neutralRank   = 0.5
 	maxRevenueLag = 3
+	maxBookLag    = 5
+	oneYear       = 10000
 )
 
 var FeatureNames = []string{
@@ -21,6 +23,7 @@ var FeatureNames = []string{
 	"foreign_flow_5", "foreign_flow_20", "foreign_flow_60",
 	"trust_flow_5", "trust_flow_20", "trust_flow_60", "dealer_flow_20",
 	"revenue_growth_1", "revenue_growth_3", "revenue_growth_12", "revenue_acceleration", "revenue_to_high_12", "revenue_to_price",
+	"book_to_price", "equity_return", "equity_return_change", "book_growth",
 }
 
 type CrossSection struct {
@@ -53,6 +56,7 @@ func rawFeatures(view market.View, code string) ([]float64, bool) {
 	values = append(values, liquidityFeatures(view.Turnovers(code, 120), capital)...)
 	values = append(values, flowFeatures(view, code, issued)...)
 	values = append(values, revenueFeatures(view.Revenues(code), int(view.Date())/100, capital)...)
+	values = append(values, valueFeatures(view.ValuationsBeforeToday(code), view.DateBefore(maxBookLag), capital)...)
 	return values, true
 }
 
@@ -142,6 +146,23 @@ func revenueFeatures(revenues []market.Revenue, currentMonth int, capital float6
 		year += revenue.Amount
 	}
 	return []float64{growth(1), growth(3), growth(12), growth(3) - growth(12), ratio(recent[11].Amount, high), ratio(year, capital)}
+}
+
+func valueFeatures(valuations []market.Valuation, oldest market.Date, capital float64) []float64 {
+	missing := math.NaN()
+	if len(valuations) == 0 || valuations[len(valuations)-1].Date < oldest {
+		return []float64{missing, missing, missing, missing}
+	}
+	latest := valuations[len(valuations)-1]
+	profitability := latest.Earnings / latest.Book
+	values := []float64{ratio(latest.Book, capital), profitability, missing, missing}
+	later := sort.Search(len(valuations), func(i int) bool { return valuations[i].Date > latest.Date-oneYear })
+	if later > 0 {
+		past := valuations[later-1]
+		values[2] = profitability - past.Earnings/past.Book
+		values[3] = latest.Book / past.Book
+	}
+	return values
 }
 
 func monthsBetween(from, to int) int { return (to/100-from/100)*12 + to%100 - from%100 }

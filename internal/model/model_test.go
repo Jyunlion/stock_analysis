@@ -56,6 +56,7 @@ func corruptFrom(ds *market.Dataset, day int) {
 		}
 		in.Actions = append(in.Actions, market.Action{Date: ds.Days[day], PrevClose: 100, Reference: 20})
 		in.Shares = append(in.Shares, market.ShareCount{Date: ds.Days[day], Issued: 5})
+		in.Valuations = append(in.Valuations, market.Valuation{Date: ds.Days[day], Book: 7, Earnings: 3})
 		in.Revenues = append(in.Revenues, market.Revenue{Month: 202012, Amount: 9, YearAgo: 1, AvailableOn: ds.Days[day]})
 	}
 }
@@ -70,6 +71,33 @@ func TestFeaturesIgnoreFutureData(t *testing.T) {
 	}
 	if reflect.DeepEqual(want.Rows, Extract(market.NewView(corrupted, 285), rule).Rows) {
 		t.Fatal("corruption had no visible effect, the test proves nothing")
+	}
+}
+
+func TestValueFeaturesCompareWithOneYearEarlier(t *testing.T) {
+	history := []market.Valuation{{Date: 20190103, Book: 50, Earnings: 1}, {Date: 20190110, Book: 80, Earnings: 8}, {Date: 20190117, Book: 90, Earnings: 9}, {Date: 20200115, Book: 100, Earnings: 15}}
+	got := valueFeatures(history, 20200110, 200)
+	for i, want := range []float64{0.5, 0.15, 0.05, 1.25} {
+		if math.Abs(got[i]-want) > 1e-12 {
+			t.Fatalf("got %v", got)
+		}
+	}
+	if got := valueFeatures(history[3:], 20200110, 200); math.IsNaN(got[1]) || !math.IsNaN(got[2]) || !math.IsNaN(got[3]) {
+		t.Fatalf("a stock without last year's data: got %v", got)
+	}
+	for _, value := range valueFeatures(history, 20200116, 200) {
+		if !math.IsNaN(value) {
+			t.Fatal("stale valuations were used")
+		}
+	}
+}
+
+func TestValuationPublishedTodayIsNotVisible(t *testing.T) {
+	ds := syntheticMarket(300)
+	in := ds.Instruments["1101"]
+	in.Valuations = []market.Valuation{{Date: ds.Days[279], Book: 1}, {Date: ds.Days[280], Book: 2}}
+	if got := market.NewView(ds, 280).ValuationsBeforeToday("1101"); len(got) != 1 || got[0].Book != 1 {
+		t.Fatalf("got %v", got)
 	}
 }
 
