@@ -125,3 +125,24 @@ func TestEndOfNextMonthCrossesYear(t *testing.T) {
 		t.Fatalf("got %d", got)
 	}
 }
+
+func TestRegisteredFinMindUsersDownloadFasterWithTheirToken(t *testing.T) {
+	sent := ""
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sent = r.Header.Get("Authorization")
+		_, _ = w.Write([]byte("good"))
+	}))
+	defer server.Close()
+	for _, c := range []struct {
+		token, header string
+		interval      time.Duration
+	}{{"", "", 12 * time.Second}, {"abc", "Bearer abc", 6 * time.Second}} {
+		client := NewFinMindClient(t.TempDir(), time.Second, c.token)
+		if client.interval != c.interval {
+			t.Errorf("token %q: interval %s want %s", c.token, client.interval, c.interval)
+		}
+		if _, err := client.get(context.Background(), server.URL); err != nil || sent != c.header {
+			t.Errorf("token %q: header %q err %v", c.token, sent, err)
+		}
+	}
+}
