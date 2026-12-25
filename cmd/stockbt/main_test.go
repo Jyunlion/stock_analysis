@@ -116,7 +116,7 @@ func TestVerdictWarnsAboutNarrowAndVolatileWins(t *testing.T) {
 		return result
 	}
 	var out bytes.Buffer
-	printVerdict(&out, curve(1.02, 0.98073), curve(1.01, 0.99042))
+	printVerdict(&out, curve(1.02, 0.98078), curve(1.01, 0.99042))
 	requireAll(t, out.String(), "只贏不到 1 個百分點", "低於 0050 的", "這次從 2023-01-02 才開始買進")
 }
 
