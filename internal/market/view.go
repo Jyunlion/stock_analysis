@@ -35,6 +35,13 @@ func (v View) MarketCap(code string) (float64, bool) {
 	return issued * bar.Close, ok
 }
 
+func (v View) Industry(code string) string {
+	if in := v.dataset.Instruments[code]; in != nil {
+		return in.Industry
+	}
+	return ""
+}
+
 func (v View) IssuedShares(code string) (float64, bool) {
 	in, ok := v.dataset.Instruments[code]
 	if !ok {

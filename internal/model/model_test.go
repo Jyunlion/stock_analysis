@@ -1,6 +1,7 @@
 package model
 
 import (
+	"maps"
 	"math"
 	"path/filepath"
 	"reflect"
@@ -164,9 +165,29 @@ func TestPortfolioKeepsHoldingUntilItFallsBelowKeepRank(t *testing.T) {
 	ranking := &fixedRanking{{"A", "B", "C", "D"}, {"C", "D", "A", "B"}, {"C", "D", "B", "A"}}
 	portfolio := &Portfolio{Ranker: ranking, Positions: 2, KeepRank: 3, Exposure: 0.8}
 	for week, want := range []map[string]float64{{"A": 0.4, "B": 0.4}, {"A": 0.4, "C": 0.4}, {"C": 0.4, "D": 0.4}} {
-		if got := portfolio.Targets(market.View{}); !reflect.DeepEqual(got, want) {
+		if got := portfolio.Targets(market.NewView(&market.Dataset{Days: []market.Date{20240102}}, 0)); !reflect.DeepEqual(got, want) {
 			t.Fatalf("week %d: got %v want %v", week, got, want)
 		}
+	}
+}
+
+func TestPortfolioCapsStocksPerIndustry(t *testing.T) {
+	ds := &market.Dataset{Days: []market.Date{20240102}, Instruments: map[string]*market.Instrument{}}
+	for code, industry := range map[string]string{"A": "半導體業", "B": "半導體業", "C": "航運業", "D": "半導體業", "E": "", "F": "", "G": ""} {
+		ds.Instruments[code] = &market.Instrument{Code: code, Industry: industry}
+	}
+	ranking := &fixedRanking{{"A", "B", "D", "C", "E", "F", "G"}, {"D", "B", "A", "C", "E", "F", "G"}, {"D", "B", "A", "C", "E", "F", "G"}}
+	portfolio := &Portfolio{Ranker: ranking, Positions: 5, KeepRank: 3, MaxPerIndustry: 2, Exposure: 1}
+	chosen := func() []string { return slices.Sorted(maps.Keys(portfolio.Targets(market.NewView(ds, 0)))) }
+	if got, want := chosen(), []string{"A", "B", "C", "E", "F"}; !slices.Equal(got, want) {
+		t.Fatalf("unclassified stocks must not be capped: got %v want %v", got, want)
+	}
+	if got, want := chosen(), []string{"A", "B", "C", "E", "F"}; !slices.Equal(got, want) {
+		t.Fatalf("holdings count against the cap: got %v want %v", got, want)
+	}
+	portfolio.MaxPerIndustry = 0
+	if got, want := chosen(), []string{"A", "B", "C", "D", "E"}; !slices.Equal(got, want) {
+		t.Fatalf("no cap: got %v want %v", got, want)
 	}
 }
 
@@ -256,7 +277,7 @@ func TestFixedYearUsesOneModelForEveryTestedYear(t *testing.T) {
 func TestIdleCashGoesToCoreWithoutLeverage(t *testing.T) {
 	for exposure, wantCore := range map[float64]float64{0.7: 0.2, 0.9: 0.1, 1: 0} {
 		portfolio := &Portfolio{Ranker: &fixedRanking{{"A", "B"}}, Positions: 2, KeepRank: 2, Exposure: exposure, Core: Core{Code: "0050", MaxWeight: 0.2}}
-		targets := portfolio.Targets(market.View{})
+		targets := portfolio.Targets(market.NewView(&market.Dataset{Days: []market.Date{20240102}}, 0))
 		if math.Abs(targets["0050"]-wantCore) > 1e-9 || math.Abs(targets["A"]-exposure/2) > 1e-9 {
 			t.Fatalf("exposure %v: %v", exposure, targets)
 		}

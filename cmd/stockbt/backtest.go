@@ -110,12 +110,16 @@ func runBacktest(args []string) error {
 	exposure := flags.Float64("exposure", 0.8, "買進模型選股的資金比重，大於 0 且不超過 1，0.8 表示 80%（只用於 model 與 rule）")
 	core := flags.Float64("core", 0.2, "用閒置現金持有 0050 的比重上限，0 表示保留現金（只用於 model 與 rule）")
 	trendFilter := flags.Bool("trend-filter", true, "0050 跌破 200 日均線時持股減半（只用於 model 與 rule）")
+	industryCap := flags.Int("industry-cap", 0, "進階：新買進時同一產業最多持有幾檔，0 表示不限（只用於 model 與 rule）")
 	unseal := flags.Bool("unseal", false, "解除封存期間，只能在策略定案後使用一次")
 	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
 	if *exposure <= 0 || *exposure > 1 {
 		return fmt.Errorf("選股比重必須大於 0 且不超過 1，目前是 %g", *exposure)
+	}
+	if *industryCap < 0 {
+		return fmt.Errorf("同一產業的檔數不能是負數，目前是 %d", *industryCap)
 	}
 	if *core < 0 || *core > maxCore {
 		return fmt.Errorf("0050 的比重必須介於 0 與 %g，目前是 %g", maxCore, *core)
@@ -127,6 +131,11 @@ func runBacktest(args []string) error {
 	if err != nil {
 		return err
 	}
+	if *industryCap > 0 {
+		if err := requireIndustries(ds); err != nil {
+			return err
+		}
+	}
 	chosen, label, err := chooseStrategy(*name, selection, config)
 	if err != nil {
 		return err
@@ -134,6 +143,7 @@ func runBacktest(args []string) error {
 	if portfolio, ok := chosen.(*model.Portfolio); ok {
 		portfolio.Exposure = *exposure
 		portfolio.Core.MaxWeight = *core
+		portfolio.MaxPerIndustry = *industryCap
 		if !*trendFilter {
 			portfolio.Filter = model.TrendFilter{}
 		}

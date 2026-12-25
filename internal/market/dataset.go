@@ -40,6 +40,7 @@ type Revenue struct {
 type Instrument struct {
 	Code       string
 	Name       string
+	Industry   string
 	FirstDay   int
 	Bars       []Bar
 	Actions    []Action
