@@ -110,8 +110,10 @@
 | 22 | #28 計畫 | [#30](https://github.com/Jyunlion/stock_analysis/pull/30) | 12-25 08:00 | 12-25 08:04 | 12-25 08:04 | — | 只合併文件 |
 | 23 | #8、#13 | [#31](https://github.com/Jyunlion/stock_analysis/pull/31)、[#32](https://github.com/Jyunlion/stock_analysis/pull/32) | 12-25 09:41 | 12-25 09:45 | 12-25 09:55 | 0 | 新資料來源 FinMind，解開早年資料與上櫃股票的卡關 |
 | 24 | #13 比較基準、#8 | [#33](https://github.com/Jyunlion/stock_analysis/pull/33)、[#34](https://github.com/Jyunlion/stock_analysis/pull/34) | 12-25 09:56 | 12-25 10:05 | 12-25 10:07 | 0 | 換一批種子後最大回撤 28.9%，略差於 0050；早年發行股數改用 FinMind |
+| 25 | #13、#8 | [#35](https://github.com/Jyunlion/stock_analysis/pull/35)、[#36](https://github.com/Jyunlion/stock_analysis/pull/36) | 12-25 10:16 | 12-25 10:17 | 12-25 11:34 | 0 | 減少上櫃請求數；額度用完時等待而不是略過 |
 
 ## 需要你處理
+- 選擇性：在 FinMind 免費註冊，把 token 存到環境的 Network secrets（網域 `api.finmindtrade.com`、標頭 `Authorization`、值 `Bearer <token>`），下載時間約減半。
 - 不急：未來開戶時，優先選電子下單折扣高、零股每筆最低 1 元的券商。手續費 2.8 折約讓年化多 1.4 個百分點，整理見 `docs/research-updates.md`。
 
 ## 提案（未實作）
