@@ -51,8 +51,12 @@ func otcCandidates(reader Reader, days []market.Date) (map[string]otcCandidate, 
 			candidates[code] = otcCandidate{name, exchangedOn}
 		}
 	}
+	transferred, err := transferredCodes(reader)
+	if err != nil {
+		return nil, err
+	}
 	for code, known := range official {
-		if known.first > days[0] {
+		if known.first > days[0] && transferred[code] {
 			add(code, known.name, known.first)
 		}
 	}
@@ -75,6 +79,18 @@ func otcCandidates(reader Reader, days []market.Date) (map[string]otcCandidate, 
 		}
 	}
 	return candidates, nil
+}
+
+func transferredCodes(reader Reader) (map[string]bool, error) {
+	rows, err := readRows(reader, source.ListingKey, source.ParseListings)
+	if err != nil {
+		return nil, err
+	}
+	transferred := map[string]bool{}
+	for _, row := range rows {
+		transferred[row.Code] = transferred[row.Code] || row.FromOTC
+	}
+	return transferred, nil
 }
 
 func sortedKeys[T any](items map[string]T) []string { return slices.Sorted(maps.Keys(items)) }
