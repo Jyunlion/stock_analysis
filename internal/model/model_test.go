@@ -57,6 +57,7 @@ func corruptFrom(ds *market.Dataset, day int) {
 		in.Actions = append(in.Actions, market.Action{Date: ds.Days[day], PrevClose: 100, Reference: 20})
 		in.Shares = append(in.Shares, market.ShareCount{Date: ds.Days[day], Issued: 5})
 		in.Valuations = append(in.Valuations, market.Valuation{Date: ds.Days[day], Book: 7, Earnings: 3})
+		in.Margins = append(in.Margins, market.Margin{Date: ds.Days[day-1], Long: 9e6, Short: 1, Limit: 1e7})
 		in.Revenues = append(in.Revenues, market.Revenue{Month: 202012, Amount: 9, YearAgo: 1, AvailableOn: ds.Days[day]})
 	}
 }
@@ -98,6 +99,27 @@ func TestValuationPublishedTodayIsNotVisible(t *testing.T) {
 	in.Valuations = []market.Valuation{{Date: ds.Days[279], Book: 1}, {Date: ds.Days[280], Book: 2}}
 	if got := market.NewView(ds, 280).ValuationsBeforeToday("1101"); len(got) != 1 || got[0].Book != 1 {
 		t.Fatalf("got %v", got)
+	}
+}
+
+func TestMarginFeaturesNeedYesterdaysBalance(t *testing.T) {
+	ds := syntheticMarket(300)
+	in := ds.Instruments["1101"]
+	for _, day := range []int{255, 260, 265, 270, 275, 280} {
+		in.Margins = append(in.Margins, market.Margin{Date: ds.Days[day], Long: float64(day) * 100, Short: 2750, Limit: 1e5})
+	}
+	issued := 1e6
+	got := marginFeatures(market.NewView(ds, 280), "1101", issued)
+	want := []float64{0.0275, 0.002, 0.275, 0.1}
+	for i := range want {
+		if math.Abs(got[i]-want[i]) > 1e-12 {
+			t.Fatalf("got %v want %v", got, want)
+		}
+	}
+	for _, value := range marginFeatures(market.NewView(ds, 295), "1101", issued) {
+		if !math.IsNaN(value) {
+			t.Fatal("stale balances were used")
+		}
 	}
 }
 

@@ -119,7 +119,7 @@ func orderTiming(result backtest.Result) string {
 
 var groupLabels = map[string]string{
 	"momentum": "股價走勢", "volatility": "波動程度", "trading": "成交熱度", "size": "公司規模",
-	"foreign": "外資買賣", "trust": "投信買賣", "dealer": "自營商買賣", "revenue": "月營收", "value": "淨值與獲利",
+	"foreign": "外資買賣", "trust": "投信買賣", "dealer": "自營商買賣", "revenue": "月營收", "value": "淨值與獲利", "margin": "融資融券",
 }
 
 func describeReasons(reasons []model.Reason) string {

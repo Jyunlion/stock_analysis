@@ -184,3 +184,13 @@ func (v View) ValuationsBeforeToday(code string) []Valuation {
 	end := sort.Search(len(in.Valuations), func(i int) bool { return in.Valuations[i].Date >= today })
 	return append([]Valuation(nil), in.Valuations[:end]...)
 }
+
+func (v View) MarginsBeforeToday(code string, count int) []Margin {
+	in, ok := v.dataset.Instruments[code]
+	if !ok {
+		return nil
+	}
+	today := v.Date()
+	end := sort.Search(len(in.Margins), func(i int) bool { return in.Margins[i].Date >= today })
+	return append([]Margin(nil), in.Margins[max(0, end-count):end]...)
+}

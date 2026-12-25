@@ -21,6 +21,7 @@ func build(args []string) error {
 	partial := flags.Bool("allow-missing", false, "資料沒下載完也照樣建立")
 	otc := flags.Bool("otc", false, "加入上櫃股票，要先執行 stockbt fetch -only otc")
 	valuation := flags.Bool("valuation", false, "加入淨值與獲利，要先執行 stockbt fetch -only valuation")
+	margin := flags.Bool("margin", false, "加入融資融券，要先執行 stockbt fetch -only margin")
 	verbose := flags.Bool("v", false, "列出每一筆異常")
 	if err := parseFlags(flags, args); err != nil {
 		return err
@@ -58,6 +59,16 @@ func build(args []string) error {
 		fmt.Printf("淨值與獲利：還沒下載的股票 %d 檔\n", len(missing))
 		if len(missing) > 0 && !*partial {
 			return fmt.Errorf("淨值與獲利還沒下載完，請先執行 stockbt fetch -only valuation，或加上 --allow-missing")
+		}
+	}
+	if *margin {
+		missing, err := archive.AddMargins(ds, reader)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("融資融券：還沒下載的股票 %d 檔\n", len(missing))
+		if len(missing) > 0 && !*partial {
+			return fmt.Errorf("融資融券還沒下載完，請先執行 stockbt fetch -only margin，或加上 --allow-missing")
 		}
 	}
 	printAudit(archive.Inspect(ds), ds, *verbose)
