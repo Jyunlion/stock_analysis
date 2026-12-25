@@ -47,6 +47,8 @@ func TestCommonMistakesAreExplained(t *testing.T) {
 		{[]string{"backtest", "-form", "2022-01-01"}, "沒有 -form 這個參數"},
 		{[]string{"backtest", "-from"}, "-from 後面少了值"},
 		{[]string{"backtest", "-exposure", "abc"}, `-exposure 的值 "abc" 不正確`},
+		{[]string{"backtest", "-tranches", "9"}, "分批數必須介於 1 與 5"},
+		{[]string{"backtest", "-industry-cap", "-1"}, "同一產業的檔數不能是負數"},
 		{[]string{"backtest", "-trend-filter=maybe"}, `-trend-filter 的值 "maybe" 不正確`},
 		{[]string{"backtest", "-from", "2024/01/01"}, "2024-01-31 這種格式"},
 		{[]string{"benchmark", "-from", "2023-01-01", "-to", "2020-01-01"}, "請對調"},
