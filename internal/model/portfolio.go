@@ -100,13 +100,15 @@ func (w *WalkForward) rankWith(view market.View, year int) []string {
 	return rankedCodes(section.Codes, scores)
 }
 
-func standardize(values []float64) []float64 {
-	n, sum, squares := float64(len(values)), 0.0, 0.0
-	for _, value := range values {
+func standardize(values []float64) []float64 { return standardizeLike(values, values) }
+
+func standardizeLike(values, population []float64) []float64 {
+	n, sum, squares := float64(len(population)), 0.0, 0.0
+	for _, value := range population {
 		sum += value
 	}
 	mean := sum / n
-	for _, value := range values {
+	for _, value := range population {
 		squares += (value - mean) * (value - mean)
 	}
 	deviation := math.Sqrt(squares / n)

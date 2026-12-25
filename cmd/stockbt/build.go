@@ -17,8 +17,9 @@ func build(args []string) error {
 	raw := flags.String("raw", "data/raw", "原始資料資料夾")
 	output := flags.String("out", defaultDataset, "輸出的資料檔")
 	fromText := flags.String("from", firstDate, "起始日期")
-	toText := flags.String("to", time.Now().AddDate(0, 0, -1).Format("2006-01-02"), "結束日期")
+	toText := flags.String("to", latestCompleteDay(time.Now()).String(), "結束日期，預設是資料已經完整的最近一天")
 	partial := flags.Bool("allow-missing", false, "資料沒下載完也照樣建立")
+	otc := flags.Bool("otc", false, "加入上櫃股票，要先執行 stockbt fetch -only otc")
 	verbose := flags.Bool("v", false, "列出每一筆異常")
 	if err := parseFlags(flags, args); err != nil {
 		return err
@@ -27,14 +28,23 @@ func build(args []string) error {
 	if err != nil {
 		return err
 	}
-	ds, coverage, err := archive.Build(source.NewClient(*raw, 0), from, to)
+	reader := source.NewClient(*raw, 0)
+	ds, coverage, err := archive.Build(reader, from, to)
 	if err != nil {
 		return err
 	}
 	fmt.Printf("缺少的檔案：每日行情 %d、發行股數 %d、三大法人 %d、月營收 %d\n",
 		len(coverage.MissingQuotes), len(coverage.MissingIssued), len(coverage.MissingFlows), len(coverage.MissingRevenues))
+	if len(coverage.FilledQuotes)+len(coverage.MissingHistories) > 0 {
+		fmt.Printf("每日行情改用 FinMind 逐檔資料補上：%d 天，還沒下載的股票 %d 檔\n", len(coverage.FilledQuotes), len(coverage.MissingHistories))
+	}
 	if !coverage.Complete() && !*partial {
 		return fmt.Errorf("資料還沒下載完，請先執行 stockbt fetch，或加上 --allow-missing")
+	}
+	if *otc {
+		if err := addOTC(ds, reader, *partial); err != nil {
+			return err
+		}
 	}
 	printAudit(archive.Inspect(ds), ds, *verbose)
 	return archive.Save(*output, ds)

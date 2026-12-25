@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/jyunlion/stock_analysis/internal/gbdt"
@@ -280,6 +281,38 @@ func TestIdleCashGoesToCoreWithoutLeverage(t *testing.T) {
 		targets := portfolio.Targets(market.View{})
 		if math.Abs(targets["0050"]-wantCore) > 1e-9 || math.Abs(targets["A"]-exposure/2) > 1e-9 {
 			t.Fatalf("exposure %v: %v", exposure, targets)
+		}
+	}
+}
+
+func TestExplainNamesTheGroupThatDrivesTheScore(t *testing.T) {
+	ds := syntheticMarket(300)
+	momentum := slices.Index(FeatureNames, "return_60")
+	models := &WalkForward{Universe: smallConfig().Universe, Seeds: 1, Members: map[int][]*gbdt.Model{2021: {{Trees: []gbdt.Tree{{Nodes: []gbdt.Node{
+		{Feature: momentum, Threshold: 0.8, Left: 1, Right: 2}, {Value: 0}, {Value: 1},
+	}}}}}}}
+	view := market.NewView(ds, 280)
+	ranked := models.rankWith(view, 2021)
+	best, worst := ranked[0], ranked[len(ranked)-1]
+	reasons := models.Explain(view, 2021, []string{best, worst})
+	if len(reasons) != 2 || reasons[best][0].Group != "momentum" || reasons[best][0].Score <= 0 || reasons[best][1].Score != 0 {
+		t.Fatalf("got %+v", reasons)
+	}
+	if reasons[worst][0].Score != 0 {
+		t.Fatalf("a stock below the threshold got credit: %+v", reasons[worst])
+	}
+}
+
+func TestEveryFeatureBelongsToExactlyOneGroup(t *testing.T) {
+	for _, name := range FeatureNames {
+		groups := 0
+		for _, group := range featureGroups {
+			if slices.ContainsFunc(group.prefixes, func(prefix string) bool { return strings.HasPrefix(name, prefix) }) {
+				groups++
+			}
+		}
+		if groups != 1 {
+			t.Errorf("%s is in %d groups", name, groups)
 		}
 	}
 }
