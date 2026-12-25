@@ -249,3 +249,20 @@ func TestOddsOfBeatingFollowTheHistoricalEdge(t *testing.T) {
 		t.Error("a short history gave an estimate")
 	}
 }
+
+func TestWeeklyReturnsCompoundToTheTotal(t *testing.T) {
+	result := Result{Curve: []Point{
+		{Date: 20261228, Equity: 100}, {Date: 20261229, Equity: 110}, {Date: 20261231, Equity: 121},
+		{Date: 20270104, Equity: 60.5}, {Date: 20270105, Equity: 121},
+	}}
+	weeks := Weekly(result)
+	if len(weeks) != 2 || weeks[0].End != 20261231 || weeks[1].End != 20270105 {
+		t.Fatalf("%+v", weeks)
+	}
+	if math.Abs(weeks[0].Return-0.21) > 1e-12 || math.Abs(weeks[1].Return) > 1e-12 {
+		t.Fatalf("%+v", weeks)
+	}
+	if len(Weekly(Result{})) != 0 {
+		t.Fatal("empty result has weeks")
+	}
+}

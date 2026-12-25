@@ -76,18 +76,32 @@ type YearReturn struct {
 	Return float64
 }
 
+type PeriodReturn struct {
+	End    market.Date
+	Return float64
+}
+
 func Yearly(result Result) []YearReturn {
 	var years []YearReturn
+	for _, period := range periods(result, func(a, b market.Date) bool { return int(a)/10000 == int(b)/10000 }) {
+		years = append(years, YearReturn{int(period.End) / 10000, period.Return})
+	}
+	return years
+}
+
+func Weekly(result Result) []PeriodReturn { return periods(result, market.Date.SameWeek) }
+
+func periods(result Result, same func(a, b market.Date) bool) []PeriodReturn {
+	var found []PeriodReturn
 	if len(result.Curve) == 0 {
-		return years
+		return found
 	}
 	base := result.Curve[0].Equity
 	for i, point := range result.Curve {
-		year := int(point.Date) / 10000
-		if i+1 == len(result.Curve) || int(result.Curve[i+1].Date)/10000 != year {
-			years = append(years, YearReturn{year, point.Equity/base - 1})
+		if i+1 == len(result.Curve) || !same(point.Date, result.Curve[i+1].Date) {
+			found = append(found, PeriodReturn{point.Date, point.Equity/base - 1})
 			base = point.Equity
 		}
 	}
-	return years
+	return found
 }
