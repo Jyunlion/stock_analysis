@@ -202,13 +202,14 @@ type Core struct {
 }
 
 type Portfolio struct {
-	Ranker    Ranker
-	Positions int
-	KeepRank  int
-	Exposure  float64
-	Filter    TrendFilter
-	Core      Core
-	held      map[string]bool
+	Ranker         Ranker
+	Positions      int
+	KeepRank       int
+	MaxPerIndustry int
+	Exposure       float64
+	Filter         TrendFilter
+	Core           Core
+	held           map[string]bool
 }
 
 func NewPortfolio(ranker Ranker) *Portfolio {
@@ -216,7 +217,7 @@ func NewPortfolio(ranker Ranker) *Portfolio {
 }
 
 func (p *Portfolio) Targets(view market.View) map[string]float64 {
-	p.held = p.choose(p.Ranker.Rank(view))
+	p.held = p.choose(view, p.Ranker.Rank(view))
 	targets := map[string]float64{}
 	multiplier := p.Filter.Multiplier(view)
 	if weight := p.Exposure * multiplier / float64(p.Positions); weight > 0 {
@@ -230,18 +231,24 @@ func (p *Portfolio) Targets(view market.View) map[string]float64 {
 	return targets
 }
 
-func (p *Portfolio) choose(ranked []string) map[string]bool {
-	chosen := map[string]bool{}
+func (p *Portfolio) choose(view market.View, ranked []string) map[string]bool {
+	chosen, sameIndustry := map[string]bool{}, map[string]int{}
 	for _, code := range ranked[:min(p.KeepRank, len(ranked))] {
 		if p.held[code] {
 			chosen[code] = true
+			sameIndustry[view.Industry(code)]++
 		}
 	}
 	for _, code := range ranked {
 		if len(chosen) >= p.Positions {
 			break
 		}
+		industry := view.Industry(code)
+		if chosen[code] || p.MaxPerIndustry > 0 && industry != "" && sameIndustry[industry] >= p.MaxPerIndustry {
+			continue
+		}
 		chosen[code] = true
+		sameIndustry[industry]++
 	}
 	return chosen
 }

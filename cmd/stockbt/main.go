@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -84,7 +85,7 @@ func fetch(ctx context.Context, args []string) error {
 	dir := flags.String("raw", "data/raw", "原始資料資料夾")
 	fromText := flags.String("from", firstDate, "起始日期")
 	toText := flags.String("to", latestCompleteDay(time.Now()).String(), "結束日期，預設是資料已經完整的最近一天")
-	only := flags.String("only", "reference,quote,issued,flow,revenue", "要下載的資料，以逗號分隔；另有 history 與 history-shares：證交所每日行情與發行股數抓不到時，改從 FinMind 逐檔補（每小時最多 300 檔）；otc：從 FinMind 下載上櫃股票，約 15 小時")
+	only := flags.String("only", "reference,quote,issued,flow,revenue", "要下載的資料，以逗號分隔；另有 history 與 history-shares：證交所每日行情與發行股數抓不到時，改從 FinMind 逐檔補（每小時最多 300 檔）；industry：從 FinMind 下載產業分類；otc：從 FinMind 下載上櫃股票，約 15 小時")
 	interval := flags.Duration("interval", 3*time.Second, "每次請求的最短間隔；weekly 固定用 20 秒，比較不會被擋")
 	cooldown := flags.Duration("cooldown", 45*time.Minute, "被網站擋下後先等多久再續傳，每次加倍，連續 3 次仍被擋就停止；0 表示直接停止")
 	if err := parseFlags(flags, args); err != nil {
@@ -114,7 +115,7 @@ func fetch(ctx context.Context, args []string) error {
 	}
 	for _, kind := range strings.Split(*only, ",") {
 		var items []source.Item
-		if kind != "reference" && kind != "revenue" {
+		if !slices.Contains([]string{"reference", "revenue", "industry"}, kind) {
 			if err := loadDays(); err != nil {
 				return err
 			}
@@ -139,6 +140,10 @@ func fetch(ctx context.Context, args []string) error {
 			}
 		case "otc":
 			if err := fetchOTC(ctx, finmind, days); err != nil {
+				return err
+			}
+		case "industry":
+			if err := finmind.FetchAll(ctx, source.IndustryItems(to)); err != nil {
 				return err
 			}
 		case "issued":

@@ -26,7 +26,7 @@ func syntheticMarket(from, to market.Date, holidays ...market.Date) *market.Data
 		codes = append(codes, fmt.Sprintf("%d", 1101+n))
 	}
 	for n, code := range codes {
-		in := &market.Instrument{Code: code, Name: "測試" + code, Shares: []market.ShareCount{{Date: from, Issued: 1e8 * float64(n+1)}}}
+		in := &market.Instrument{Code: code, Name: "測試" + code, Industry: fmt.Sprintf("產業%d", n%8), Shares: []market.ShareCount{{Date: from, Issued: 1e8 * float64(n+1)}}}
 		price := 50.0
 		for day := range ds.Days {
 			price *= 1 + 0.0003 + 0.01*math.Sin(float64(day*(n+3)))

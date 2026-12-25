@@ -113,7 +113,28 @@ func Build(reader Reader, from, to market.Date) (*market.Dataset, Coverage, erro
 	if err := addDelistings(ds, reader); err != nil {
 		return nil, coverage, err
 	}
+	if err := addIndustries(ds, reader); err != nil {
+		return nil, coverage, err
+	}
 	return ds, coverage, ds.Validate()
+}
+
+func addIndustries(ds *market.Dataset, reader Reader) error {
+	if !reader.Cached(source.IndustryKey) {
+		return nil
+	}
+	body, err := reader.Read(source.IndustryKey)
+	if err != nil {
+		return err
+	}
+	industries, err := source.ParseIndustries(body)
+	if err != nil {
+		return fmt.Errorf("parse %s: %w", source.IndustryKey, err)
+	}
+	for code, in := range ds.Instruments {
+		in.Industry = industries[code]
+	}
+	return nil
 }
 
 func readItems[T any](reader Reader, items []source.Item, parse func([]byte) ([]T, error)) ([][]T, []string, error) {
