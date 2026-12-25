@@ -117,6 +117,17 @@ func TestSlippageIsAtLeastTheConfiguredTicks(t *testing.T) {
 	}
 }
 
+func TestOddLotsCostExtraOnlyBeyondWholeLots(t *testing.T) {
+	in := &market.Instrument{Code: "1111", Bars: bars(flat(100, 9)...)}
+	costs := Costs{OddLotRate: 0.01}
+	result := run(t, dataset(in), byDate{days[0]: {"1111": 0.25}, days[1]: {}}, config(costs))
+	units := math.Floor(250_000 / 101.0)
+	odd := units - 2000
+	if want := 2 * odd * 100 * 0.01; math.Abs(result.Costs-want) > 1e-6 || math.Abs(1_000_000-finalEquity(result)-want) > 1e-6 {
+		t.Fatalf("costs=%v lost=%v want %v", result.Costs, 1_000_000-finalEquity(result), want)
+	}
+}
+
 func TestLimitUpBlocksBuying(t *testing.T) {
 	prices := flat(110, 9)
 	prices[0] = [2]float64{100, 100}
