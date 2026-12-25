@@ -47,7 +47,7 @@
 | 25 | 模擬交易 | 功能 | 身為投資人，我想要看到模型為什麼選這檔股票，以便判斷合不合理 | 中 | 低 | 完成 | [#27](https://github.com/Jyunlion/stock_analysis/pull/27) |
 | 26 | 風險與投組 | 最佳化 | 身為投資人，我想要大盤轉弱時不必賣股票也能避險，以便少付成本、保留選股優勢 | 高 | 低 | 完成（報酬變好但最大回撤略差於 0050，不採用） | [#28](https://github.com/Jyunlion/stock_analysis/pull/28) |
 | 27 | 風險與投組 | 最佳化 | 身為投資人，我想要在收盤時就成交，以便不被隔夜跳空吃掉優勢 | 高 | 中 | 完成（收盤前沒有當晚公布的資料，沒有差別，不採用） | [#29](https://github.com/Jyunlion/stock_analysis/pull/29) |
-| 28 | 模型與訊號 | 最佳化 | 身為投資人，我想要模型也學過 2008～2012 年的市場，以便遇到大跌時更可靠 | 高 | 低 | 進行中（已建好 2008 年起的資料檔，訓練比較中，條件見 `docs/plans/2026-12-25-longer-training-history.md`） | [#49](https://github.com/Jyunlion/stock_analysis/pull/49) |
+| 28 | 模型與訊號 | 最佳化 | 身為投資人，我想要模型也學過 2008～2012 年的市場，以便遇到大跌時更可靠 | 高 | 低 | 完成（不採用，多出的報酬是換股日運氣，見 `docs/plans/2026-12-25-longer-training-history.md`） | [#49](https://github.com/Jyunlion/stock_analysis/pull/49) |
 | 29 | 模擬交易 | 功能 | 身為投資人，我想要報告先告訴我這週輸贏、要不要動作、下次哪天執行，並對照每週與 0050 的差距，以便下班後幾分鐘看完 | 高 | 低 | 完成 | [#37](https://github.com/Jyunlion/stock_analysis/pull/37)、[#38](https://github.com/Jyunlion/stock_analysis/pull/38) |
 | 30 | 風險與投組 | 最佳化 | 身為投資人，我想要月營收一公布就換股，以便不讓最重要的訊號放到週末 | 高 | 低 | 完成（年化差距在雜訊內、最大回撤變差，不採用） | [#39](https://github.com/Jyunlion/stock_analysis/pull/39) |
 | 31 | 驗證 | 品質 | 身為投資人，我想要回測計入零股比整張多付的價差，並能換成自己的資金規模，以便知道實際能賺多少 | 高 | 低 | 進行中（參數已加上；還要從證交所零股行情單抽查 2024 年中小型股的價差，再決定預設值） | [#40](https://github.com/Jyunlion/stock_analysis/pull/40) |
@@ -127,7 +127,7 @@
 | 30 | #8 備份、#13 下載加速 | [#42](https://github.com/Jyunlion/stock_analysis/pull/42)、[#44](https://github.com/Jyunlion/stock_analysis/pull/44) | 12-25 14:10 | 12-25 15:11 | 12-25 16:02 | 0 | 更正備份還原順序；有 token 時每小時 600 次 |
 | 31 | #34 產業分類、亂數對照組 | [#45](https://github.com/Jyunlion/stock_analysis/pull/45)、[#46](https://github.com/Jyunlion/stock_analysis/pull/46) | 12-25 16:07 | 12-25 16:26 | 12-25 16:28 | 0 | 每個產業最多 3 檔通過條件，但旁邊的設定不支持，預設不變 |
 | 32 | #35 | [#47](https://github.com/Jyunlion/stock_analysis/pull/47) | 12-25 17:02 | 12-25 17:08 | 12-25 17:10 | 0 | 換股日的運氣就能讓年化差 10 個百分點 |
-| 33 | #8、#28 資料檔 | [#48](https://github.com/Jyunlion/stock_analysis/pull/48)、[#49](https://github.com/Jyunlion/stock_analysis/pull/49) | 12-25 18:35 | 12-25 18:41 | 12-25 18:47 | 0 | 2008～2012 年檢驗六個版本都未過關，停止微調，改測新資料 |
+| 33 | #8、#28 | [#48](https://github.com/Jyunlion/stock_analysis/pull/48)、[#49](https://github.com/Jyunlion/stock_analysis/pull/49)、[#50](https://github.com/Jyunlion/stock_analysis/pull/50) | 12-25 18:35 | 12-25 18:41 | 12-25 18:47 | 0 | 2008～2012 年檢驗六個版本都未過關，停止微調，改測新資料 |
 
 ## 需要你處理
 - 選擇性：在 FinMind 免費註冊，把 token 存到環境的 Network secrets（網域 `api.finmindtrade.com`、標頭 `Authorization`、值 `Bearer <token>`），下載會快很多：沒有 token 時實際每小時只有約 150 次，上櫃資料約需 28 小時；有 token 每小時 600 次，約 7 小時。
