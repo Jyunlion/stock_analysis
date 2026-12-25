@@ -98,7 +98,7 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 		t.Errorf("official record is marked as a trial:\n%s", official)
 	}
 	requireAll(t, output(t, "paper", "-from", "2026-12-30"), "從 2026-12-30 才開始的另一次試算")
-	if err := saveReport("reports"); err != nil {
+	if err := saveReport("reports", ""); err != nil {
 		t.Fatal(err)
 	}
 	if saved, err := os.ReadFile("reports/2027-01-04.txt"); err != nil || !strings.HasSuffix(output(t, "paper"), string(saved)) {
