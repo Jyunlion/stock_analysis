@@ -284,3 +284,20 @@ func TestWeeklyReturnsCompoundToTheTotal(t *testing.T) {
 		t.Fatal("empty result has weeks")
 	}
 }
+
+type everyDay struct{ calls int }
+
+func (e *everyDay) Targets(market.View) map[string]float64 {
+	e.calls++
+	return map[string]float64{"1111": 1}
+}
+
+func (e *everyDay) DecidesDaily() bool { return true }
+
+func TestDailyStrategyDecidesAfterEveryClose(t *testing.T) {
+	strategy := &everyDay{}
+	run(t, dataset(&market.Instrument{Code: "1111", Bars: bars(flat(10, len(days))...)}), strategy, config(Costs{}))
+	if strategy.calls != len(days) {
+		t.Fatalf("decided %d times in %d days", strategy.calls, len(days))
+	}
+}

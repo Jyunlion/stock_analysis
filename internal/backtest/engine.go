@@ -13,6 +13,11 @@ type Strategy interface {
 	Targets(view market.View) map[string]float64
 }
 
+type DailyStrategy interface {
+	Strategy
+	DecidesDaily() bool
+}
+
 type Costs struct {
 	CommissionRate float64
 	MinCommission  float64
@@ -63,6 +68,11 @@ func (l Limits) weightOf(in *market.Instrument) float64 {
 }
 
 func StockLimits() Limits { return Limits{MaxPositions: 11, MaxWeight: 0.20, MaxETFWeight: 0.50} }
+
+func (l Limits) Staggered(tranches int) Limits {
+	l.MaxPositions *= tranches
+	return l
+}
 
 func SingleAssetLimits() Limits { return Limits{MaxPositions: 1, MaxWeight: 1, MaxETFWeight: 1} }
 
@@ -145,6 +155,8 @@ func Run(ds *market.Dataset, strategy Strategy, config Config) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
+	daily, ok := strategy.(DailyStrategy)
+	everyDay := ok && daily.DecidesDaily()
 	s.record(first)
 	for day := first + 1; day <= last; day++ {
 		s.applyActions(day)
@@ -153,7 +165,7 @@ func Run(ds *market.Dataset, strategy Strategy, config Config) (Result, error) {
 		targets = nil
 		s.markToClose(day)
 		s.record(day)
-		if s.isLastTradingDayOfWeek(day) {
+		if everyDay || s.isLastTradingDayOfWeek(day) {
 			if targets, err = s.decide(strategy, day); err != nil {
 				return Result{}, err
 			}
