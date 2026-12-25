@@ -19,7 +19,7 @@ var featureGroups = []struct {
 }{
 	{"momentum", []string{"return_", "distance_"}},
 	{"volatility", []string{"volatility_", "max_daily_return_"}},
-	{"trading", []string{"turnover_"}},
+	{"trading", []string{"turnover_", "trade_size_", "closing_imbalance_", "close_location_", "daily_range_", "price_impact_"}},
 	{"size", []string{"market_cap"}},
 	{"foreign", []string{"foreign_flow_"}},
 	{"trust", []string{"trust_flow_"}},

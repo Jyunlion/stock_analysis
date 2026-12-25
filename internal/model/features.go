@@ -21,6 +21,7 @@ var FeatureNames = []string{
 	"foreign_flow_5", "foreign_flow_20", "foreign_flow_60",
 	"trust_flow_5", "trust_flow_20", "trust_flow_60", "dealer_flow_20",
 	"revenue_growth_1", "revenue_growth_3", "revenue_growth_12", "revenue_acceleration", "revenue_to_high_12", "revenue_to_price",
+	"trade_size_20_120", "closing_imbalance_20", "close_location_20", "daily_range_20", "price_impact_20",
 }
 
 type CrossSection struct {
@@ -53,6 +54,7 @@ func rawFeatures(view market.View, code string) ([]float64, bool) {
 	values = append(values, liquidityFeatures(view.Turnovers(code, 120), capital)...)
 	values = append(values, flowFeatures(view, code, issued)...)
 	values = append(values, revenueFeatures(view.Revenues(code), int(view.Date())/100, capital)...)
+	values = append(values, tradingFeatures(view.RecentBars(code, 120), closes[len(closes)-21:])...)
 	return values, true
 }
 
@@ -142,6 +144,41 @@ func revenueFeatures(revenues []market.Revenue, currentMonth int, capital float6
 		year += revenue.Amount
 	}
 	return []float64{growth(1), growth(3), growth(12), growth(3) - growth(12), ratio(recent[11].Amount, high), ratio(year, capital)}
+}
+
+func tradingFeatures(bars []market.Bar, closes []float64) []float64 {
+	var size, longSize, imbalance, location, dayRange, impact average
+	recent := len(bars) - 20
+	for i, bar := range bars {
+		if !bar.Traded() || bar.Trades <= 0 {
+			continue
+		}
+		longSize.add(bar.Turnover / bar.Trades)
+		if i < recent {
+			continue
+		}
+		size.add(bar.Turnover / bar.Trades)
+		if quoted := bar.BidVolume + bar.AskVolume; quoted > 0 {
+			imbalance.add((bar.BidVolume - bar.AskVolume) / quoted)
+		}
+		if bar.High > bar.Low {
+			location.add((bar.Close - bar.Low) / (bar.High - bar.Low))
+		}
+		dayRange.add(math.Log(bar.High / bar.Low))
+		impact.add(math.Abs(closes[i-recent+1]/closes[i-recent]-1) / bar.Turnover)
+	}
+	return []float64{size.over(10) / longSize.over(60), imbalance.over(10), location.over(10), dayRange.over(10), impact.over(10)}
+}
+
+type average struct{ sum, count float64 }
+
+func (a *average) add(value float64) { a.sum, a.count = a.sum+value, a.count+1 }
+
+func (a *average) over(minimum float64) float64 {
+	if a.count < minimum {
+		return math.NaN()
+	}
+	return a.sum / a.count
 }
 
 func monthsBetween(from, to int) int { return (to/100-from/100)*12 + to%100 - from%100 }

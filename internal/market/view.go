@@ -174,3 +174,15 @@ func (v View) Flows(code string, count int) []Flow {
 	start := max(0, end-count)
 	return append([]Flow(nil), in.Flows[start:end]...)
 }
+
+func (v View) RecentBars(code string, days int) []Bar {
+	bars := make([]Bar, days)
+	in, ok := v.dataset.Instruments[code]
+	if !ok {
+		return bars
+	}
+	for i := range bars {
+		bars[i], _ = in.BarAt(v.day - days + 1 + i)
+	}
+	return bars
+}
