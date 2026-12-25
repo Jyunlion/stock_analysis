@@ -30,10 +30,10 @@
 | 6 | 模型與訊號 | 最佳化 | 身為投資人，我想要更多模型一起評分，以便結果不受亂數種子影響 | 高 | 低 | 完成 | [#3](https://github.com/Jyunlion/stock_analysis/pull/3) |
 | 7 | 風險與投組 | 最佳化 | 身為投資人，我想要降低換股成本，以便成本較高時仍贏過 0050 | 中 | 中 | 完成（降低換股頻率無效，改以閒置現金持有 0050 提高報酬） | [#5](https://github.com/Jyunlion/stock_analysis/pull/5) |
 | 10 | 風險與投組 | 最佳化 | 身為投資人，我想要更大的最大回撤餘裕，以便換種子或成本提高時仍不比 0050 差 | 高 | 中 | 暫停（第一輪無效，見 `docs/model.md`；2022～2024 年不宜再看，等 #8 的新期間） | [#6](https://github.com/Jyunlion/stock_analysis/pull/6) |
-| 8 | 驗證 | 功能 | 身為投資人，我想要把歷史資料往前補到 2005 年，以便用含金融海嘯的全新期間檢驗策略 | 高 | 高 | 進行中（檢驗規則見 `docs/plans/2026-12-25-older-history-check.md`，2026-12-25 08:04 恢復，從 2009-03-03 續抓，順利時還要約 12 小時。中斷時用 `stockbt fetch -from 2008-01-01 -to 2012-05-01 -interval 40s` 續傳；被擋會自動等待再續傳。2008-01-02 ～ 2008-11-20 的行情已檢查，沒有無法解釋的跳空） | [#7](https://github.com/Jyunlion/stock_analysis/pull/7) |
+| 8 | 驗證 | 功能 | 身為投資人，我想要把歷史資料往前補到 2005 年，以便用含金融海嘯的全新期間檢驗策略 | 高 | 高 | 進行中（2009-03-04 起的行情改從 FinMind 逐檔補，證交所另抓月營收與發行股數，兩邊都從 09:43～09:51 開始，約 3 小時。中斷時續傳：`stockbt fetch -only history -from 2008-01-01 -to 2012-05-02` 與 `stockbt fetch -only revenue,issued -from 2008-01-01 -to 2012-05-02 -interval 40s`。檢驗規則見 `docs/plans/2026-12-25-older-history-check.md`） | [#7](https://github.com/Jyunlion/stock_analysis/pull/7) |
 | 11 | 模型與訊號 | 最佳化 | 身為投資人，我想要模型用更多資料學習（更大的選股範圍、更常重新訓練），以便選股更準 | 高 | 中 | 完成（選股範圍不再限市值前 300 大；更常重訓無效） | [#9](https://github.com/Jyunlion/stock_analysis/pull/9) |
 | 12 | 風險與投組 | 品質 | 身為投資人，我想要回測的滑價依跳動單位計算，以便成績接近實際能賺到的錢 | 高 | 低 | 完成 | [#10](https://github.com/Jyunlion/stock_analysis/pull/10) |
-| 13 | 模型與訊號 | 功能 | 身為投資人，我想要把上櫃股票納入訓練與選股，以便多約 800 檔可學、可挑 | 高 | 高 | 待辦（等擁有者允許連線 www.tpex.org.tw） | |
+| 13 | 模型與訊號 | 功能 | 身為投資人，我想要把上櫃股票納入訓練與選股，以便多約 800 檔可學、可挑 | 高 | 高 | 進行中（改用 FinMind，不需要櫃買中心網站；早年行情下載完後執行 `stockbt fetch -only otc -to 2024-12-31`，約 16 小時，採用條件見 `docs/plans/2026-12-25-otc-stocks.md`） | [#32](https://github.com/Jyunlion/stock_analysis/pull/32) |
 | 15 | 模擬交易 | 功能 | 身為投資人，我想要 `stockbt paper` 直接列出下一個交易日要買賣哪些股票、各幾股，以便照著做 | 高 | 低 | 完成 | [#15](https://github.com/Jyunlion/stock_analysis/pull/15) |
 | 16 | 驗證 | 品質 | 身為投資人，我想要系統依日期套用 2027-07-05 起的新升降單位，以便模擬交易跨過那天也正確 | 高 | 低 | 完成 | [#16](https://github.com/Jyunlion/stock_analysis/pull/16) |
 | 17 | 驗證 | 最佳化 | 身為投資人，我想要回測在 20 秒內跑完，以便快速比較 | 中 | 低 | 完成（57 秒 → 13 秒） | [#17](https://github.com/Jyunlion/stock_analysis/pull/17) |
@@ -81,6 +81,7 @@
 | 2026-12-25 | 滑價改為 0.1% 或一個跳動單位的較大者 | 低價股的跳動單位常超過 0.1%，原本太樂觀；年化 22.5% → 21.0% | [#10](https://github.com/Jyunlion/stock_analysis/pull/10) |
 | 2026-12-25 | 不使用公開資訊觀測站的季財報彙總表 | 缺少後來下市的公司，會偷看未來 | [#11](https://github.com/Jyunlion/stock_analysis/pull/11) |
 | 2026-12-25 | 拉長預測天數平均報酬較高，仍依事先寫好的條件放棄 | 2022～2024 年幾乎沒有進步，表示在同一段六年資料上繼續挑設定效果有限；之後優先取得新資料（#8、#13） | [#14](https://github.com/Jyunlion/stock_analysis/pull/14) |
+| 2026-12-25 | 新增資料來源 FinMind，補早年行情與上櫃股票 | 證交所反覆限速。擁有者已核准連線；52 檔、11,021 筆重疊資料與證交所完全相同 | [#31](https://github.com/Jyunlion/stock_analysis/pull/31) |
 
 ## 批次紀錄
 | 批次 | 需求 | PR | 開始 | 開 PR | 合併 | CI 失敗次數 | 備註 |
@@ -106,9 +107,10 @@
 | 19 | #8 決策規則、#25 | [#26](https://github.com/Jyunlion/stock_analysis/pull/26)、[#27](https://github.com/Jyunlion/stock_analysis/pull/27) | 12-25 05:56 | 12-25 05:58 | 12-25 05:59 | 0 | 選股主要靠月營收，其次是股價走勢 |
 | 20 | #26 | [#28](https://github.com/Jyunlion/stock_analysis/pull/28) | 12-25 05:59 | 12-25 06:13 | 12-25 06:13 | — | 選股能力穩定，優勢流失在成本與大盤濾網；只合併文件 |
 | 21 | #27 | [#29](https://github.com/Jyunlion/stock_analysis/pull/29) | 12-25 07:03 | 12-25 07:08 | 12-25 07:08 | — | 只合併文件 |
+| 22 | #28 計畫 | [#30](https://github.com/Jyunlion/stock_analysis/pull/30) | 12-25 08:00 | 12-25 08:04 | 12-25 08:04 | — | 只合併文件 |
+| 23 | #8、#13 | [#31](https://github.com/Jyunlion/stock_analysis/pull/31)、[#32](https://github.com/Jyunlion/stock_analysis/pull/32) | 12-25 09:41 | 12-25 09:45 | 12-25 09:55 | 0 | 新資料來源 FinMind，解開早年資料與上櫃股票的卡關 |
 
 ## 需要你處理
-- 允許環境連線 `www.tpex.org.tw`（櫃買中心），才能下載上櫃股票資料。
 - 不急：未來開戶時，優先選電子下單折扣高、零股每筆最低 1 元的券商。手續費 2.8 折約讓年化多 1.4 個百分點，整理見 `docs/research-updates.md`。
 
 ## 提案（未實作）
