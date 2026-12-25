@@ -43,11 +43,12 @@ func TestCommonMistakesAreExplained(t *testing.T) {
 		want string
 	}{
 		{[]string{"backtest", "2022-01-01"}, `看不懂 "2022-01-01"`},
-		{[]string{"backtest", "-trend-filter", "false"}, "開關要寫成"},
+		{[]string{"backtest", "-unseal", "false"}, "開關要寫成"},
+		{[]string{"backtest", "-risk", "maybe"}, "這種減碼方式"},
 		{[]string{"backtest", "-form", "2022-01-01"}, "沒有 -form 這個參數"},
 		{[]string{"backtest", "-from"}, "-from 後面少了值"},
 		{[]string{"backtest", "-exposure", "abc"}, `-exposure 的值 "abc" 不正確`},
-		{[]string{"backtest", "-trend-filter=maybe"}, `-trend-filter 的值 "maybe" 不正確`},
+		{[]string{"backtest", "-unseal=maybe"}, `-unseal 的值 "maybe" 不正確`},
 		{[]string{"backtest", "-from", "2024/01/01"}, "2024-01-31 這種格式"},
 		{[]string{"benchmark", "-from", "2023-01-01", "-to", "2020-01-01"}, "請對調"},
 		{[]string{"build", "-from", "2023/01/01"}, "2024-01-31 這種格式"},
