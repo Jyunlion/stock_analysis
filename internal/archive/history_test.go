@@ -93,3 +93,39 @@ func TestHistoryCodesIncludeStocksDelistedInsideTheGap(t *testing.T) {
 		t.Fatalf("%v", codes)
 	}
 }
+
+func TestBuildStartsHistoryOnPublishedListingDay(t *testing.T) {
+	files := sampleWithGap()
+	files["listing/all"] = `{"stat":"OK","fields":["公司代號","公司簡稱","股票上市買賣日期"],"data":[["3333","新股","113.01.05"],["6666","更早","099.01.05"]]}`
+	ds, _, err := Build(files, 20240103, 20240108)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := ds.Instruments["3333"]; got.FirstDay != 2 {
+		t.Fatalf("%+v", got)
+	}
+	days, _ := files.TradingDays(0, 0)
+	if codes, err := HistoryCodes(files, days); err != nil || !reflect.DeepEqual(codes, []string{"1111", "2222", "3333"}) {
+		t.Fatalf("%v %v", codes, err)
+	}
+}
+
+func TestBuildFillsMissingIssuedShares(t *testing.T) {
+	files := sampleWithGap()
+	files["issued/20240103"] = `{"stat":"OK","fields":["證券代號","發行股數"],"data":[["1111","700"]]}`
+	shares := func(rows ...string) string { return `{"status":200,"data":[` + strings.Join(rows, ",") + `]}` }
+	files["history-shares/1111"] = shares(`{"date":"2024-01-03","NumberOfSharesIssued":1}`, `{"date":"2024-01-04","NumberOfSharesIssued":800}`, `{"date":"2024-01-05","NumberOfSharesIssued":800}`, `{"date":"2024-01-08","NumberOfSharesIssued":900}`)
+	files["history-shares/2222"] = shares()
+	_, coverage, err := Build(files, 20240103, 20240108)
+	if err != nil || len(coverage.MissingIssued) == 0 {
+		t.Fatalf("incomplete history accepted: %+v %v", coverage, err)
+	}
+	files["history-shares/3333"] = shares(`{"date":"2024-01-05","NumberOfSharesIssued":50}`)
+	ds, coverage, err := Build(files, 20240103, 20240108)
+	if err != nil || len(coverage.MissingIssued) != 0 || len(coverage.FilledIssued) == 0 {
+		t.Fatalf("%+v %v", coverage, err)
+	}
+	if got := ds.Instruments["1111"].Shares; !reflect.DeepEqual(got, []market.ShareCount{{Date: 20240103, Issued: 700}, {Date: 20240104, Issued: 800}, {Date: 20240108, Issued: 900}}) {
+		t.Fatalf("%+v", got)
+	}
+}

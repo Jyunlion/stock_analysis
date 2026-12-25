@@ -174,7 +174,7 @@ func liquidOTC(reader Reader, days []market.Date) ([]otcStock, []string, error) 
 			missing = append(missing, key)
 			continue
 		}
-		history, err := readRows(reader, key, func(body []byte) ([]source.HistoryBar, error) { return source.ParseHistory(body, stock.code) })
+		history, err := readHistory(reader, key, stock.code)
 		if err != nil {
 			return nil, nil, err
 		}

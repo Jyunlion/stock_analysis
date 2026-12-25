@@ -13,6 +13,12 @@ type HistoryBar struct {
 
 func HistoryKey(code string) string { return "history/" + code }
 
+func HistorySharesKey(code string) string { return "history-shares/" + code }
+
+func HistorySharesItems(codes []string, from, to market.Date) []Item {
+	return shareItems(HistorySharesKey, codes, from, to)
+}
+
 func HistoryItems(codes []string, from, to market.Date) []Item {
 	return priceItems(HistoryKey, codes, from, to)
 }
@@ -27,6 +33,18 @@ func priceItems(key func(string) string, codes []string, from, to market.Date) [
 				_, err := ParseHistory(body, code)
 				return ignoreNoData(err)
 			},
+		})
+	}
+	return items
+}
+
+func shareItems(key func(string) string, codes []string, from, to market.Date) []Item {
+	items := make([]Item, 0, len(codes))
+	for _, code := range codes {
+		items = append(items, Item{
+			Key:      key(code),
+			URL:      finmindQuery("TaiwanStockShareholding", code, from, to),
+			Validate: checkRows(ParseShareHistory),
 		})
 	}
 	return items

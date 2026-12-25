@@ -1,8 +1,6 @@
 package archive
 
 import (
-	"errors"
-	"fmt"
 	"sort"
 
 	"github.com/jyunlion/stock_analysis/internal/market"
@@ -72,6 +70,17 @@ func officialListings(reader Reader, days []market.Date, quotes [][]source.Quote
 			listed.see(row.Code, "", date)
 		}
 	}
+	if reader.Cached(source.ListingKey) {
+		rows, err := readRows(reader, source.ListingKey, source.ParseListings)
+		if err != nil {
+			return nil, err
+		}
+		for _, row := range rows {
+			if row.Date > days[0] && row.Date <= days[len(days)-1] {
+				listed.see(row.Code, row.Name, row.Date)
+			}
+		}
+	}
 	delistings, err := readDelistings(reader)
 	if err != nil {
 		return nil, err
@@ -100,13 +109,9 @@ func fillQuotes(reader Reader, days []market.Date, quotes [][]source.Quote, miss
 			absent = append(absent, code)
 			continue
 		}
-		body, err := reader.Read(source.HistoryKey(code))
+		history, err := readHistory(reader, source.HistoryKey(code), code)
 		if err != nil {
 			return nil, err
-		}
-		history, err := source.ParseHistory(body, code)
-		if err != nil && !errors.Is(err, source.ErrNoData) {
-			return nil, fmt.Errorf("parse %s: %w", source.HistoryKey(code), err)
 		}
 		known := listed[code]
 		for _, row := range history {
@@ -118,4 +123,44 @@ func fillQuotes(reader Reader, days []market.Date, quotes [][]source.Quote, miss
 		}
 	}
 	return absent, nil
+}
+
+func readHistory(reader Reader, key, code string) ([]source.HistoryBar, error) {
+	return readRows(reader, key, func(body []byte) ([]source.HistoryBar, error) { return source.ParseHistory(body, code) })
+}
+
+func fillShares(ds *market.Dataset, reader Reader, first, last market.Date) ([]string, error) {
+	var absent []string
+	for _, code := range sortedKeys(ds.Instruments) {
+		in := ds.Instruments[code]
+		if ds.Days[in.FirstDay] > last || ds.Days[in.FirstDay+len(in.Bars)-1] < first {
+			continue
+		}
+		key := source.HistorySharesKey(code)
+		if !reader.Cached(key) {
+			absent = append(absent, key)
+			continue
+		}
+		counts, err := readRows(reader, key, source.ParseShareHistory)
+		if err != nil {
+			return nil, err
+		}
+		in.Shares = mergeShares(in.Shares, changedShares(counts), first, last)
+	}
+	return absent, nil
+}
+
+func mergeShares(official, history []market.ShareCount, first, last market.Date) []market.ShareCount {
+	known := map[market.Date]bool{}
+	for _, count := range official {
+		known[count.Date] = true
+	}
+	merged := official
+	for _, count := range history {
+		if count.Date >= first && count.Date <= last && !known[count.Date] {
+			merged = append(merged, count)
+		}
+	}
+	sort.Slice(merged, func(i, j int) bool { return merged[i].Date < merged[j].Date })
+	return merged
 }

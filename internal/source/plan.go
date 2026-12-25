@@ -20,6 +20,8 @@ const firstFlowDay market.Date = 20120502
 
 const FirstReductionDay market.Date = 20110101
 
+const ListingKey = "listing/all"
+
 const firstForeignRevenueMonth = 201001
 
 func HasForeignRevenues(month int) bool { return month >= firstForeignRevenueMonth }
@@ -64,6 +66,15 @@ func ReferenceItems(from, to market.Date) []Item {
 			return err
 		},
 	}}
+	items = append(items, Item{
+		Key:     ListingKey,
+		Settled: to,
+		URL:     exchangeURL + "/company/newlisting?response=json",
+		Validate: func(body []byte) error {
+			_, err := ParseListings(body)
+			return err
+		},
+	})
 	for year := int(from) / 10000; year <= int(to)/10000; year++ {
 		for kind, path := range actionPaths {
 			if kind == "reduction" && year < int(FirstReductionDay)/10000 {
