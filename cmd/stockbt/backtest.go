@@ -20,6 +20,7 @@ const sealedFrom market.Date = 20250101
 const (
 	initialCash   = 1_000_000
 	minCash       = 10_000
+	maxCore       = 0.5
 	maxOddLotCost = 0.1
 	minTradeRate  = 0.01
 )
@@ -106,8 +107,8 @@ func runBacktest(args []string) error {
 	selection := modelSelection{file: modelFile}
 	selection.year = flags.Int("model-year", 0, "進階：整段期間都用這一年的模型，0 表示每年用各自的模型。用來檢驗訓練資料以外的年份")
 	selection.seedGroup = flags.Int("seed-group", 0, "進階：只用第幾組種子（每組 5 個），0 表示全部")
-	exposure := flags.Float64("exposure", 0.8, "買進模型選股的資金比重，大於 0 且不超過 1，0.8 表示 80%（只用於 model 與 rule）")
-	core := flags.Float64("core", 0.2, "用閒置現金持有 0050 的比重上限，0 表示保留現金（只用於 model 與 rule）")
+	exposure := flags.Float64("exposure", 0.7, "買進模型選股的資金比重，大於 0 且不超過 1，0.7 表示 70%（只用於 model 與 rule）")
+	core := flags.Float64("core", 0.3, "用閒置現金持有 0050 的比重上限，0 表示保留現金（只用於 model 與 rule）")
 	trendFilter := flags.Bool("trend-filter", true, "0050 跌破 200 日均線時持股減半（只用於 model 與 rule）")
 	unseal := flags.Bool("unseal", false, "解除封存期間，只能在策略定案後使用一次")
 	if err := parseFlags(flags, args); err != nil {
@@ -116,8 +117,8 @@ func runBacktest(args []string) error {
 	if *exposure <= 0 || *exposure > 1 {
 		return fmt.Errorf("選股比重必須大於 0 且不超過 1，目前是 %g", *exposure)
 	}
-	if *core < 0 || *core > 0.2 {
-		return fmt.Errorf("0050 的比重必須介於 0 與 0.2，目前是 %g", *core)
+	if *core < 0 || *core > maxCore {
+		return fmt.Errorf("0050 的比重必須介於 0 與 %g，目前是 %g", maxCore, *core)
 	}
 	if err := options.checkSeal(*unseal); err != nil {
 		return err
