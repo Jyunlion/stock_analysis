@@ -39,7 +39,7 @@
 | 17 | 驗證 | 最佳化 | 身為投資人，我想要回測在 20 秒內跑完，以便快速比較 | 中 | 低 | 完成（57 秒 → 13 秒） | [#17](https://github.com/Jyunlion/stock_analysis/pull/17) |
 | 18 | 驗證 | 功能 | 身為投資人，我想要看到未來 1 年與 3 年贏過 0050 的估計機率，以便知道要有多少耐心 | 高 | 低 | 完成（1 年約 56%、3 年約 60%） | [#18](https://github.com/Jyunlion/stock_analysis/pull/18) |
 | 19 | 驗證 | 功能 | 身為投資人，我想要用 2016 年的模型回測更早的年份，以便資料一到就能照事先寫好的規則檢驗 | 高 | 低 | 完成 | [#19](https://github.com/Jyunlion/stock_analysis/pull/19) |
-| 20 | 模型與訊號 | 功能 | 身為投資人，我想要模型參考融資融券餘額，以便多一種和股價不同來源的訊號 | 高 | 中 | 進行中（程式在 `feat/margin-signals` 分支，已改用 FinMind，等 #13 下載完再用該分支的 `fetch -only margin -from 2012-05-02 -to 2024-12-31` 抓，採用條件已寫在 `docs/plans/2026-12-25-margin-signals.md`） | |
+| 20 | 模型與訊號 | 功能 | 身為投資人，我想要模型參考融資融券餘額，以便多一種和股價不同來源的訊號 | 高 | 中 | 進行中（程式在 `feat/margin-signals` 分支，下載中，中斷時用該分支執行 `FINMIND_TOKEN=placeholder stockbt fetch -only margin -from 2012-05-02 -to 2024-12-31 -interval 7s`，排在 #13 之前，採用條件已寫在 `docs/plans/2026-12-25-margin-signals.md`） | |
 | 21 | 驗證 | 品質 | 身為第一次使用的投資人，我想要一句話結論與清楚的下一步，以便不誤判成績、不卡住 | 高 | 低 | 完成 | [#20](https://github.com/Jyunlion/stock_analysis/pull/20) |
 | 22 | 模擬交易 | 品質 | 身為投資人，我想要從訓練到買賣清單的完整流程有自動測試，以便第一次模擬交易不出錯 | 高 | 低 | 完成 | [#22](https://github.com/Jyunlion/stock_analysis/pull/22) |
 | 23 | 模擬交易 | 功能 | 身為投資人，我想要下載被交易所擋下後自動等待再續傳，以便不用守在電腦前 | 中 | 低 | 完成 | [#23](https://github.com/Jyunlion/stock_analysis/pull/23) |
@@ -56,7 +56,7 @@
 | 34 | 模型與訊號 | 功能 | 身為投資人，我想要模型參考股價淨值比與產業分類，以便多出價值與產業動能訊號 | 中 | 中 | 完成（產業特徵與每個產業最多 3 檔都不採用；股價淨值比改由 #36 處理） | [#45](https://github.com/Jyunlion/stock_analysis/pull/45) |
 | 14 | 驗證 | 品質 | 身為投資人，我想要報表直接說出哪幾年輸、最近幾年如何，並在打錯參數時提醒我，以便不被「過關」兩個字誤導 | 高 | 中 | 完成 | [#12](https://github.com/Jyunlion/stock_analysis/pull/12) |
 | 35 | 風險與投組 | 最佳化 | 身為投資人，我想要成績不受剛好星期幾換股影響，以便相信回測數字 | 高 | 中 | 完成（分 5 批、每天換一批，2008～2012 年也未過關，不採用；之後比較模型時用它降低雜訊，見 `docs/plans/2026-12-25-staggered-rebalance.md`） | [#47](https://github.com/Jyunlion/stock_analysis/pull/47) |
-| 36 | 模型與訊號 | 功能 | 身為投資人，我想要模型參考公司淨值與獲利能力，以便多出和股價、營收不同來源的訊號 | 高 | 中 | 進行中（程式在 `feat/book-value-signals` 分支，採用條件已寫好；下載中，中斷時用該分支執行 `FINMIND_TOKEN=placeholder stockbt fetch -only valuation -from 2008-01-01 -to 2024-12-31 -interval 7s`） | |
+| 36 | 模型與訊號 | 功能 | 身為投資人，我想要模型參考公司淨值與獲利能力，以便多出和股價、營收不同來源的訊號 | 高 | 中 | 完成（前 30 名超額報酬與投組年化都變差，不採用） | [#56](https://github.com/Jyunlion/stock_analysis/pull/56) |
 | 37 | 模型與訊號 | 功能 | 身為投資人，我想要模型參考成交筆數與收盤掛單，以便多出現有資料裡還沒用過的訊號 | 中 | 低 | 完成（選股略準，但投組報酬沒有增加，不採用） | [#53](https://github.com/Jyunlion/stock_analysis/pull/53) |
 | 9 | 模擬交易 | 功能 | 身為投資人，我想要每週自動更新資料並記錄模擬交易結果，以便累積至少 3 個月的紀錄 | 高 | 中 | 待辦（步驟已寫好，12-28 收盤後產生第一批買進清單，12-29 成交，之後每週最後一個交易日換股） | [#8](https://github.com/Jyunlion/stock_analysis/pull/8) |
 
@@ -130,6 +130,7 @@
 | 32 | #35 | [#47](https://github.com/Jyunlion/stock_analysis/pull/47) | 12-25 17:02 | 12-25 17:08 | 12-25 17:10 | 0 | 換股日的運氣就能讓年化差 10 個百分點 |
 | 33 | #8、#28 | [#48](https://github.com/Jyunlion/stock_analysis/pull/48)、[#49](https://github.com/Jyunlion/stock_analysis/pull/49)、[#50](https://github.com/Jyunlion/stock_analysis/pull/50)、[#51](https://github.com/Jyunlion/stock_analysis/pull/51) | 12-25 18:35 | 12-25 18:41 | 12-25 19:03 | 0 | 2008～2012 年檢驗六個版本都未過關，停止微調，改測新資料 |
 | 34 | #37 | [#52](https://github.com/Jyunlion/stock_analysis/pull/52)、[#53](https://github.com/Jyunlion/stock_analysis/pull/53) | 12-25 19:05 | 12-25 19:40 | 12-25 19:40 | — | 只合併文件。成交結構訊號不採用；整張的滑價假設沒有低估；FinMind token 已生效 |
+| 35 | #36 | [#54](https://github.com/Jyunlion/stock_analysis/pull/54)、[#55](https://github.com/Jyunlion/stock_analysis/pull/55)、[#56](https://github.com/Jyunlion/stock_analysis/pull/56) | 12-25 21:07 | 12-25 22:25 | 12-25 22:25 | — | 只合併文件。淨值訊號不採用；採用門檻改為勝過分批換股的亂數對照組 |
 
 ## 需要你處理
 - 不急：未來開戶時，優先選電子下單折扣高、零股每筆最低 1 元的券商。手續費 2.8 折約讓年化多 1.4 個百分點，整理見 `docs/research-updates.md`。
