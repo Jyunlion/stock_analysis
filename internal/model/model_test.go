@@ -175,50 +175,10 @@ func TestTrendFilterReducesExposureOnlyInWeakMarket(t *testing.T) {
 		"0050": {Code: "0050", Bars: []market.Bar{{Open: 1, Close: 10}, {Open: 1, Close: 12}, {Open: 1, Close: 7}}},
 	}}
 	filter := TrendFilter{Code: "0050", AverageDays: 2, WeakExposure: 0.5}
-	if strong, weak := filter.Multiplier(market.NewView(ds, 1), nil), filter.Multiplier(market.NewView(ds, 2), nil); strong != 1 || weak != 0.5 {
+	if strong, weak := filter.Multiplier(market.NewView(ds, 1)), filter.Multiplier(market.NewView(ds, 2)); strong != 1 || weak != 0.5 {
 		t.Fatalf("strong %v weak %v", strong, weak)
 	}
 }
-
-func TestVolatilityScaleCutsExposureOnlyWhenHoldingsTurnUnstable(t *testing.T) {
-	days := []market.Date{20240102, 20240103, 20240104, 20240105, 20240108, 20240109}
-	bars := func(closes ...float64) []market.Bar {
-		traded := make([]market.Bar, len(closes))
-		for i, price := range closes {
-			traded[i] = market.Bar{Open: price, Close: price}
-		}
-		return traded
-	}
-	ds := &market.Dataset{Days: days, Instruments: map[string]*market.Instrument{
-		"CALMING": {Code: "CALMING", Bars: bars(100, 120, 96, 96, 96, 200)},
-		"WILDER":  {Code: "WILDER", Bars: bars(100, 100, 100, 120, 96, 96)},
-	}}
-	scale := VolatilityScale{RecentDays: 2, NormalDays: 4}
-	view := market.NewView(ds, 4)
-	if got := scale.Multiplier(view, map[string]bool{"CALMING": true}); got != 1 {
-		t.Errorf("calming holdings: got %v want 1", got)
-	}
-	if got, want := scale.Multiplier(view, map[string]bool{"WILDER": true}), math.Sqrt(0.5); math.Abs(got-want) > 1e-9 {
-		t.Errorf("unstable holdings: got %v want %v", got, want)
-	}
-	if got := scale.Multiplier(view, nil); got != 1 {
-		t.Errorf("no holdings: got %v want 1", got)
-	}
-}
-
-func TestRiskControlScalesStocksAndCoreTogether(t *testing.T) {
-	portfolio := &Portfolio{Ranker: &fixedRanking{{"A", "B"}}, Positions: 2, KeepRank: 2, Exposure: 0.8, Core: Core{Code: "0050", MaxWeight: 0.2}, Risk: halfExposure{}}
-	targets := portfolio.Targets(market.View{})
-	for code, want := range map[string]float64{"A": 0.2, "B": 0.2, "0050": 0.1} {
-		if math.Abs(targets[code]-want) > 1e-9 {
-			t.Errorf("%s: got %v want %v", code, targets[code], want)
-		}
-	}
-}
-
-type halfExposure struct{}
-
-func (halfExposure) Multiplier(market.View, map[string]bool) float64 { return 0.5 }
 
 func TestSavedModelsLoadUnchangedAndRejectOtherFeatures(t *testing.T) {
 	models, err := Train(syntheticMarket(560), smallConfig(), 2022, 2022)

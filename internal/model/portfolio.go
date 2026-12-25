@@ -3,9 +3,7 @@ package model
 import (
 	"errors"
 	"fmt"
-	"maps"
 	"math"
-	"slices"
 	"sort"
 	"sync"
 
@@ -170,48 +168,6 @@ func rankedCodes(codes []string, scores []float64) []string {
 	return ranked
 }
 
-type RiskControl interface {
-	Multiplier(view market.View, held map[string]bool) float64
-}
-
-type VolatilityScale struct {
-	RecentDays int
-	NormalDays int
-}
-
-func DefaultVolatilityScale() VolatilityScale {
-	return VolatilityScale{RecentDays: 20, NormalDays: 240}
-}
-
-func (s VolatilityScale) Multiplier(view market.View, held map[string]bool) float64 {
-	basket := make([]float64, s.NormalDays)
-	for _, code := range slices.Sorted(maps.Keys(held)) {
-		closes, ok := view.AdjustedCloses(code, s.NormalDays+1)
-		if !ok {
-			continue
-		}
-		for i := range basket {
-			basket[i] += closes[i+1]/closes[i] - 1
-		}
-	}
-	normal, recent := deviation(basket), deviation(basket[s.NormalDays-s.RecentDays:])
-	if recent <= normal {
-		return 1
-	}
-	return normal / recent
-}
-
-func deviation(values []float64) float64 {
-	sum, squares, n := 0.0, 0.0, float64(len(values))
-	for _, value := range values {
-		sum += value
-	}
-	for _, value := range values {
-		squares += (value - sum/n) * (value - sum/n)
-	}
-	return math.Sqrt(squares / n)
-}
-
 type TrendFilter struct {
 	Code         string
 	AverageDays  int
@@ -222,7 +178,10 @@ func DefaultTrendFilter() TrendFilter {
 	return TrendFilter{Code: "0050", AverageDays: 200, WeakExposure: 0.5}
 }
 
-func (f TrendFilter) Multiplier(view market.View, _ map[string]bool) float64 {
+func (f TrendFilter) Multiplier(view market.View) float64 {
+	if f.AverageDays == 0 {
+		return 1
+	}
 	closes, ok := view.AdjustedCloses(f.Code, f.AverageDays)
 	if !ok {
 		return 1
@@ -247,22 +206,19 @@ type Portfolio struct {
 	Positions int
 	KeepRank  int
 	Exposure  float64
-	Risk      RiskControl
+	Filter    TrendFilter
 	Core      Core
 	held      map[string]bool
 }
 
 func NewPortfolio(ranker Ranker) *Portfolio {
-	return &Portfolio{Ranker: ranker, Positions: 10, KeepRank: 60, Exposure: 0.8, Risk: DefaultTrendFilter(), Core: Core{Code: "0050", MaxWeight: 0.2}}
+	return &Portfolio{Ranker: ranker, Positions: 10, KeepRank: 60, Exposure: 0.8, Filter: DefaultTrendFilter(), Core: Core{Code: "0050", MaxWeight: 0.2}}
 }
 
 func (p *Portfolio) Targets(view market.View) map[string]float64 {
 	p.held = p.choose(p.Ranker.Rank(view))
 	targets := map[string]float64{}
-	multiplier := 1.0
-	if p.Risk != nil {
-		multiplier = p.Risk.Multiplier(view, p.held)
-	}
+	multiplier := p.Filter.Multiplier(view)
 	if weight := p.Exposure * multiplier / float64(p.Positions); weight > 0 {
 		for code := range p.held {
 			targets[code] = weight

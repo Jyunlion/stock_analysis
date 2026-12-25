@@ -31,12 +31,7 @@ func robustness(args []string) error {
 	flags := flag.NewFlagSet("robustness", flag.ContinueOnError)
 	options := periodFlags(flags, "2016-01-01", "2024-12-31")
 	modelFile := flags.String("models", defaultModels, "模型檔")
-	riskName := riskFlag(flags)
 	if err := parseFlags(flags, args); err != nil {
-		return err
-	}
-	risk, err := chooseRisk(*riskName)
-	if err != nil {
 		return err
 	}
 	if err := options.checkSeal(false); err != nil {
@@ -50,7 +45,7 @@ func robustness(args []string) error {
 	if err != nil {
 		return err
 	}
-	scenarios := robustnessScenarios(models, config, risk)
+	scenarios := robustnessScenarios(models, config)
 	fmt.Fprintf(os.Stderr, "回測 %d 種情境中，約需 40 秒\n", len(scenarios))
 	outcomes := make([]outcome, len(scenarios))
 	var group errgroup.Group
@@ -69,16 +64,11 @@ func robustness(args []string) error {
 	return nil
 }
 
-func robustnessScenarios(models *model.WalkForward, config backtest.Config, risk model.RiskControl) []scenario {
+func robustnessScenarios(models *model.WalkForward, config backtest.Config) []scenario {
 	shared := model.Memoize(models)
-	portfolio := func() *model.Portfolio {
-		created := model.NewPortfolio(shared)
-		created.Risk = risk
-		return created
-	}
-	scenarios := []scenario{{"預設", config, portfolio()}}
+	scenarios := []scenario{{"預設", config, model.NewPortfolio(shared)}}
 	add := func(name string, change func(*backtest.Config, *model.Portfolio)) {
-		item := scenario{name, config, portfolio()}
+		item := scenario{name, config, model.NewPortfolio(shared)}
 		change(&item.config, item.portfolio)
 		scenarios = append(scenarios, item)
 	}
@@ -103,33 +93,11 @@ func robustnessScenarios(models *model.WalkForward, config backtest.Config, risk
 		add(fmt.Sprintf("選股比重 %.0f%%", exposure*100), func(_ *backtest.Config, p *model.Portfolio) { p.Exposure = exposure })
 	}
 	add("閒置現金不買 0050", func(_ *backtest.Config, p *model.Portfolio) { p.Core.MaxWeight = 0 })
-	for _, variant := range riskVariants(risk) {
-		add(variant.name, func(_ *backtest.Config, p *model.Portfolio) { p.Risk = variant.risk })
+	for _, days := range []int{120, 160, 240} {
+		add(fmt.Sprintf("大盤濾網 %d 日", days), func(_ *backtest.Config, p *model.Portfolio) { p.Filter.AverageDays = days })
 	}
+	add("不用大盤濾網", func(_ *backtest.Config, p *model.Portfolio) { p.Filter = model.TrendFilter{} })
 	return scenarios
-}
-
-type riskVariant struct {
-	name string
-	risk model.RiskControl
-}
-
-func riskVariants(risk model.RiskControl) []riskVariant {
-	var variants []riskVariant
-	switch chosen := risk.(type) {
-	case model.VolatilityScale:
-		for _, days := range []int{10, 40} {
-			variants = append(variants, riskVariant{fmt.Sprintf("近期波動看 %d 日", days), model.VolatilityScale{RecentDays: days, NormalDays: chosen.NormalDays}})
-		}
-		variants = append(variants, riskVariant{"平常波動看 120 日", model.VolatilityScale{RecentDays: chosen.RecentDays, NormalDays: 120}})
-	case model.TrendFilter:
-		for _, days := range []int{120, 160, 240} {
-			variants = append(variants, riskVariant{fmt.Sprintf("大盤濾網 %d 日", days), model.TrendFilter{Code: chosen.Code, AverageDays: days, WeakExposure: chosen.WeakExposure}})
-		}
-	default:
-		return nil
-	}
-	return append(variants, riskVariant{"不減碼", nil})
 }
 
 func doubled(costs backtest.Costs) backtest.Costs {

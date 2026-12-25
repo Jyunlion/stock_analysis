@@ -109,7 +109,7 @@ func runBacktest(args []string) error {
 	selection.seedGroup = flags.Int("seed-group", 0, "進階：只用第幾組種子（每組 5 個），0 表示全部")
 	exposure := flags.Float64("exposure", 0.8, "買進模型選股的資金比重，大於 0 且不超過 1，0.8 表示 80%（只用於 model 與 rule）")
 	core := flags.Float64("core", 0.2, "用閒置現金持有 0050 的比重上限，0 表示保留現金（只用於 model 與 rule）")
-	riskName := riskFlag(flags)
+	trendFilter := flags.Bool("trend-filter", true, "0050 跌破 200 日均線時持股減半（只用於 model 與 rule）")
 	unseal := flags.Bool("unseal", false, "解除封存期間，只能在策略定案後使用一次")
 	if err := parseFlags(flags, args); err != nil {
 		return err
@@ -119,10 +119,6 @@ func runBacktest(args []string) error {
 	}
 	if *core < 0 || *core > maxCore {
 		return fmt.Errorf("0050 的比重必須介於 0 與 %g，目前是 %g", maxCore, *core)
-	}
-	risk, err := chooseRisk(*riskName)
-	if err != nil {
-		return err
 	}
 	if err := options.checkSeal(*unseal); err != nil {
 		return err
@@ -138,7 +134,9 @@ func runBacktest(args []string) error {
 	if portfolio, ok := chosen.(*model.Portfolio); ok {
 		portfolio.Exposure = *exposure
 		portfolio.Core.MaxWeight = *core
-		portfolio.Risk = risk
+		if !*trendFilter {
+			portfolio.Filter = model.TrendFilter{}
+		}
 	}
 	fmt.Fprintln(os.Stderr, "回測中，整段期間約需 15 秒")
 	baseline, err := runBenchmark(ds, config)
@@ -153,30 +151,6 @@ func runBacktest(args []string) error {
 	printReport([]string{label, "0050 含息"}, []backtest.Result{result, baseline})
 	printVerdict(os.Stdout, result, baseline)
 	return nil
-}
-
-const (
-	volatilityRisk = "volatility"
-	trendRisk      = "trend"
-	noRisk         = "none"
-	defaultRisk    = trendRisk
-)
-
-func riskFlag(flags *flag.FlagSet) *string {
-	return flags.String("risk", defaultRisk, "減碼方式：volatility（持股近期波動高於平常時依比例減碼）、trend（0050 跌破 200 日均線時減半）、none（不減碼）")
-}
-
-func chooseRisk(name string) (model.RiskControl, error) {
-	switch name {
-	case volatilityRisk:
-		return model.DefaultVolatilityScale(), nil
-	case trendRisk:
-		return model.DefaultTrendFilter(), nil
-	case noRisk:
-		return nil, nil
-	default:
-		return nil, fmt.Errorf("沒有 %q 這種減碼方式，可用 volatility、trend、none", name)
-	}
 }
 
 type modelSelection struct {
