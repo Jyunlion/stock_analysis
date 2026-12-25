@@ -63,10 +63,10 @@ func latestClose(ds *market.Dataset, code string) float64 {
 	return 0
 }
 
-func printOrders(out io.Writer, ds *market.Dataset, orders []order) {
+func printOrders(out io.Writer, ds *market.Dataset, orders []order, keepRank int) {
 	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
 	if len(orders) == 0 {
-		write("  不用買賣\n")
+		write("  不用買賣：持有的股票都還在模型的前 %d 名內，各檔比重和目標也差不到資產的 %.0f%%\n", keepRank, minTradeRate*100)
 		return
 	}
 	for _, item := range orders {

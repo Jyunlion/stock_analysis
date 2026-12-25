@@ -37,7 +37,7 @@ func weekly(ctx context.Context, args []string) error {
 		return err
 	}
 	target := latestCompleteDay(time.Now())
-	fmt.Fprintf(os.Stderr, "更新資料到 %s（當天的資料要晚上 %d 點後才完整）\n", target, completeHour)
+	fmt.Fprintf(os.Stderr, "更新資料到 %s（當天的資料要晚上 %d 點後才完整）\n", target, completeHour-12)
 	if err := run(ctx, []string{"fetch", "-to", target.String(), "-interval", weeklyInterval.String()}); err != nil {
 		return err
 	}

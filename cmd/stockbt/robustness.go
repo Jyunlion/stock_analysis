@@ -34,11 +34,11 @@ func robustness(args []string) error {
 	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
-	ds, config, err := options.load()
-	if err != nil {
+	if err := options.checkSeal(false); err != nil {
 		return err
 	}
-	if err := checkSeal(config.End, false); err != nil {
+	ds, config, err := options.load()
+	if err != nil {
 		return err
 	}
 	models, err := loadModels(*modelFile, config)
