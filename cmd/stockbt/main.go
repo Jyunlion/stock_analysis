@@ -99,7 +99,7 @@ func fetch(ctx context.Context, args []string) error {
 	}
 	client := source.NewClient(*dir, *interval)
 	client.Cooldown = *cooldown
-	finmind := source.NewClient(*dir, max(*interval, source.FinMindInterval))
+	finmind := source.NewFinMindClient(*dir, *interval, os.Getenv("FINMIND_TOKEN"))
 	finmind.Cooldown = *cooldown
 	var days []market.Date
 	loadDays := func() error {
