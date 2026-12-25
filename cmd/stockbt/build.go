@@ -38,6 +38,9 @@ func build(args []string) error {
 	if len(coverage.FilledQuotes)+len(coverage.MissingHistories) > 0 {
 		fmt.Printf("每日行情改用 FinMind 逐檔資料補上：%d 天，還沒下載的股票 %d 檔\n", len(coverage.FilledQuotes), len(coverage.MissingHistories))
 	}
+	if len(coverage.FilledIssued) > 0 {
+		fmt.Printf("發行股數改用 FinMind 逐檔資料補上：%d 週\n", len(coverage.FilledIssued))
+	}
 	if !coverage.Complete() && !*partial {
 		return fmt.Errorf("資料還沒下載完，請先執行 stockbt fetch，或加上 --allow-missing")
 	}
