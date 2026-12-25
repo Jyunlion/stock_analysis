@@ -20,16 +20,21 @@ const (
 	attempts        = 8
 	blockedAttempts = 5
 	cooldowns       = 3
+	quotaRests      = 36
 )
 
-var ErrBlocked = errors.New("blocked by the site")
+var (
+	ErrBlocked   = errors.New("blocked by the site")
+	errOverQuota = fmt.Errorf("%w: hourly quota used up", ErrBlocked)
+)
 
 type Client struct {
-	Cooldown time.Duration
-	http     *http.Client
-	interval time.Duration
-	lastCall time.Time
-	dir      string
+	Cooldown  time.Duration
+	QuotaRest time.Duration
+	http      *http.Client
+	interval  time.Duration
+	lastCall  time.Time
+	dir       string
 }
 
 func NewClient(dir string, interval time.Duration) *Client {
@@ -38,8 +43,9 @@ func NewClient(dir string, interval time.Duration) *Client {
 			Timeout:       60 * time.Second,
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
-		interval: interval,
-		dir:      dir,
+		QuotaRest: 5 * time.Minute,
+		interval:  interval,
+		dir:       dir,
 	}
 }
 
@@ -69,7 +75,7 @@ func (c *Client) Read(key string) ([]byte, error) {
 func (c *Client) Fetch(ctx context.Context, key, url string, validate func([]byte) error) error {
 	err := c.try(ctx, key, url, validate, blockedAttempts)
 	for rest := range cooldowns {
-		if c.Cooldown == 0 || !errors.Is(err, ErrBlocked) {
+		if c.Cooldown == 0 || !errors.Is(err, ErrBlocked) || errors.Is(err, errOverQuota) {
 			return err
 		}
 		wait := c.Cooldown << rest
@@ -90,7 +96,7 @@ func (c *Client) try(ctx context.Context, key, url string, validate func([]byte)
 			return err
 		}
 		var body []byte
-		if body, err = c.get(ctx, url); err == nil {
+		if body, err = c.getWithinQuota(ctx, key, url); err == nil {
 			if err = validate(body); err == nil {
 				return c.save(key, body)
 			}
@@ -99,6 +105,9 @@ func (c *Client) try(ctx context.Context, key, url string, validate func([]byte)
 			return ctx.Err()
 		}
 		slog.Warn("fetch failed", "key", key, "attempt", attempt+1, "error", err)
+		if errors.Is(err, errOverQuota) {
+			break
+		}
 		if !errors.Is(err, ErrBlocked) {
 			blocked = 0
 		} else if blocked++; blocked == blockedLimit {
@@ -119,6 +128,18 @@ func (c *Client) pause(ctx context.Context, wait time.Duration) error {
 	}
 }
 
+func (c *Client) getWithinQuota(ctx context.Context, key, url string) ([]byte, error) {
+	body, err := c.get(ctx, url)
+	for rest := 0; rest < quotaRests && errors.Is(err, errOverQuota); rest++ {
+		slog.Warn("hourly quota used up, resting", "key", key, "minutes", c.QuotaRest.Minutes())
+		if err := c.pause(ctx, c.QuotaRest); err != nil {
+			return nil, err
+		}
+		body, err = c.get(ctx, url)
+	}
+	return body, err
+}
+
 func (c *Client) get(ctx context.Context, url string) ([]byte, error) {
 	c.lastCall = time.Now()
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
@@ -133,6 +154,9 @@ func (c *Client) get(ctx context.Context, url string) ([]byte, error) {
 	defer func() { _ = response.Body.Close() }()
 	if response.StatusCode == http.StatusTemporaryRedirect {
 		return nil, fmt.Errorf("%w: %s", ErrBlocked, response.Status)
+	}
+	if response.StatusCode == http.StatusPaymentRequired {
+		return nil, errOverQuota
 	}
 	if response.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("unexpected status %s", response.Status)
