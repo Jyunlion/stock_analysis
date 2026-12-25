@@ -11,6 +11,7 @@ import (
 const (
 	recentYears     = 3
 	minVerdictSpan  = 200
+	narrowMargin    = 0.01
 	shortSpanNotice = "期間不到 200 個交易日，運氣成分太大，不判定是否過關"
 )
 
@@ -36,7 +37,7 @@ func conclusion(whole string, recentPassed, recentKnown bool) string {
 	case recentKnown:
 		return fmt.Sprintf("整段期間與最後 %d 年都過關", recentYears)
 	default:
-		return fmt.Sprintf("過關，但期間不到 %d 年，還看不出是否穩定", recentYears)
+		return "過關，但只測了這一段，沒有更早的年份可以對照，還看不出是否穩定"
 	}
 }
 
@@ -70,11 +71,20 @@ func printVerdict(out io.Writer, result, baseline backtest.Result) {
 	write("\n結論：%s\n", conclusion(shortfalls(mine, reference), backtest.Passes(a, b), recentKnown))
 	write("過關標準（報酬贏過 0050，且最大回撤不比 0050 差）：%s\n", verdictOf(mine, reference))
 	write("- 年化報酬比 0050 %s，最大回撤 %.1f%%，0050 是 %.1f%%\n", difference(mine.CAGR-reference.CAGR), mine.MaxDrawdown*100, reference.MaxDrawdown*100)
+	if gap := mine.CAGR - reference.CAGR; gap > 0 && gap < narrowMargin {
+		write("- 只贏不到 1 個百分點，幾乎打平，換個起始日就可能反過來\n")
+	}
+	if mine.Sharpe < reference.Sharpe {
+		write("- 每承受一單位波動換到的報酬（Sharpe）是 %.2f，低於 0050 的 %.2f，以承受的波動來看並不划算\n", mine.Sharpe, reference.Sharpe)
+	}
 	if len(lost) > 0 {
 		write("- %d 個年度中有 %d 個輸給 0050：%s\n", len(years), len(lost), strings.Join(lost, "、"))
 	}
 	if recentKnown {
 		write("- 只看最後 %d 年：年化 %.1f%%，0050 是 %.1f%%，%s\n", recentYears, a.CAGR*100, b.CAGR*100, verdictOf(a, b))
+	}
+	if !recentKnown {
+		write("- 這次從 %s 才開始買進，持股和更早開始的回測不同，所以同一段期間的數字會有出入\n", result.Curve[0].Date)
 	}
 	oneYear, known := backtest.OddsOfBeating(result, baseline, 1)
 	if known {

@@ -26,6 +26,21 @@ func (c Costs) slippage(price float64, date market.Date, etf bool) float64 {
 	return max(price*c.SlippageRate, c.SlippageTicks*market.TickSize(price, date, etf))
 }
 
+func (c Costs) commission(value float64) float64 {
+	return max(value*c.CommissionRate, c.MinCommission)
+}
+
+func (c Costs) taxRate(in *market.Instrument) float64 {
+	if in.IsETF() {
+		return c.ETFTaxRate
+	}
+	return c.StockTaxRate
+}
+
+func (c Costs) SellingFees(in *market.Instrument, value float64) float64 {
+	return c.commission(value) + value*c.taxRate(in)
+}
+
 func DefaultCosts() Costs {
 	return Costs{CommissionRate: 0.001425, MinCommission: 20, StockTaxRate: 0.003, ETFTaxRate: 0.001, SlippageRate: 0.001, SlippageTicks: 1}
 }
@@ -189,7 +204,7 @@ func (s *simulation) settleDelisted(day int) {
 		}
 		held := s.positions[code]
 		value := held.units * held.price
-		cost := s.commission(value) + value*s.taxRate(in)
+		cost := s.config.Costs.SellingFees(in, value)
 		s.cash += value - cost
 		s.result.Costs += cost
 		s.result.Settlements = append(s.result.Settlements, Settlement{s.dataset.Days[day], code, value - cost})
@@ -264,7 +279,7 @@ func (s *simulation) sell(day int, code string, units float64) bool {
 	units = min(units, held.units)
 	slippage := s.config.Costs.slippage(open, s.dataset.Days[day], s.dataset.Instruments[code].IsETF())
 	value := units * (open - slippage)
-	fees := s.commission(value) + value*s.taxRate(s.dataset.Instruments[code])
+	fees := s.config.Costs.SellingFees(s.dataset.Instruments[code], value)
 	s.cash += value - fees
 	s.addTrade(value, fees+units*slippage)
 	s.result.Fills = append(s.result.Fills, Fill{s.dataset.Days[day], code, -units, value / units, fees})
@@ -291,7 +306,7 @@ func (s *simulation) buy(day int, code string, budget float64) {
 		return
 	}
 	value := units * price
-	fees := s.commission(value)
+	fees := s.config.Costs.commission(value)
 	s.cash -= value + fees
 	s.addTrade(value, fees+units*slippage)
 	s.result.Fills = append(s.result.Fills, Fill{s.dataset.Days[day], code, units, price, fees})
@@ -308,17 +323,6 @@ func (s *simulation) addTrade(value, cost float64) {
 	s.result.Trades++
 	s.result.TradedValue += value
 	s.result.Costs += cost
-}
-
-func (s *simulation) commission(value float64) float64 {
-	return max(value*s.config.Costs.CommissionRate, s.config.Costs.MinCommission)
-}
-
-func (s *simulation) taxRate(in *market.Instrument) float64 {
-	if in.IsETF() {
-		return s.config.Costs.ETFTaxRate
-	}
-	return s.config.Costs.StockTaxRate
 }
 
 func (s *simulation) markToClose(day int) {

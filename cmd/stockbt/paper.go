@@ -62,21 +62,32 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 		Start: start, End: latest, Cash: initialCash, Costs: backtest.DefaultCosts(),
 		MinTradeRate: minTradeRate, Limits: backtest.StockLimits(), PreviewNext: true,
 	}
-	result, err := backtest.Run(ds, model.NewPortfolio(ranker), config)
+	portfolio := model.NewPortfolio(ranker)
+	result, err := backtest.Run(ds, portfolio, config)
 	if err != nil {
 		return 0, err
 	}
 	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
 	config.PreviewNext = false
 	write("模擬交易 %s ～ %s，模型只用 %d 年以前的資料訓練\n", start, latest, year)
+	if start != paperFrom {
+		write("注意：這是從 %s 才開始的另一次試算，不是 %s 起的正式紀錄，請不要用來挑成績好看的起始日\n", start, paperFrom)
+	}
+	orders := plannedOrders(ds, result)
 	if len(result.Curve) > 1 {
 		baseline, err := runBenchmark(ds, config)
 		if err != nil {
 			return 0, err
 		}
+		printHighlights(out, result, weekSummary(result, baseline), orders)
 		printTrial(out, result, baseline)
+	} else {
+		printHighlights(out, result, "第一天只決定要買什麼，還沒有輸贏", orders)
 	}
 	printAccount(out, ds, result, models.Explain(market.NewView(ds, len(ds.Days)-1), year, slices.Collect(maps.Keys(result.Next))))
+	printCosts(out, ds, result, config.Costs)
+	write("\n下一個交易日開盤的買賣清單（%s）：\n", orderTiming(result))
+	printOrders(out, ds, orders, portfolio.KeepRank)
 	return latest, nil
 }
 
@@ -112,6 +123,9 @@ var groupLabels = map[string]string{
 }
 
 func describeReasons(reasons []model.Reason) string {
+	if len(reasons) == 0 {
+		return ""
+	}
 	var labels []string
 	for _, reason := range reasons[:min(shownReasons, len(reasons))] {
 		if reason.Score > 0 {
@@ -119,7 +133,7 @@ func describeReasons(reasons []model.Reason) string {
 		}
 	}
 	if len(labels) == 0 {
-		return ""
+		return "　沒有特別突出的單一原因"
 	}
 	return "　主要加分：" + strings.Join(labels, "、")
 }
@@ -142,6 +156,4 @@ func printAccount(out io.Writer, ds *market.Dataset, result backtest.Result, rea
 	for _, code := range slices.Sorted(maps.Keys(result.Next)) {
 		write("  %s %s　%.0f%%%s\n", code, ds.Instruments[code].Name, result.Next[code]*100, describeReasons(reasons[code]))
 	}
-	write("\n下一個交易日開盤的買賣清單（%s）：\n", orderTiming(result))
-	printOrders(out, ds, plannedOrders(ds, result))
 }

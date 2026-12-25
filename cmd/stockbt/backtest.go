@@ -34,6 +34,14 @@ func periodFlags(flags *flag.FlagSet, start, end string) period {
 	}
 }
 
+func (p period) checkSeal(unseal bool) error {
+	_, end, err := parseRange(*p.start, *p.end)
+	if err != nil {
+		return err
+	}
+	return checkSeal(end, unseal)
+}
+
 func (p period) load() (*market.Dataset, backtest.Config, error) {
 	config := backtest.Config{Cash: initialCash, Costs: backtest.DefaultCosts(), MinTradeRate: minTradeRate}
 	var err error
@@ -97,11 +105,11 @@ func runBacktest(args []string) error {
 	if *core < 0 || *core > 0.2 {
 		return fmt.Errorf("0050 的比重必須介於 0 與 0.2，目前是 %g", *core)
 	}
-	ds, config, err := options.load()
-	if err != nil {
+	if err := options.checkSeal(*unseal); err != nil {
 		return err
 	}
-	if err := checkSeal(config.End, *unseal); err != nil {
+	ds, config, err := options.load()
+	if err != nil {
 		return err
 	}
 	chosen, label, err := chooseStrategy(*name, selection, config)
