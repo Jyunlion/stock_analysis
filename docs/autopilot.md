@@ -56,7 +56,8 @@
 | 34 | 模型與訊號 | 功能 | 身為投資人，我想要模型參考股價淨值比與產業分類，以便多出價值與產業動能訊號 | 中 | 中 | 完成（產業特徵與每個產業最多 3 檔都不採用；股價淨值比改由 #36 處理） | [#45](https://github.com/Jyunlion/stock_analysis/pull/45) |
 | 14 | 驗證 | 品質 | 身為投資人，我想要報表直接說出哪幾年輸、最近幾年如何，並在打錯參數時提醒我，以便不被「過關」兩個字誤導 | 高 | 中 | 完成 | [#12](https://github.com/Jyunlion/stock_analysis/pull/12) |
 | 35 | 風險與投組 | 最佳化 | 身為投資人，我想要成績不受剛好星期幾換股影響，以便相信回測數字 | 高 | 中 | 完成（分 5 批、每天換一批，2008～2012 年也未過關，不採用；之後比較模型時用它降低雜訊，見 `docs/plans/2026-12-25-staggered-rebalance.md`） | [#47](https://github.com/Jyunlion/stock_analysis/pull/47) |
-| 36 | 模型與訊號 | 功能 | 身為投資人，我想要模型參考公司淨值與獲利能力，以便多出和股價、營收不同來源的訊號 | 高 | 中 | 進行中（程式在 `feat/book-value-signals` 分支，採用條件已寫好；早年發行股數下載完後，用該分支執行 `fetch -only valuation -from 2008-01-01 -to 2024-12-31`） | |
+| 36 | 模型與訊號 | 功能 | 身為投資人，我想要模型參考公司淨值與獲利能力，以便多出和股價、營收不同來源的訊號 | 高 | 中 | 進行中（程式在 `feat/book-value-signals` 分支，採用條件已寫好；下載中，中斷時用該分支執行 `FINMIND_TOKEN=placeholder stockbt fetch -only valuation -from 2008-01-01 -to 2024-12-31 -interval 7s`） | |
+| 37 | 模型與訊號 | 功能 | 身為投資人，我想要模型參考成交筆數與收盤掛單，以便多出現有資料裡還沒用過的訊號 | 中 | 低 | 完成（選股略準，但投組報酬沒有增加，不採用） | [#53](https://github.com/Jyunlion/stock_analysis/pull/53) |
 | 9 | 模擬交易 | 功能 | 身為投資人，我想要每週自動更新資料並記錄模擬交易結果，以便累積至少 3 個月的紀錄 | 高 | 中 | 待辦（步驟已寫好，12-28 收盤後產生第一批買進清單，12-29 成交，之後每週最後一個交易日換股） | [#8](https://github.com/Jyunlion/stock_analysis/pull/8) |
 
 ### #5 提高模型優勢
@@ -128,9 +129,9 @@
 | 31 | #34 產業分類、亂數對照組 | [#45](https://github.com/Jyunlion/stock_analysis/pull/45)、[#46](https://github.com/Jyunlion/stock_analysis/pull/46) | 12-25 16:07 | 12-25 16:26 | 12-25 16:28 | 0 | 每個產業最多 3 檔通過條件，但旁邊的設定不支持，預設不變 |
 | 32 | #35 | [#47](https://github.com/Jyunlion/stock_analysis/pull/47) | 12-25 17:02 | 12-25 17:08 | 12-25 17:10 | 0 | 換股日的運氣就能讓年化差 10 個百分點 |
 | 33 | #8、#28 | [#48](https://github.com/Jyunlion/stock_analysis/pull/48)、[#49](https://github.com/Jyunlion/stock_analysis/pull/49)、[#50](https://github.com/Jyunlion/stock_analysis/pull/50)、[#51](https://github.com/Jyunlion/stock_analysis/pull/51) | 12-25 18:35 | 12-25 18:41 | 12-25 19:03 | 0 | 2008～2012 年檢驗六個版本都未過關，停止微調，改測新資料 |
+| 34 | #37 | [#52](https://github.com/Jyunlion/stock_analysis/pull/52)、[#53](https://github.com/Jyunlion/stock_analysis/pull/53) | 12-25 19:05 | 12-25 19:40 | 12-25 19:40 | — | 只合併文件。成交結構訊號不採用；整張的滑價假設沒有低估；FinMind token 已生效 |
 
 ## 需要你處理
-- 選擇性：在 FinMind 免費註冊，把 token 存到環境的 Network secrets（網域 `api.finmindtrade.com`、標頭 `Authorization`、值 `Bearer <token>`），下載會快很多：沒有 token 時實際每小時只有約 150 次，上櫃資料約需 28 小時；有 token 每小時 600 次，約 7 小時。
 - 不急：未來開戶時，優先選電子下單折扣高、零股每筆最低 1 元的券商。手續費 2.8 折約讓年化多 1.4 個百分點，整理見 `docs/research-updates.md`。
 
 ## 提案（未實作）
