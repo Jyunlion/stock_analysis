@@ -39,8 +39,13 @@ func nextRun(latest market.Date) time.Time {
 func weekSummary(result, baseline backtest.Result) string {
 	weeks, referenceWeeks := backtest.Weekly(result), backtest.Weekly(baseline)
 	mine, reference := weeks[len(weeks)-1].Return, referenceWeeks[len(referenceWeeks)-1].Return
-	total, referenceTotal := backtest.Measure(result).TotalReturn, backtest.Measure(baseline).TotalReturn
-	return fmt.Sprintf("開始到現在%s\n- 這週：%s", versus(total, referenceTotal), versus(mine, reference))
+	total, referenceTotal := backtest.Measure(result), backtest.Measure(baseline)
+	fall := "沒有比 0050 差"
+	if total.MaxDrawdown > referenceTotal.MaxDrawdown {
+		fall = "比 0050 差"
+	}
+	return fmt.Sprintf("開始到現在%s\n- 這週：%s\n- 最大回撤：模擬 %.2f%%，0050 %.2f%%，%s",
+		versus(total.TotalReturn, referenceTotal.TotalReturn), versus(mine, reference), total.MaxDrawdown*100, referenceTotal.MaxDrawdown*100, fall)
 }
 
 func shownGap(mine, reference float64) float64 {
@@ -65,7 +70,7 @@ func orderTiming(result backtest.Result) string {
 	case len(result.Curve) == 1:
 		return "今天是模擬交易第一天，下一個交易日就會照這份清單買進"
 	case weekUnfinished(result.Curve[len(result.Curve)-1].Date):
-		return "這週還沒結束，僅供參考；除非接下來休市到週末，否則不會照這份成交"
+		return "這週還沒結束，先不成交；如果臨時休市到週末，才會照這份成交"
 	}
 	return "今天是這週最後一個交易日，下一個交易日會照這份清單成交"
 }

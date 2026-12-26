@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"maps"
@@ -109,6 +110,7 @@ func runBacktest(args []string) error {
 	options := periodFlags(flags, "2016-01-01", "2024-12-31")
 	name := flags.String("strategy", modelStrategy, "策略：model（模型）、rule（動能加營收規則）、momentum（動能規則）")
 	modelFile := flags.String("models", defaultModels, "模型檔")
+	marketAware := flags.Bool("market-aware", false, marketAwareUsage+"，並和 -models 的現行版比較")
 	selection := modelSelection{file: modelFile}
 	selection.year = flags.Int("model-year", 0, "進階：整段期間都用這一年的模型，0 表示每年用各自的模型。用來檢驗訓練資料以外的年份")
 	selection.seedGroup = flags.Int("seed-group", 0, "進階：只用第幾組種子（每組 5 個），0 表示全部")
@@ -133,6 +135,9 @@ func runBacktest(args []string) error {
 	if *core < 0 || *core > maxCore {
 		return fmt.Errorf("0050 的比重必須介於 0 與 %g，目前是 %g", maxCore, *core)
 	}
+	if *marketAware && *name != modelStrategy {
+		return errors.New("-market-aware 只能搭配 -strategy model")
+	}
 	if err := options.checkSeal(*unseal); err != nil {
 		return err
 	}
@@ -145,11 +150,11 @@ func runBacktest(args []string) error {
 			return err
 		}
 	}
-	chosen, label, err := chooseStrategy(*name, selection, config)
-	if err != nil {
-		return err
-	}
-	if portfolio, ok := chosen.(*model.Portfolio); ok {
+	configure := func(chosen backtest.Strategy) {
+		portfolio, ok := chosen.(*model.Portfolio)
+		if !ok {
+			return
+		}
 		portfolio.Exposure = *exposure
 		portfolio.Core.MaxWeight = *core
 		portfolio.MaxPerIndustry = *industryCap
@@ -158,7 +163,22 @@ func runBacktest(args []string) error {
 			portfolio.Filter = model.TrendFilter{}
 		}
 	}
-	fmt.Fprintln(os.Stderr, "回測中，整段期間約需 15 秒")
+	current, currentLabel, err := chooseStrategy(*name, selection, config)
+	if err != nil {
+		return err
+	}
+	configure(current)
+	chosen, label, seconds := current, currentLabel, 15
+	if *marketAware {
+		file := defaultMarketAwareModels
+		selection.file = &file
+		if chosen, label, err = chooseStrategy(*name, selection, config); err != nil {
+			return err
+		}
+		configure(chosen)
+		seconds *= 2
+	}
+	fmt.Fprintf(os.Stderr, "回測中，整段期間約需 %d 秒\n", seconds)
 	baseline, err := runBenchmark(ds, config)
 	if err != nil {
 		return err
@@ -168,7 +188,17 @@ func runBacktest(args []string) error {
 	if err != nil {
 		return err
 	}
-	printReport([]string{label, "0050 含息"}, []backtest.Result{result, baseline})
+	if *marketAware {
+		reference, err := backtest.Run(ds, current, config)
+		if err != nil {
+			return err
+		}
+		results := []backtest.Result{result, reference, baseline}
+		printReport([]string{label, currentLabel + "（現行版）", "0050 含息"}, results)
+		printComparison(os.Stdout, results)
+	} else {
+		printReport([]string{label, "0050 含息"}, []backtest.Result{result, baseline})
+	}
 	printVerdict(os.Stdout, result, baseline)
 	if portfolio, ok := chosen.(*model.Portfolio); ok {
 		if models, ok := portfolio.Ranker.(*model.WalkForward); ok {
