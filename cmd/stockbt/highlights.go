@@ -13,13 +13,21 @@ import (
 
 const realMoneyAdvice = "還不能放。挑選策略時沒看過的兩段期間都沒過關，數字在最後"
 
-var fixedHolidays = []int{101, 228, 404, 501, 928, 1010, 1025, 1225}
+var (
+	fixedHolidays     = []int{101, 228, 404, 501, 928, 1010, 1025, 1225}
+	announcedClosures = map[int][]int{
+		2027: {101, 202, 203, 204, 205, 208, 209, 210, 301, 405, 406, 430, 609, 915, 928, 1011, 1025, 1224, 1231},
+	}
+)
 
 func fixedHoliday(day time.Time) bool {
 	return slices.Contains(fixedHolidays, int(market.DateOf(day))%10000)
 }
 
 func knownClosed(day time.Time) bool {
+	if closures, announced := announcedClosures[day.Year()]; announced {
+		return slices.Contains(closures, int(market.DateOf(day))%10000)
+	}
 	return fixedHoliday(day) || day.Weekday() == time.Friday && fixedHoliday(day.AddDate(0, 0, 1))
 }
 
@@ -138,7 +146,7 @@ func actionSummary(result backtest.Result, orders []order) string {
 func printHighlights(out io.Writer, result backtest.Result, week string, orders []order) {
 	run := nextRun(result.Curve[len(result.Curve)-1].Date)
 	weekday := []string{"日", "一", "二", "三", "四", "五", "六"}[run.Weekday()]
-	_, _ = fmt.Fprintf(out, "\n這週重點\n- 輸贏：%s\n- 動作：%s\n- 真錢：%s\n- 下次：%s（週%s）晚上 %d 點後執行 bin/stockbt weekly，遇到連假就改成該週最後一個交易日\n\n",
+	_, _ = fmt.Fprintf(out, "\n這週重點\n- 輸贏：%s\n- 動作：%s\n- 真錢：%s\n- 下次：%s（週%s）晚上 %d 點後執行 bin/stockbt weekly，遇到連假或臨時休市就改成該週最後一個交易日\n\n",
 		week, actionSummary(result, orders), realMoneyAdvice, market.DateOf(run), weekday, completeHour-12)
 }
 

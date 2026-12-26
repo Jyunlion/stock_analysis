@@ -10,7 +10,10 @@ import (
 	"github.com/jyunlion/stock_analysis/internal/market"
 )
 
-var ErrNoData = errors.New("source has no data for this query")
+var (
+	ErrNoData     = errors.New("source has no data for this query")
+	ErrIncomplete = errors.New("交易所的資料還沒到齊")
+)
 
 type table struct {
 	Fields []string `json:"fields"`
