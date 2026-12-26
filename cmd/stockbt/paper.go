@@ -48,7 +48,7 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	}
 	latest := ds.Days[len(ds.Days)-1]
 	if latest < start {
-		return 0, fmt.Errorf("資料只到 %s，還沒有 %s 以後的行情。\n請在 %s 之後第一個交易日的晚上執行 stockbt fetch 與 build，再執行一次 paper", latest, start, start)
+		return 0, fmt.Errorf("資料只到 %s，還沒有 %s 以後的行情。\n請在 %s 之後第一個交易日的晚上 8 點後執行 stockbt weekly", latest, start, start)
 	}
 	models, err := model.Load(*modelFile)
 	if err != nil {
@@ -88,6 +88,7 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	printCosts(out, ds, result, config.Costs)
 	write("\n下一個交易日開盤的買賣清單（%s）：\n", orderTiming(result))
 	printOrders(out, ds, orders, portfolio.KeepRank)
+	write("\n%s\n", unseenOutcome)
 	return latest, nil
 }
 
@@ -142,7 +143,7 @@ func printAccount(out io.Writer, ds *market.Dataset, result backtest.Result, rea
 	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
 	write("\n現金：%.0f 元\n目前持股：%d 檔\n", result.Cash, len(result.Holdings))
 	for _, held := range result.Holdings {
-		write("  %s %s　%.0f 股　收盤 %.2f　市值 %.0f 元\n", held.Code, ds.Instruments[held.Code].Name, held.Units, held.Price, held.Units*held.Price)
+		write("  %s %s　%.0f 股　收盤 %.2f　市值 %.0f 元%s\n", held.Code, ds.Instruments[held.Code].Name, held.Units, held.Price, held.Units*held.Price, haltedMark(ds, held.Code))
 	}
 	write("\n成交紀錄：%d 筆\n", len(result.Fills))
 	for _, fill := range result.Fills {

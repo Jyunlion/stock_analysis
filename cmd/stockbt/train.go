@@ -19,7 +19,7 @@ func train(args []string) error {
 	first := flags.Int("from-year", 2016, "第一個要預測的年份")
 	last := flags.Int("to-year", 2025, "最後一個要預測的年份，每年只用該年以前的資料訓練")
 	seed := flags.Uint64("seed", 1, "亂數種子")
-	unseal := flags.Bool("unseal", false, "解除封存期間，只能在策略定案後、擁有者同意時使用一次")
+	unseal := flags.Bool("unseal", false, "解除封存期間。已在 2026-12-26 用過一次，不要再用來調整策略")
 	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
