@@ -9,8 +9,6 @@ import (
 	"github.com/jyunlion/stock_analysis/internal/market"
 )
 
-const mergeGap = 5
-
 type Event struct {
 	Code                   string
 	Announced, Start, Last int
@@ -80,7 +78,7 @@ func Events(ds *market.Dataset, notices []notice) []Event {
 		if next.Last < next.Start || next.Start >= len(ds.Days) || item.from < ds.Days[0] {
 			continue
 		}
-		if i, seen := latest[item.code]; seen && next.Start-events[i].Last <= mergeGap {
+		if i, seen := latest[item.code]; seen && next.Announced <= events[i].Last {
 			events[i].Last = max(events[i].Last, next.Last)
 			continue
 		}

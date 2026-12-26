@@ -37,6 +37,14 @@ func TestConsecutivePeriodsOfAStockAreOneEvent(t *testing.T) {
 	}
 }
 
+func TestPeriodAnnouncedAfterTheFirstEndsIsASeparateEvent(t *testing.T) {
+	ds := sample()
+	events := Events(ds, []notice{{"1111", 20200103, 20200106, 20200110}, {"1111", 20200113, 20200114, 20200120}})
+	if len(events) != 2 || ds.Days[events[0].Last] != 20200110 || ds.Days[events[1].Start] != 20200114 {
+		t.Fatalf("the later period was known in advance: %+v", events)
+	}
+}
+
 func TestExcessCountsDividendsCostsAndPriceLimits(t *testing.T) {
 	ds := sample()
 	event := Event{Code: "1111", Start: 10, Last: 14}
