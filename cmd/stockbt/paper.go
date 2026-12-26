@@ -66,6 +66,7 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 		Start: start, End: latest, Cash: initialCash, Costs: backtest.DefaultCosts(),
 		MinTradeRate: minTradeRate, Limits: backtest.StockLimits(), PreviewNext: true,
 	}
+	ranker = model.Memoize(ranker)
 	portfolio := model.NewPortfolio(ranker)
 	result, err := backtest.Run(ds, portfolio, config)
 	if err != nil {
@@ -92,7 +93,8 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	printCosts(out, ds, result, config.Costs)
 	write("\n下一個交易日開盤的買賣清單（%s）：\n", orderTiming(result))
 	printOrders(out, ds, orders, portfolio.KeepRank)
-	if err := printMarketAware(out, ds, *marketAwareFile, config, result); err != nil {
+	official := version{result: result, skill: model.SelectionSkill(ds, ranker, start)}
+	if err := printMarketAware(out, ds, *marketAwareFile, config, official); err != nil {
 		return 0, err
 	}
 	if err := printObservation(out, ds, config); err != nil {
