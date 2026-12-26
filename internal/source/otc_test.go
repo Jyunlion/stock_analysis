@@ -32,7 +32,7 @@ func TestParseFlowHistoryNetsEachInvestorPerDay(t *testing.T) {
 
 func TestParseOTCActions(t *testing.T) {
 	dividends, err := ParseDividendHistory(fixture(t, "otc-dividend-5483.json"))
-	if err != nil || len(dividends) != 2 || dividends[0] != (CorporateAction{"5483", market.Action{Date: 20080804, PrevClose: 142, Reference: 128.04}}) {
+	if err != nil || len(dividends) != 2 || dividends[0] != (CorporateAction{"5483", market.Action{Date: 20080804, PrevClose: 142, Reference: 128.9}}) {
 		t.Fatalf("%+v %v", dividends, err)
 	}
 	par, err := ParseParValueHistory(fixture(t, "otc-parvalue.json"))

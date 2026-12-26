@@ -7,7 +7,8 @@ import (
 )
 
 type HistoryBar struct {
-	Date market.Date
+	Date   market.Date
+	Change float64
 	market.Bar
 }
 
@@ -59,6 +60,7 @@ func ParseHistory(body []byte, code string) ([]HistoryBar, error) {
 		High     float64 `json:"max"`
 		Low      float64 `json:"min"`
 		Close    float64 `json:"close"`
+		Change   float64 `json:"spread"`
 	}](body)
 	if err != nil {
 		return nil, err
@@ -72,7 +74,7 @@ func ParseHistory(body []byte, code string) ([]HistoryBar, error) {
 		if err != nil {
 			return nil, err
 		}
-		bars = append(bars, HistoryBar{date, market.Bar{
+		bars = append(bars, HistoryBar{date, row.Change, market.Bar{
 			Open: row.Open, High: row.High, Low: row.Low, Close: row.Close, Turnover: row.Turnover,
 		}})
 	}

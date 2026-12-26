@@ -207,6 +207,15 @@ func TestEveryFeatureGroupHasALabel(t *testing.T) {
 	}
 }
 
+func TestBackupReportNeedsAlmostEveryStockUpToDate(t *testing.T) {
+	if err := requireComplete(5, 100); err != nil {
+		t.Fatal(err)
+	}
+	if err := requireComplete(6, 100); err == nil || !strings.Contains(err.Error(), "100 檔裡有 6 檔") {
+		t.Fatalf("got %v", err)
+	}
+}
+
 func TestTrainingOnSealedYearsNeedsAnExplicitFlag(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), "none.gob")
 	if err := train([]string{"-data", missing, "-to-year", "2026"}); err == nil || !strings.Contains(err.Error(), "封存") {

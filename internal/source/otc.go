@@ -1,6 +1,7 @@
 package source
 
 import (
+	"cmp"
 	"fmt"
 
 	"github.com/jyunlion/stock_analysis/internal/market"
@@ -123,17 +124,18 @@ func ParseShareHistory(body []byte) ([]market.ShareCount, error) {
 
 func ParseDividendHistory(body []byte) ([]CorporateAction, error) {
 	rows, err := decodeFinMind[struct {
-		Date   string  `json:"date"`
-		Code   string  `json:"stock_id"`
-		Before float64 `json:"before_price"`
-		After  float64 `json:"after_price"`
+		Date    string  `json:"date"`
+		Code    string  `json:"stock_id"`
+		Before  float64 `json:"before_price"`
+		After   float64 `json:"after_price"`
+		Opening float64 `json:"reference_price"`
 	}](body)
 	if err != nil {
 		return nil, err
 	}
 	actions := make([]CorporateAction, 0, len(rows))
 	for _, row := range rows {
-		if actions, err = appendAction(actions, row.Code, row.Date, row.Before, row.After); err != nil {
+		if actions, err = appendAction(actions, row.Code, row.Date, row.Before, cmp.Or(row.Opening, row.After)); err != nil {
 			return nil, err
 		}
 	}

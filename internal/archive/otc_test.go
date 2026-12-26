@@ -148,11 +148,11 @@ func TestOTCReductionsBeforeTheRecordsStartAreInferredFromShares(t *testing.T) {
 			days = append(days, market.DateOf(day))
 		}
 	}
-	bars := flatBars(20, 5)
+	bars := flatBars(20, 5, 3e7)
 	for i := 5; i < 12; i++ {
 		bars[i] = market.Bar{}
 	}
-	copy(bars[12:], flatBars(8, 10))
+	copy(bars[12:], flatBars(8, 10, 3e7))
 	files := memory{
 		source.OTCShares.Key("6111"): finmindPage(
 			fmt.Sprintf(`{"date":"%s","NumberOfSharesIssued":1000}`, days[0]), fmt.Sprintf(`{"date":"%s","NumberOfSharesIssued":500}`, days[12])),
@@ -168,12 +168,4 @@ func TestOTCReductionsBeforeTheRecordsStartAreInferredFromShares(t *testing.T) {
 	if want := []market.Action{{Date: days[12], PrevClose: 5, Reference: 10}}; !reflect.DeepEqual(in.Actions, want) {
 		t.Fatalf("got %+v", in.Actions)
 	}
-}
-
-func flatBars(days int, price float64) []market.Bar {
-	bars := make([]market.Bar, days)
-	for i := range bars {
-		bars[i] = market.Bar{Open: price, High: price, Low: price, Close: price, Turnover: 3e7}
-	}
-	return bars
 }
