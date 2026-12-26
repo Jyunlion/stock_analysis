@@ -94,7 +94,7 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 	}
 	save(20261229)
 	after := output(t, "paper")
-	requireAll(t, after, "目前持股：11 檔", "成交紀錄：11 筆", "2026-12-29 買進 0050", "這週還沒結束，僅供參考", "這週還沒結束，先不換股", "如果現在全部賣出")
+	requireAll(t, after, "目前持股：11 檔", "成交紀錄：11 筆", "2026-12-29 買進 0050", "這週還沒結束，先不成交", "這週還沒結束，先不換股", "如果現在全部賣出")
 	if planned, filled := tradedCodes(before), tradedCodes(after); !slices.Equal(planned, filled) {
 		t.Errorf("planned %v but filled %v", planned, filled)
 	}
@@ -105,13 +105,19 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 	if strings.Contains(aware, unseenOutcome) {
 		t.Errorf("the record of the current model is shown for the new one:\n%s", aware)
 	}
+	if err := run(context.Background(), []string{"backtest", "-market-aware", "-strategy", "rule"}); err == nil || !strings.Contains(err.Error(), "-strategy model") {
+		t.Errorf("another strategy accepted the new model: %v", err)
+	}
+	requireAll(t, output(t, "train", "-market-aware", "-from-year", "2024", "-to-year", "2025"), "存到 "+defaultMarketAwareModels)
+	requireAll(t, output(t, "backtest", "-from", "2024-01-01", "-market-aware"), "【看得到市況的新版模型】", "【選股模型（現行版）】", "【0050 含息】", "| 2024-01-01 ～ 2024-12-31 | 新版 | 現行版 | 0050 |", "| 最大回撤 | ", marketAwareOutcome)
+	requireAll(t, output(t, "robustness", "-from", "2024-01-01", "-market-aware"), marketAwareOutcome)
 	if err := run(context.Background(), []string{"paper", "-models", "aware.gob"}); err == nil || !strings.Contains(err.Error(), "-market-aware-models aware.gob") {
 		t.Errorf("the official record accepted the new model: %v", err)
 	}
 	save(20261228)
-	requireAll(t, output(t, "paper"), "目前市況：0050 ", "新版的目標持股：", "（10 檔裡有 ", "到 2027-12-28 滿 12 個月後")
+	requireAll(t, output(t, "paper"), "目前市況：0050 ", "新版的目標持股：", "（10 檔裡有 ", "到 2027-12-28 滿 12 個月後判斷一次", "報酬要贏過現行版與 0050")
 	save(20270104)
-	requireAll(t, output(t, "paper"), "報酬：新版 ", "最大回撤：新版 ", "2027-01-04", "- 輸贏：開始到現在模擬 ", "- 這週：模擬 ", "處置股：短期漲跌太大", "試跑進度：至少要到 2027-03-28 才滿 3 個月", "| 2026-12-31 | ", "| 2027-01-04 | ", "最大回撤：", observationTitle, "目前持有的處置股：1105 測試1105", "已完成 0 次交易。滿 40 次而且到 2027-06-28 以後")
+	requireAll(t, output(t, "paper"), "報酬：新版 ", "最大回撤：新版 ", "2027-01-04", "- 輸贏：開始到現在模擬 ", "- 這週：模擬 ", "- 最大回撤：模擬 ", "處置股：短期漲跌太大", "試跑進度：至少要到 2027-03-28 才滿 3 個月", "| 2026-12-31 | ", "| 2027-01-04 | ", "最大回撤：", observationTitle, "目前持有的處置股：1105 測試1105", "已完成 0 次交易。滿 40 次而且到 2027-06-28 以後")
 	if official := output(t, "paper"); strings.Contains(official, "另一次試算") {
 		t.Errorf("official record is marked as a trial:\n%s", official)
 	}

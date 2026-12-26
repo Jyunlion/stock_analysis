@@ -97,7 +97,7 @@ func TestConclusionSaysWhichRuleFailed(t *testing.T) {
 	if got := conclusion(shortfalls(backtest.Metrics{MaxDrawdown: 0.3}, reference), true, true); got != "未過關，因為報酬沒有贏過 0050，最大回撤比 0050 差" {
 		t.Error(got)
 	}
-	if got := conclusion("", true, true); got != "整段期間與最後 3 年都過關" {
+	if got := conclusion("", true, true); got != "整段期間與最後 3 年都過關，但挑選策略時看過這些年份，不能只憑這個投入真錢" {
 		t.Error(got)
 	}
 	if got := conclusion("", false, false); !strings.Contains(got, "看不出是否穩定") {

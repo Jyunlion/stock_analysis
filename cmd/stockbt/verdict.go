@@ -18,8 +18,8 @@ const (
 		"- 2009-01～2012-04：年化 12.6%，0050 是 16.7%；最大回撤 29.6%，0050 是 23.0%\n" +
 		"- 2025-01～2026-12：年化 23.2%，0050 是 38.2%；最大回撤 45.9%，0050 是 27.5%"
 	marketAwareOutcome = "重要：新版模型只在歷史資料上過關，還沒有用新資料驗證，所以不建議投入真錢\n" +
-		"- 2009-01～2012-04：過關，但最大回撤只比 0050 小不到 1 個百分點\n" +
-		"- 2025 年以後：刻意不看，用 2026-12-28 起的每週報告判斷"
+		"- 2009-01～2012-04：過關，年化約 26.3%，0050 是 16.7%；最大回撤約 22.7%，0050 是 23.0%，只差一點（換股日錯開 5 種的平均）\n" +
+		"- 2025 年以後：刻意不看。看過再調整就不能當檢驗，所以改用 2026-12-28 起的每週報告判斷"
 )
 
 func unseenNote(models *model.WalkForward) string {
@@ -49,7 +49,7 @@ func conclusion(whole string, recentPassed, recentKnown bool) string {
 	case recentKnown && !recentPassed:
 		return fmt.Sprintf("整段期間過關，但最後 %d 年沒有，優勢可能已經消失，不建議據此投入真錢", recentYears)
 	case recentKnown:
-		return fmt.Sprintf("整段期間與最後 %d 年都過關", recentYears)
+		return fmt.Sprintf("整段期間與最後 %d 年都過關，但挑選策略時看過這些年份，不能只憑這個投入真錢", recentYears)
 	default:
 		return "過關，但只測了這一段，沒有更早的年份可以對照，還看不出是否穩定"
 	}
