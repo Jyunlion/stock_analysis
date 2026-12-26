@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/jyunlion/stock_analysis/internal/backtest"
+	"github.com/jyunlion/stock_analysis/internal/model"
 )
 
 const (
@@ -16,7 +17,17 @@ const (
 	unseenOutcome   = "重要：挑選策略時沒看過的兩段期間，這個模型都沒有過關，所以不建議投入真錢\n" +
 		"- 2009-01～2012-04：年化 12.6%，0050 是 16.7%；最大回撤 29.6%，0050 是 23.0%\n" +
 		"- 2025-01～2026-12：年化 23.2%，0050 是 38.2%；最大回撤 45.9%，0050 是 27.5%"
+	marketAwareOutcome = "重要：新版模型只在歷史資料上過關，還沒有用新資料驗證，所以不建議投入真錢\n" +
+		"- 2009-01～2012-04：過關，但最大回撤只比 0050 小不到 1 個百分點\n" +
+		"- 2025 年以後：刻意不看，用 2026-12-28 起的每週報告判斷"
 )
+
+func unseenNote(models *model.WalkForward) string {
+	if models.SeesMarket() {
+		return marketAwareOutcome
+	}
+	return unseenOutcome
+}
 
 func tooShort(result backtest.Result) bool { return len(result.Curve) < minVerdictSpan }
 

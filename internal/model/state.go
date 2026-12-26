@@ -85,6 +85,8 @@ func average(values []float64) float64 {
 	return sum / float64(len(values))
 }
 
+func (w *WalkForward) SeesMarket() bool { return seesMarket(w.Features) }
+
 func seesMarket(features []string) bool { return slices.Contains(features, stateFeatureName) }
 
 func extract(view market.View, rule market.UniverseRule, features []string) CrossSection {

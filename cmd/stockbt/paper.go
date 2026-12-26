@@ -55,6 +55,9 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	if err != nil {
 		return 0, unreadable("模型檔", "bin/stockbt train", err)
 	}
+	if models.SeesMarket() {
+		return 0, fmt.Errorf("正式的模擬交易固定用現行版模型，新版只並列觀察。請拿掉 -models，改用 -market-aware-models %s", *modelFile)
+	}
 	ranker, year, err := models.Frozen()
 	if err != nil {
 		return 0, fmt.Errorf("模型檔沒有內容：%w", err)

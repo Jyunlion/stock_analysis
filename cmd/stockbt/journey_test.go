@@ -99,6 +99,15 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 		t.Errorf("planned %v but filled %v", planned, filled)
 	}
 	requireAll(t, output(t, "train", "-market-aware", "-from-year", "2025", "-to-year", "2025"), "存到 "+defaultMarketAwareModels)
+	requireAll(t, output(t, "train", "-market-aware", "-from-year", "2024", "-to-year", "2024", "-out", "aware.gob"), "存到 aware.gob")
+	aware := output(t, "backtest", "-from", "2024-01-01", "-models", "aware.gob")
+	requireAll(t, aware, "【看得到市況的新版模型】", marketAwareOutcome)
+	if strings.Contains(aware, unseenOutcome) {
+		t.Errorf("the record of the current model is shown for the new one:\n%s", aware)
+	}
+	if err := run(context.Background(), []string{"paper", "-models", "aware.gob"}); err == nil || !strings.Contains(err.Error(), "-market-aware-models aware.gob") {
+		t.Errorf("the official record accepted the new model: %v", err)
+	}
 	save(20261228)
 	requireAll(t, output(t, "paper"), "目前市況：0050 ", "新版的目標持股：", "（10 檔裡有 ", "到 2027-12-28 滿 12 個月後")
 	save(20270104)
