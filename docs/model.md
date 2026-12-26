@@ -134,7 +134,7 @@
 
 AI 每週代跑的步驟（自主開發進行期間，在每週最後一個交易日收盤後執行；沒有另外的排程）。自己跑只要 README 的 `bin/stockbt weekly`，不必做下面的還原與備份：
 
-1. 沒有 `data/raw` 時，先解開專案檔案 `data/` 裡的 `stockbt-raw.tar`，再依檔名順序解開 `stockbt-raw-*.tar`（順序顛倒會用舊檔蓋掉新檔）；沒有 `data/models.gob` 時，複製 `data/models-before-2025.gob`。
+1. 沒有 `data/raw` 時，先解開專案檔案 `data/` 裡的 `stockbt-raw.tar`，再依檔名順序解開 `stockbt-raw-*.tar`（順序顛倒會用舊檔蓋掉新檔）；沒有 `data/models.gob` 時，複製 `data/models-before-2025.gob`；沒有 `data/models-market-aware.gob` 時，複製 `data/models-market-aware-before-2025.gob`。
 2. 台灣時間晚上 8 點後執行 `stockbt weekly`。下載被擋會自動等待再續傳。
 3. 把 `data/paper/YYYY-MM-DD.txt` 複製到專案檔案的 `paper/`，開頭註明 commit。當週新下載的原始資料另存成 `data/stockbt-raw-YYYYMMDD.tar`。
 
