@@ -33,7 +33,7 @@ const (
 type period struct {
 	dataset    *string
 	start, end *string
-	cash       *float64
+	cash       *amount
 	oddLot     *float64
 }
 
@@ -42,7 +42,7 @@ func periodFlags(flags *flag.FlagSet, start, end string) period {
 		dataset: flags.String("data", defaultDataset, "資料檔"),
 		start:   flags.String("from", start, "回測起始日期，例如 2023-01-01"),
 		end:     flags.String("to", end, "回測結束日期，例如 2023-12-31"),
-		cash:    flags.Float64("cash", initialCash, "起始資金（元）。資金越少，買零股的比例越高"),
+		cash:    cashFlag(flags, "起始資金（元）。資金越少，買零股的比例越高"),
 		oddLot:  flags.Float64("odd-lot-cost", 0, "零股比整張多付的價差比例，0.002 表示買賣各 0.2%。只算不足 1,000 股的部分"),
 	}
 }
@@ -56,13 +56,13 @@ func (p period) checkSeal(unseal bool) error {
 }
 
 func (p period) load() (*market.Dataset, backtest.Config, error) {
-	if !(*p.cash >= minCash) || math.IsInf(*p.cash, 1) {
+	if cash := float64(*p.cash); !(cash >= minCash) || math.IsInf(cash, 1) {
 		return nil, backtest.Config{}, fmt.Errorf("起始資金至少要 %d 元，目前是 %.0f", minCash, *p.cash)
 	}
 	if !(*p.oddLot >= 0 && *p.oddLot <= maxOddLotCost) {
 		return nil, backtest.Config{}, fmt.Errorf("零股價差必須介於 0 與 %g，目前是 %g", maxOddLotCost, *p.oddLot)
 	}
-	config := backtest.Config{Cash: *p.cash, Costs: backtest.DefaultCosts(), MinTradeRate: minTradeRate}
+	config := backtest.Config{Cash: float64(*p.cash), Costs: backtest.DefaultCosts(), MinTradeRate: minTradeRate}
 	config.Costs.OddLotRate = *p.oddLot
 	var err error
 	if config.Start, config.End, err = parseRange(*p.start, *p.end); err != nil {
@@ -70,7 +70,7 @@ func (p period) load() (*market.Dataset, backtest.Config, error) {
 	}
 	ds, err := archive.Load(*p.dataset)
 	if err != nil {
-		return nil, config, unreadable("資料檔", "stockbt build", err)
+		return nil, config, unreadable("資料檔", "bin/stockbt build", err)
 	}
 	if latest := ds.Days[len(ds.Days)-1]; config.End > latest {
 		fmt.Fprintf(os.Stderr, "資料只到 %s，結果只算到那一天\n", latest)
@@ -239,7 +239,7 @@ func loadModels(path string, config backtest.Config) (*model.WalkForward, error)
 func readModels(path string) (*model.WalkForward, error) {
 	models, err := model.Load(path)
 	if err != nil {
-		return nil, unreadable("模型檔", "stockbt train", err)
+		return nil, unreadable("模型檔", "bin/stockbt train", err)
 	}
 	return models, nil
 }

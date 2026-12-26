@@ -131,6 +131,19 @@ func TestStartingCashMustBeEnoughToTrade(t *testing.T) {
 	}
 }
 
+func TestCashAcceptsCommonWaysToWriteMoney(t *testing.T) {
+	for text, want := range map[string]amount{"300000": 300_000, "300,000": 300_000, "30萬": 300_000, "1.5萬": 15_000} {
+		var got amount
+		if err := got.Set(text); err != nil || got != want {
+			t.Errorf("%s: got %v %v", text, got, err)
+		}
+	}
+	err := run(t.Context(), []string{"backtest", "-cash", "三十萬"})
+	if err == nil || !strings.Contains(err.Error(), "300000 或 30萬") {
+		t.Errorf("no example of the format: %v", err)
+	}
+}
+
 func TestOddLotCostMustBeARealisticFraction(t *testing.T) {
 	for _, cost := range []string{"-0.1", "0.2", "NaN"} {
 		if err := run(context.Background(), []string{"backtest", "-odd-lot-cost=" + cost}); err == nil || !strings.Contains(err.Error(), "零股價差必須介於 0 與 0.1") {

@@ -56,7 +56,7 @@ func addOTC(ds *market.Dataset, reader archive.Reader, partial bool) error {
 	fmt.Printf("上櫃股票：新增 %d 檔，補上轉上市前的紀錄 %d 檔，無法銜接 %d 檔，缺少的檔案 %d\n",
 		coverage.Added, coverage.Extended, len(coverage.Unmatched), len(coverage.Missing))
 	if len(coverage.Missing) > 0 && !partial {
-		return errors.New("上櫃資料還沒下載完，請先執行 stockbt fetch -only otc，或加上 --allow-missing")
+		return errors.New("上櫃資料還沒下載完，請先執行 bin/stockbt fetch -only otc，或加上 --allow-missing")
 	}
 	return nil
 }

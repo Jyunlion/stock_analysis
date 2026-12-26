@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/jyunlion/stock_analysis/internal/market"
@@ -24,12 +25,37 @@ func parseFlags(flags *flag.FlagSet, args []string) error {
 			flags.PrintDefaults()
 			return err
 		}
-		return fmt.Errorf("%s\n用 stockbt %s -h 查看可用的參數", describeFlagError(err), flags.Name())
+		return fmt.Errorf("%s\n用 bin/stockbt %s -h 查看可用的參數", describeFlagError(err), flags.Name())
 	}
 	if flags.NArg() > 0 {
-		return fmt.Errorf("看不懂 %q，參數要寫成「-名稱 值」，開關要寫成「-名稱=false」\n用 stockbt %s -h 查看可用的參數", flags.Arg(0), flags.Name())
+		return fmt.Errorf("看不懂 %q，參數要寫成「-名稱 值」，開關要寫成「-名稱=false」\n用 bin/stockbt %s -h 查看可用的參數", flags.Arg(0), flags.Name())
 	}
 	return nil
+}
+
+type amount float64
+
+func (a *amount) String() string { return strconv.FormatFloat(float64(*a), 'f', -1, 64) }
+
+func (a *amount) Set(text string) error {
+	digits, tenThousands := strings.CutSuffix(strings.ReplaceAll(text, ",", ""), "萬")
+	value, err := strconv.ParseFloat(digits, 64)
+	if err != nil {
+		return errNotAmount
+	}
+	if tenThousands {
+		value *= 10_000
+	}
+	*a = amount(value)
+	return nil
+}
+
+var errNotAmount = errors.New("請寫成 300000 或 30萬 這種格式")
+
+func cashFlag(flags *flag.FlagSet, usage string) *amount {
+	cash := amount(initialCash)
+	flags.Var(&cash, "cash", usage)
+	return &cash
 }
 
 func describeFlagError(err error) string {
@@ -41,6 +67,9 @@ func describeFlagError(err error) string {
 		return fmt.Sprintf("%s 後面少了值", name)
 	}
 	if parts := invalidValue.FindStringSubmatch(text); parts != nil {
+		if strings.HasSuffix(text, errNotAmount.Error()) {
+			return fmt.Sprintf("%s 的值 %s 不正確，%s", parts[2], parts[1], errNotAmount)
+		}
 		return fmt.Sprintf("%s 的值 %s 不正確", parts[2], parts[1])
 	}
 	return text
@@ -60,7 +89,7 @@ func requireIndustries(ds *market.Dataset) error {
 			return nil
 		}
 	}
-	return errors.New("資料檔沒有產業分類，請執行 stockbt fetch -only industry，再執行 stockbt build")
+	return errors.New("資料檔沒有產業分類，請執行 bin/stockbt fetch -only industry，再執行 bin/stockbt build")
 }
 
 func parseDate(text string) (market.Date, error) {

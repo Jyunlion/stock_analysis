@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"io"
+	"math"
 	"slices"
 	"time"
 
@@ -38,17 +39,41 @@ func nextRun(latest market.Date) time.Time {
 func weekSummary(result, baseline backtest.Result) string {
 	weeks, referenceWeeks := backtest.Weekly(result), backtest.Weekly(baseline)
 	mine, reference := weeks[len(weeks)-1].Return, referenceWeeks[len(referenceWeeks)-1].Return
+	total, referenceTotal := backtest.Measure(result).TotalReturn, backtest.Measure(baseline).TotalReturn
+	return fmt.Sprintf("開始到現在%s\n- 這週：%s", versus(total, referenceTotal), versus(mine, reference))
+}
+
+func shownGap(mine, reference float64) float64 {
+	return (math.Round(mine*10_000) - math.Round(reference*10_000)) / 100
+}
+
+func versus(mine, reference float64) string {
 	outcome := "贏"
-	if mine < reference {
+	gap := shownGap(mine, reference)
+	if gap < 0 {
 		outcome = "輸"
 	}
-	return fmt.Sprintf("這週模擬 %+.2f%%，0050 %+.2f%%，%s %.2f 個百分點", mine*100, reference*100, outcome, max(mine-reference, reference-mine)*100)
+	return fmt.Sprintf("模擬 %+.2f%%，0050 %+.2f%%，%s %.2f 個百分點", mine*100, reference*100, outcome, math.Abs(gap))
+}
+
+func weekUnfinished(latest market.Date) bool {
+	return market.DateOf(rebalanceDay(latest.Time())) > latest
+}
+
+func orderTiming(result backtest.Result) string {
+	switch {
+	case len(result.Curve) == 1:
+		return "今天是模擬交易第一天，下一個交易日就會照這份清單買進"
+	case weekUnfinished(result.Curve[len(result.Curve)-1].Date):
+		return "這週還沒結束，僅供參考；除非接下來休市到週末，否則不會照這份成交"
+	}
+	return "今天是這週最後一個交易日，下一個交易日會照這份清單成交"
 }
 
 func actionSummary(result backtest.Result, orders []order) string {
 	latest := result.Curve[len(result.Curve)-1].Date
 	switch {
-	case len(result.Curve) > 1 && market.DateOf(rebalanceDay(latest.Time())) > latest:
+	case len(result.Curve) > 1 && weekUnfinished(latest):
 		return "這週還沒結束，先不換股"
 	case len(orders) == 0:
 		return "不用買賣"
@@ -74,5 +99,9 @@ func printCosts(out io.Writer, ds *market.Dataset, result backtest.Result, costs
 	for _, held := range result.Holdings {
 		exit += costs.SellingFees(ds.Instruments[held.Code], held.Units*held.Price)
 	}
-	_, _ = fmt.Fprintf(out, "\n交易成本：到目前共 %.0f 元，已從模擬資產扣除。如果現在全部賣出，還要約 %.0f 元手續費與證交稅，尚未扣除\n", result.Costs, exit)
+	fees := 0.0
+	for _, fill := range result.Fills {
+		fees += fill.Fees
+	}
+	_, _ = fmt.Fprintf(out, "\n交易成本：到目前共 %.0f 元，已從模擬資產扣除。其中成交紀錄列出的費用 %.0f 元，其餘是滑價，也就是假設成交價比開盤價差一點\n如果現在全部賣出，還要約 %.0f 元手續費與證交稅，尚未扣除\n", result.Costs, fees, exit)
 }
