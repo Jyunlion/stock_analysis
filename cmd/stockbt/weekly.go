@@ -22,7 +22,10 @@ const (
 	reportFolder   = "data/paper"
 	weeklyInterval = 20 * time.Second
 	rawFolder      = "data/raw"
-	backupNote     = "注意：證交所這次擋下連線，最近幾天改用 FinMind 的資料，數字可能有小差異。之後會用證交所資料重算。\n"
+
+	maxOutdatedShare = 0.05
+
+	backupNote = "注意：證交所這次擋下連線，最近幾天改用 FinMind 的資料，數字可能有小差異。之後會用證交所資料重算。\n"
 )
 
 var taipei = time.FixedZone("Asia/Taipei", 8*60*60)
@@ -81,25 +84,67 @@ func updateFromBackup(ctx context.Context, target market.Date) error {
 	return archive.Save(defaultDataset, ds)
 }
 
-func extendWithBackup(ctx context.Context, client *source.Client, ds *market.Dataset, target market.Date) error {
-	next := market.DateOf(ds.Days[len(ds.Days)-1].Time().AddDate(0, 0, 1))
-	download := func(kind source.OTCKind, codes []string, from market.Date) error {
-		slog.Info("backup plan", "kind", kind, "codes", len(codes))
-		return client.FetchAll(ctx, source.RecentItems(kind, codes, from, target))
-	}
-	codes := archive.RecentCodes(ds)
-	if err := download(source.OTCPrice, codes, next); err != nil {
-		return err
-	}
-	if err := download(source.OTCFlow, codes[1:], next); err != nil {
-		return err
-	}
-	published, err := archive.UnpublishedRevenue(ds, client, target)
+type backup struct {
+	client *source.Client
+	target market.Date
+}
+
+func (b backup) download(ctx context.Context, kind source.OTCKind, codes []string, from market.Date, latest int) error {
+	outdated, err := archive.Outdated(b.client, kind, codes, b.target, latest)
 	if err != nil {
 		return err
 	}
-	if published {
-		if err := download(source.OTCRevenue, codes[1:], market.DateOf(target.Time().AddDate(-1, -4, 0))); err != nil {
+	for _, code := range outdated {
+		if err := b.client.Discard(source.RecentKey(kind, code, b.target)); err != nil {
+			return err
+		}
+	}
+	slog.Info("backup plan", "kind", kind, "codes", len(codes))
+	return b.client.FetchAll(ctx, source.RecentItems(kind, codes, from, b.target))
+}
+
+func (b backup) downloadComplete(ctx context.Context, kind source.OTCKind, codes []string, from market.Date, latest int) error {
+	if err := b.download(ctx, kind, codes, from, latest); err != nil {
+		return err
+	}
+	outdated, err := archive.Outdated(b.client, kind, codes, b.target, latest)
+	if err != nil {
+		return err
+	}
+	return requireComplete(len(outdated), len(codes))
+}
+
+func requireComplete(outdated, total int) error {
+	if float64(outdated) > maxOutdatedShare*float64(total) {
+		return fmt.Errorf("FinMind 還沒更新完（%d 檔裡有 %d 檔缺最新資料），所以這次不列買賣清單。請過幾小時再執行同一個指令，只會重抓缺的部分", total, outdated)
+	}
+	return nil
+}
+
+func extendWithBackup(ctx context.Context, client *source.Client, ds *market.Dataset, target market.Date) error {
+	from := backup{client, target}
+	official := ds.Days[len(ds.Days)-1]
+	next := market.DateOf(official.Time().AddDate(0, 0, 1))
+	codes := archive.RecentCodes(ds)
+	if err := from.download(ctx, source.OTCPrice, codes[:1], next, int(target)); err != nil {
+		return err
+	}
+	latest, err := archive.LatestRecentDay(ds, client, target)
+	if err != nil || latest == official {
+		return err
+	}
+	if err := from.downloadComplete(ctx, source.OTCPrice, codes, next, int(latest)); err != nil {
+		return err
+	}
+	if err := from.downloadComplete(ctx, source.OTCFlow, codes[1:], next, int(latest)); err != nil {
+		return err
+	}
+	month, err := archive.LatestUnpublishedRevenue(ds, client, target)
+	if err != nil {
+		return err
+	}
+	if month > 0 {
+		if err := from.downloadComplete(ctx, source.OTCRevenue, codes[1:], market.DateOf(target.Time().AddDate(-1, -4, 0)), month); err != nil {
 			return err
 		}
 	}
@@ -108,7 +153,7 @@ func extendWithBackup(ctx context.Context, client *source.Client, ds *market.Dat
 		return err
 	}
 	for _, kind := range []source.OTCKind{source.OTCDividend, source.OTCReduction} {
-		if err := download(kind, suspects, next); err != nil {
+		if err := client.FetchAll(ctx, source.RecentItems(kind, suspects, next, target)); err != nil {
 			return err
 		}
 	}

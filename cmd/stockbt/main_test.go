@@ -205,3 +205,12 @@ func TestEveryFeatureGroupHasALabel(t *testing.T) {
 		}
 	}
 }
+
+func TestBackupReportNeedsAlmostEveryStockUpToDate(t *testing.T) {
+	if err := requireComplete(5, 100); err != nil {
+		t.Fatal(err)
+	}
+	if err := requireComplete(6, 100); err == nil || !strings.Contains(err.Error(), "100 檔裡有 6 檔") {
+		t.Fatalf("got %v", err)
+	}
+}

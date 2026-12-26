@@ -75,12 +75,66 @@ func stillListed(ds *market.Dataset, in *market.Instrument) bool {
 	return in.FirstDay+len(in.Bars) == len(ds.Days)
 }
 
-func UnpublishedRevenue(ds *market.Dataset, reader Reader, to market.Date) (bool, error) {
+func LatestRecentDay(ds *market.Dataset, reader Reader, to market.Date) (market.Date, error) {
 	days, err := recentDays(ds, reader, to)
 	if err != nil {
-		return false, err
+		return 0, err
 	}
-	return len(newRevenueMonths(ds.Days, append(slices.Clone(ds.Days), days...))) > 0, nil
+	return slices.Max(append(days, ds.Days[len(ds.Days)-1])), nil
+}
+
+func LatestUnpublishedRevenue(ds *market.Dataset, reader Reader, to market.Date) (int, error) {
+	days, err := recentDays(ds, reader, to)
+	if err != nil {
+		return 0, err
+	}
+	latest := 0
+	for month := range newRevenueMonths(ds.Days, append(slices.Clone(ds.Days), days...)) {
+		latest = max(latest, month)
+	}
+	return latest, nil
+}
+
+func Outdated(reader Reader, kind source.OTCKind, codes []string, to market.Date, latest int) ([]string, error) {
+	var outdated []string
+	for _, code := range codes {
+		key := source.RecentKey(kind, code, to)
+		if !reader.Cached(key) {
+			continue
+		}
+		newest, err := newestRow(reader, kind, key, code)
+		if err != nil {
+			return nil, err
+		}
+		if newest < latest {
+			outdated = append(outdated, code)
+		}
+	}
+	return outdated, nil
+}
+
+func newestRow(reader Reader, kind source.OTCKind, key, code string) (int, error) {
+	newest := 0
+	switch kind {
+	case source.OTCFlow:
+		rows, err := readRows(reader, key, source.ParseFlowHistory)
+		for _, row := range rows {
+			newest = max(newest, int(row.Date))
+		}
+		return newest, err
+	case source.OTCRevenue:
+		rows, err := readRows(reader, key, source.ParseRevenueHistory)
+		for _, row := range rows {
+			newest = max(newest, row.Month)
+		}
+		return newest, err
+	default:
+		rows, err := readHistory(reader, key, code)
+		for _, row := range rows {
+			newest = max(newest, int(row.Date))
+		}
+		return newest, err
+	}
 }
 
 func newRevenueMonths(known, extended []market.Date) map[int]bool {

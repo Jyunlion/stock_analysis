@@ -60,6 +60,13 @@ func (c *Client) fresh(item Item) bool {
 	return err == nil && (item.Settled == 0 || market.DateOf(info.ModTime()) > item.Settled)
 }
 
+func (c *Client) Discard(key string) error {
+	if err := os.Remove(c.path(key)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
 func (c *Client) Read(key string) ([]byte, error) {
 	file, err := os.Open(c.path(key))
 	if err != nil {
