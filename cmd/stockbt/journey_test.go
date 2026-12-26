@@ -88,7 +88,7 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 	requireAll(t, output(t, "robustness", "-from", "2023-01-01"), "只用第 16～20 個種子", "整段期間：", "結論：", unseenOutcome)
 
 	before := output(t, "paper")
-	requireAll(t, before, "模擬交易 2026-12-25 ～ 2026-12-28", "第一天只決定要買什麼", "模擬賣出 0 檔、買進 11 檔", "下次：2026-12-31（週四）晚上 8 點後", "模擬交易第一天", "現金：1000000 元", "目前持股：0 檔", "成交紀錄：0 筆", "主要加分：", "買進 0050", unseenOutcome, "下一個交易日開始計算")
+	requireAll(t, before, "模擬交易 2026-12-25 ～ 2026-12-28", "第一天只決定要買什麼", "模擬賣出 0 檔、買進 11 檔", "下次：2026-12-31（週四）晚上 8 點後", "模擬交易第一天", "現金：1000000 元", "目前持股：0 檔", "成交紀錄：0 筆", "主要加分：", "買進 0050", unseenOutcome, "下一個交易日開始計算", marketAwareTitle, "還沒有新版模型，這次不計算")
 	if orders := strings.Count(before, "  買進 "); orders != 11 {
 		t.Errorf("planned %d buys, want 10 stocks and 0050\n%s", orders, before)
 	}
@@ -98,8 +98,11 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 	if planned, filled := tradedCodes(before), tradedCodes(after); !slices.Equal(planned, filled) {
 		t.Errorf("planned %v but filled %v", planned, filled)
 	}
+	requireAll(t, output(t, "train", "-market-aware", "-from-year", "2025", "-to-year", "2025"), "存到 "+defaultMarketAwareModels)
+	save(20261228)
+	requireAll(t, output(t, "paper"), "目前市況：0050 ", "新版的目標持股：", "（10 檔裡有 ", "到 2027-12-28 滿 12 個月後")
 	save(20270104)
-	requireAll(t, output(t, "paper"), "2027-01-04", "- 輸贏：開始到現在模擬 ", "- 這週：模擬 ", "處置股：短期漲跌太大", "試跑進度：至少要到 2027-03-28 才滿 3 個月", "| 2026-12-31 | ", "| 2027-01-04 | ", "最大回撤：", observationTitle, "目前持有的處置股：1105 測試1105", "已完成 0 次交易。滿 40 次而且到 2027-06-28 以後")
+	requireAll(t, output(t, "paper"), "報酬：新版 ", "最大回撤：新版 ", "2027-01-04", "- 輸贏：開始到現在模擬 ", "- 這週：模擬 ", "處置股：短期漲跌太大", "試跑進度：至少要到 2027-03-28 才滿 3 個月", "| 2026-12-31 | ", "| 2027-01-04 | ", "最大回撤：", observationTitle, "目前持有的處置股：1105 測試1105", "已完成 0 次交易。滿 40 次而且到 2027-06-28 以後")
 	if official := output(t, "paper"); strings.Contains(official, "另一次試算") {
 		t.Errorf("official record is marked as a trial:\n%s", official)
 	}

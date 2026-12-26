@@ -10,7 +10,10 @@ import (
 	"github.com/jyunlion/stock_analysis/internal/model"
 )
 
-const defaultModels = "data/models.gob"
+const (
+	defaultModels            = "data/models.gob"
+	defaultMarketAwareModels = "data/models-market-aware.gob"
+)
 
 func train(args []string) error {
 	flags := flag.NewFlagSet("train", flag.ContinueOnError)
@@ -19,6 +22,7 @@ func train(args []string) error {
 	first := flags.Int("from-year", 2016, "第一個要預測的年份")
 	last := flags.Int("to-year", 2025, "最後一個要預測的年份，每年只用該年以前的資料訓練")
 	seed := flags.Uint64("seed", 1, "亂數種子")
+	marketAware := flags.Bool("market-aware", false, "訓練看得到市況的新版模型，沒有指定 -out 時存到 "+defaultMarketAwareModels)
 	unseal := flags.Bool("unseal", false, "解除封存期間。已在 2026-12-26 用過一次，不要再用來調整策略")
 	if err := parseFlags(flags, args); err != nil {
 		return err
@@ -31,6 +35,12 @@ func train(args []string) error {
 		return unreadable("資料檔", "bin/stockbt build", err)
 	}
 	config := model.DefaultConfig()
+	if *marketAware {
+		config = model.MarketAwareConfig()
+		if *output == defaultModels {
+			*output = defaultMarketAwareModels
+		}
+	}
 	config.Tree.Seed = *seed
 	models, err := model.Train(ds, config, *first, *last)
 	if err != nil {

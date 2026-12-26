@@ -41,6 +41,7 @@ func smallConfig() Config {
 		Universe: market.UniverseRule{MaxRank: sampleStocks, MinMedianTurnover: 1, TurnoverDays: 5, MinHistoryDays: historyDays + 1},
 		Horizons: []int{5, 10},
 		Seeds:    2,
+		Features: FeatureNames,
 		Tree:     gbdt.Params{Trees: 5, Depth: 2, LearningRate: 0.1, MinLeafSamples: 5, L2: 1, RowFraction: 0.8, FeatureFraction: 0.5, Seed: 1},
 	}
 }

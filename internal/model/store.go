@@ -33,7 +33,7 @@ func Load(path string) (*WalkForward, error) {
 	if err := gob.NewDecoder(file).Decode(models); err != nil {
 		return nil, err
 	}
-	if !slices.Equal(models.Features, FeatureNames) {
+	if !slices.Equal(models.Features, FeatureNames) && !slices.Equal(models.Features, MarketAwareConfig().Features) {
 		return nil, errors.New("model was trained with different features")
 	}
 	return models, nil

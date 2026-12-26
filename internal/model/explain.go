@@ -36,7 +36,7 @@ func FeatureGroups() []string {
 }
 
 func (w *WalkForward) Explain(view market.View, year int, codes []string) map[string][]Reason {
-	section := Extract(view, w.Universe)
+	section := extract(view, w.Universe, w.Features)
 	reasons := map[string][]Reason{}
 	for i, code := range section.Codes {
 		if slices.Contains(codes, code) {
