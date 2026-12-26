@@ -77,7 +77,7 @@ func updateFromBackup(ctx context.Context, target market.Date) error {
 	client := source.NewFinMindClient(rawFolder, 0, os.Getenv("FINMIND_TOKEN"))
 	ds, err := archive.BuildLatest(client, from, target)
 	if err != nil {
-		return fmt.Errorf("找不到官方資料完整的日期，請等證交所恢復後先執行 stockbt fetch：%w", err)
+		return fmt.Errorf("找不到官方資料完整的日期，請等證交所恢復後先執行 bin/stockbt fetch：%w", err)
 	}
 	official := ds.Days[len(ds.Days)-1]
 	if official < target {

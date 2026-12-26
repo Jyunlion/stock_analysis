@@ -51,12 +51,33 @@ func TestActionSummaryMatchesTheDayOfTheWeek(t *testing.T) {
 	}
 }
 
+func TestOrderTimingSaysWhetherTheListWillTrade(t *testing.T) {
+	first := backtest.Point{Date: 20261228, Equity: 1}
+	for latest, want := range map[market.Date]string{20261229: "這週還沒結束", 20261231: "下一個交易日會照這份清單成交", 20270108: "下一個交易日會照這份清單成交"} {
+		if got := orderTiming(backtest.Result{Curve: []backtest.Point{first, {Date: latest, Equity: 1}}}); !strings.Contains(got, want) {
+			t.Errorf("%s: got %q want %q", latest, got, want)
+		}
+	}
+	if got := orderTiming(backtest.Result{Curve: []backtest.Point{first}}); !strings.Contains(got, "第一天") {
+		t.Errorf("first day: %q", got)
+	}
+}
+
+func TestGapMatchesTheShownNumbers(t *testing.T) {
+	if got := versus(0.00364, 0.01016); got != "模擬 +0.36%，0050 +1.02%，輸 0.66 個百分點" {
+		t.Error(got)
+	}
+	if got := versus(0.0211, 0.0105); got != "模擬 +2.11%，0050 +1.05%，贏 1.06 個百分點" {
+		t.Error(got)
+	}
+}
+
 func TestCostsShowWhatSellingWouldStillTake(t *testing.T) {
 	ds := &market.Dataset{Instruments: map[string]*market.Instrument{"0050": {Code: "0050"}, "1111": {Code: "1111"}}}
-	result := backtest.Result{Costs: 1234, Holdings: []backtest.Holding{{Code: "0050", Units: 1000, Price: 100}, {Code: "1111", Units: 1000, Price: 100}}}
+	result := backtest.Result{Costs: 1234, Fills: []backtest.Fill{{Code: "1111", Fees: 200}, {Code: "0050", Fees: 34}}, Holdings: []backtest.Holding{{Code: "0050", Units: 1000, Price: 100}, {Code: "1111", Units: 1000, Price: 100}}}
 	var out bytes.Buffer
 	printCosts(&out, ds, result, backtest.DefaultCosts())
-	if text := out.String(); !strings.Contains(text, "共 1234 元") || !strings.Contains(text, "約 685 元") {
+	if text := out.String(); !strings.Contains(text, "共 1234 元") || !strings.Contains(text, "費用 234 元，其餘是滑價") || !strings.Contains(text, "約 685 元") {
 		t.Fatal(text)
 	}
 }

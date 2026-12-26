@@ -83,7 +83,7 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 	if rule := output(t, "backtest", "-from", "2023-01-01", "-strategy", "rule"); strings.Contains(rule, unseenOutcome) {
 		t.Errorf("the outcome of the model is shown for another strategy:\n%s", rule)
 	}
-	requireAll(t, output(t, "backtest", "-from", "2023-01-01", "-cash", "300000"), "期初 300000 元")
+	requireAll(t, output(t, "backtest", "-from", "2023-01-01", "-cash", "30萬"), "期初 300000 元")
 	requireAll(t, output(t, "backtest", "-from", "2024-07-01", "-tranches", "5", "-industry-cap", "3"), "【選股模型】2024-07-01 ～ 2024-12-31", "結論：")
 	requireAll(t, output(t, "robustness", "-from", "2023-01-01"), "只用第 16～20 個種子", "整段期間：", "結論：", unseenOutcome)
 
@@ -94,12 +94,12 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 	}
 	save(20261229)
 	after := output(t, "paper")
-	requireAll(t, after, "目前持股：11 檔", "成交紀錄：11 筆", "2026-12-29 買進 0050", "只有今天是該週最後一個交易日", "這週還沒結束，先不換股", "如果現在全部賣出")
+	requireAll(t, after, "目前持股：11 檔", "成交紀錄：11 筆", "2026-12-29 買進 0050", "這週還沒結束，僅供參考", "這週還沒結束，先不換股", "如果現在全部賣出")
 	if planned, filled := tradedCodes(before), tradedCodes(after); !slices.Equal(planned, filled) {
 		t.Errorf("planned %v but filled %v", planned, filled)
 	}
 	save(20270104)
-	requireAll(t, output(t, "paper"), "2027-01-04", "試跑進度：至少要到 2027-03-28 才滿 3 個月", "| 2026-12-31 | ", "| 2027-01-04 | ", "最大回撤：", observationTitle, "目前持有的處置股：1105 測試1105", "已完成 0 次交易。滿 40 次而且到 2027-06-28 以後")
+	requireAll(t, output(t, "paper"), "2027-01-04", "- 輸贏：開始到現在模擬 ", "- 這週：模擬 ", "處置股：短期漲跌太大", "試跑進度：至少要到 2027-03-28 才滿 3 個月", "| 2026-12-31 | ", "| 2027-01-04 | ", "最大回撤：", observationTitle, "目前持有的處置股：1105 測試1105", "已完成 0 次交易。滿 40 次而且到 2027-06-28 以後")
 	if official := output(t, "paper"); strings.Contains(official, "另一次試算") {
 		t.Errorf("official record is marked as a trial:\n%s", official)
 	}

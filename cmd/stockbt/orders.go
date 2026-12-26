@@ -86,4 +86,5 @@ func printOrders(out io.Writer, ds *market.Dataset, orders []order, keepRank int
 		units := math.Abs(item.units)
 		write("  %s %s %s　約 %.0f 股　參考價 %.2f　約 %.0f 元%s\n", side, item.code, ds.Instruments[item.code].Name, units, item.price, units*item.price, haltedMark(ds, item.code))
 	}
+	write("  和目標差不到資產 %.0f%% 的股票不調整。實際成交時現金不夠，會少買幾股\n", minTradeRate*100)
 }

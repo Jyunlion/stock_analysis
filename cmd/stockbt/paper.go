@@ -40,19 +40,19 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 		return 0, err
 	}
 	if start < paperFrom {
-		return 0, fmt.Errorf("模擬交易最早從 %s 開始，不能用過去的日期重跑，想看過去的成績請用 stockbt backtest", paperFrom)
+		return 0, fmt.Errorf("模擬交易最早從 %s 開始，不能用過去的日期重跑，想看過去的成績請用 bin/stockbt backtest", paperFrom)
 	}
 	ds, err := archive.Load(*dataset)
 	if err != nil {
-		return 0, unreadable("資料檔", "stockbt build", err)
+		return 0, unreadable("資料檔", "bin/stockbt build", err)
 	}
 	latest := ds.Days[len(ds.Days)-1]
 	if latest < start {
-		return 0, fmt.Errorf("資料只到 %s，還沒有 %s 以後的行情。\n請在 %s 之後第一個交易日的晚上 8 點後執行 stockbt weekly", latest, start, start)
+		return 0, fmt.Errorf("資料只到 %s，還沒有 %s 以後的行情。\n請在 %s 之後第一個交易日的晚上 8 點後執行 bin/stockbt weekly", latest, start, start)
 	}
 	models, err := model.Load(*modelFile)
 	if err != nil {
-		return 0, unreadable("模型檔", "stockbt train", err)
+		return 0, unreadable("模型檔", "bin/stockbt train", err)
 	}
 	ranker, year, err := models.Frozen()
 	if err != nil {
@@ -110,15 +110,8 @@ func printTrial(out io.Writer, result, baseline backtest.Result) {
 	write("\n| 該週最後交易日 | 模擬 | 0050 | 差距 |\n|---|---|---|---|\n")
 	weeks, referenceWeeks := backtest.Weekly(result), backtest.Weekly(baseline)
 	for i, week := range weeks {
-		write("| %s | %+.2f%% | %+.2f%% | %+.2f 個百分點 |\n", week.End, week.Return*100, referenceWeeks[i].Return*100, (week.Return-referenceWeeks[i].Return)*100)
+		write("| %s | %+.2f%% | %+.2f%% | %+.2f 個百分點 |\n", week.End, week.Return*100, referenceWeeks[i].Return*100, shownGap(week.Return, referenceWeeks[i].Return))
 	}
-}
-
-func orderTiming(result backtest.Result) string {
-	if len(result.Curve) == 1 {
-		return "今天是模擬交易第一天，下一個交易日就會照這份清單買進"
-	}
-	return "只有今天是該週最後一個交易日時才會成交，其他日子僅供參考"
 }
 
 var groupLabels = map[string]string{

@@ -17,12 +17,14 @@ const (
 	observationTrades = 40
 	doubleCosts       = 2
 
+	dispositionMeaning = "處置股：短期漲跌太大，被證交所限制一段時間只能每 5～20 分鐘撮合一次的股票"
+
 	observationTitle = "觀察中的做法：買進處置股（還沒通過檢驗，不是正式紀錄，請不要照著買）"
 )
 
 func printObservation(out io.Writer, ds *market.Dataset, config backtest.Config) error {
 	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
-	write("\n%s\n", observationTitle)
+	write("\n%s\n%s\n", observationTitle, dispositionMeaning)
 	if ds.NoticesThrough < config.End {
 		write("處置股公告還沒更新到 %s，這次不計算，下次更新後會補算\n", config.End)
 		return nil
@@ -46,7 +48,7 @@ func printObservation(out io.Writer, ds *market.Dataset, config backtest.Config)
 	score, base := backtest.Measure(mine), backtest.Measure(reference)
 	write("報酬：%+.2f%%　0050 同期：%+.2f%%\n", score.TotalReturn*100, base.TotalReturn*100)
 	write("最大回撤：%.2f%%　0050 同期：%.2f%%\n", score.MaxDrawdown*100, base.MaxDrawdown*100)
-	write("成本加倍時的報酬：%+.2f%%　0050 同期：%+.2f%%\n", backtest.Measure(mineCostly).TotalReturn*100, backtest.Measure(referenceCostly).TotalReturn*100)
+	write("兩邊成本都加倍時的報酬：%+.2f%%　0050 同期：%+.2f%%\n", backtest.Measure(mineCostly).TotalReturn*100, backtest.Measure(referenceCostly).TotalReturn*100)
 	var held []string
 	for _, holding := range mine.Holdings {
 		if holding.Code != strategy.BenchmarkCode {

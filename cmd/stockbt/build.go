@@ -19,7 +19,7 @@ func build(args []string) error {
 	fromText := flags.String("from", firstDate, "起始日期")
 	toText := flags.String("to", latestCompleteDay(time.Now()).String(), "結束日期，預設是資料已經完整的最近一天")
 	partial := flags.Bool("allow-missing", false, "資料沒下載完也照樣建立")
-	otc := flags.Bool("otc", false, "加入上櫃股票，要先執行 stockbt fetch -only otc")
+	otc := flags.Bool("otc", false, "加入上櫃股票，要先執行 bin/stockbt fetch -only otc")
 	verbose := flags.Bool("v", false, "列出每一筆異常")
 	if err := parseFlags(flags, args); err != nil {
 		return err
@@ -42,7 +42,7 @@ func build(args []string) error {
 		fmt.Printf("發行股數改用 FinMind 逐檔資料補上：%d 週\n", len(coverage.FilledIssued))
 	}
 	if !coverage.Complete() && !*partial {
-		return fmt.Errorf("資料還沒下載完，請先執行 stockbt fetch，或加上 --allow-missing")
+		return fmt.Errorf("資料還沒下載完，請先執行 bin/stockbt fetch，或加上 --allow-missing")
 	}
 	if *otc {
 		if err := addOTC(ds, reader, *partial); err != nil {
