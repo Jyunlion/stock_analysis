@@ -128,11 +128,13 @@
 
 對照組（2026-12-25 登記，模擬開始前）：正式紀錄只有預設設定。3 個月後另外用同一段期間計算「只選市值前 300 大」（`models-before-2025-top300.gob`）與「分 5 批換股」，兩者模型都已固定。同一天再加第三個：「現行＋排序網路」分 5 批換股，持股方式與現行相同，兩批種子（1 與 1001）取平均。它在 2012～2015 與 2022～2024 年都贏 0050 且回撤較小，但 2016～2021 年回撤約 33% 沒過關。排序網路用 2024 年底以前的資料、[原本的設定](plans/2026-12-25-other-model-types.md)訓練，結果可以完全重現，程式在專案檔案的 `data/experiments/other-model-types/code/lab-code.tar.gz`（SHA-256 開頭 `9f868721b8f7dfd7`）。三個都只當線索，不會因為事後比較好就直接換過去。
 
-每週報告最後的「觀察中的做法」是[處置股](plans/2026-12-26-disposition-and-lending.md)：規則固定、和正式紀錄分開計算，滿 6 個月且完成 40 次交易後才判斷一次。
+每週報告並列[看得到市況的新版模型](plans/2026-12-27-market-aware-model.md)（`stockbt train -market-aware`，存到 `data/models-market-aware.gob`）：在 26 個特徵外加上四個市況特徵，其他規則和現行版完全相同，從 2026-12-25 起觀察滿 12 個月才判斷要不要取代現行版。
+
+每週報告的另一段「觀察中的做法」是[處置股](plans/2026-12-26-disposition-and-lending.md)：規則固定、和正式紀錄分開計算，滿 6 個月且完成 40 次交易後才判斷一次。
 
 AI 每週代跑的步驟（自主開發進行期間，在每週最後一個交易日收盤後執行；沒有另外的排程）。自己跑只要 README 的 `bin/stockbt weekly`，不必做下面的還原與備份：
 
-1. 沒有 `data/raw` 時，先解開專案檔案 `data/` 裡的 `stockbt-raw.tar`，再依檔名順序解開 `stockbt-raw-*.tar`（順序顛倒會用舊檔蓋掉新檔）；沒有 `data/models.gob` 時，複製 `data/models-before-2025.gob`。
+1. 沒有 `data/raw` 時，先解開專案檔案 `data/` 裡的 `stockbt-raw.tar`，再依檔名順序解開 `stockbt-raw-*.tar`（順序顛倒會用舊檔蓋掉新檔）；沒有 `data/models.gob` 時，複製 `data/models-before-2025.gob`；沒有 `data/models-market-aware.gob` 時，複製 `data/models-market-aware-before-2025.gob`。
 2. 台灣時間晚上 8 點後執行 `stockbt weekly`。下載被擋會自動等待再續傳。
 3. 把 `data/paper/YYYY-MM-DD.txt` 複製到專案檔案的 `paper/`，開頭註明 commit。當週新下載的原始資料另存成 `data/stockbt-raw-YYYYMMDD.tar`。
 

@@ -3,6 +3,7 @@ package model
 import (
 	"fmt"
 	"runtime"
+	"slices"
 	"sort"
 	"sync"
 	"sync/atomic"
@@ -16,6 +17,7 @@ type Config struct {
 	Horizons []int
 	Seeds    int
 	Tree     gbdt.Params
+	Features []string
 }
 
 func DefaultConfig() Config {
@@ -23,11 +25,18 @@ func DefaultConfig() Config {
 		Universe: market.DefaultUniverse(),
 		Horizons: []int{20, 40, 60},
 		Seeds:    20,
+		Features: FeatureNames,
 		Tree: gbdt.Params{
 			Trees: 200, Depth: 4, LearningRate: 0.03, MinLeafSamples: 300, L2: 10,
 			RowFraction: 0.7, FeatureFraction: 0.6, Seed: 1,
 		},
 	}
+}
+
+func MarketAwareConfig() Config {
+	config := DefaultConfig()
+	config.Features = slices.Concat(FeatureNames, StateFeatureNames)
+	return config
 }
 
 type WalkForward struct {
@@ -58,7 +67,7 @@ func Train(ds *market.Dataset, config Config, firstYear, lastYear int) (*WalkFor
 	each(len(members), func(i int) {
 		members[i], failures[i] = groups[i/config.Seeds].train(config.Tree, i%config.Seeds)
 	})
-	models := &WalkForward{Features: FeatureNames, Universe: config.Universe, Seeds: config.Seeds, Members: map[int][]*gbdt.Model{}}
+	models := &WalkForward{Features: config.Features, Universe: config.Universe, Seeds: config.Seeds, Members: map[int][]*gbdt.Model{}}
 	for i, member := range members {
 		year := groups[i/config.Seeds].year
 		if failures[i] != nil {
@@ -105,7 +114,7 @@ func collect(ds *market.Dataset, config Config, cutoff market.Date) [][]sample {
 		histories[i] = make([]sample, len(days))
 	}
 	each(len(days), func(i int) {
-		section := Extract(market.NewView(ds, days[i]), config.Universe)
+		section := extract(market.NewView(ds, days[i]), config.Universe, config.Features)
 		for h, horizon := range config.Horizons {
 			if exit := days[i] + 1 + horizon; exit < end {
 				histories[h][i] = label(ds, section, days[i]+1, exit)

@@ -31,6 +31,7 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	flags := flag.NewFlagSet("paper", flag.ContinueOnError)
 	dataset := flags.String("data", defaultDataset, "資料檔")
 	modelFile := flags.String("models", defaultModels, "模型檔")
+	marketAwareFile := flags.String("market-aware-models", defaultMarketAwareModels, "看得到市況的新版模型檔，只用來並列觀察")
 	startText := flags.String("from", paperFrom.String(), "模擬交易的起始日期")
 	if err := parseFlags(flags, args); err != nil {
 		return 0, err
@@ -88,6 +89,9 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	printCosts(out, ds, result, config.Costs)
 	write("\n下一個交易日開盤的買賣清單（%s）：\n", orderTiming(result))
 	printOrders(out, ds, orders, portfolio.KeepRank)
+	if err := printMarketAware(out, ds, *marketAwareFile, config, result); err != nil {
+		return 0, err
+	}
 	if err := printObservation(out, ds, config); err != nil {
 		return 0, err
 	}
