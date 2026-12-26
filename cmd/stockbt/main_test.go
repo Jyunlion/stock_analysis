@@ -205,3 +205,13 @@ func TestEveryFeatureGroupHasALabel(t *testing.T) {
 		}
 	}
 }
+
+func TestTrainingOnSealedYearsNeedsAnExplicitFlag(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "none.gob")
+	if err := train([]string{"-data", missing, "-to-year", "2026"}); err == nil || !strings.Contains(err.Error(), "封存") {
+		t.Fatalf("got %v", err)
+	}
+	if err := train([]string{"-data", missing, "-to-year", "2026", "-unseal"}); err == nil || strings.Contains(err.Error(), "封存") {
+		t.Fatalf("got %v", err)
+	}
+}
