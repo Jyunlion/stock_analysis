@@ -11,7 +11,10 @@ import (
 	"github.com/jyunlion/stock_analysis/internal/market"
 )
 
-const haltedNote = "　（最新一天沒有成交，沿用前次收盤價）"
+const (
+	haltedNote   = "　（最新一天沒有成交，沿用前次收盤價）"
+	unfilledDays = 7
+)
 
 type order struct {
 	code  string
@@ -87,4 +90,26 @@ func printOrders(out io.Writer, ds *market.Dataset, orders []order, keepRank int
 		write("  %s %s %s　約 %.0f 股　參考價 %.2f　約 %.0f 元%s\n", side, item.code, ds.Instruments[item.code].Name, units, item.price, units*item.price, haltedMark(ds, item.code))
 	}
 	write("  和目標差不到資產 %.0f%% 的股票不調整。實際成交時現金不夠，會少買幾股\n", minTradeRate*100)
+}
+
+func printUnfilled(out io.Writer, ds *market.Dataset, result backtest.Result) {
+	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
+	since := market.DateOf(ds.Days[len(ds.Days)-1].Time().AddDate(0, 0, -unfilledDays))
+	recent := slices.DeleteFunc(slices.Clone(result.Unfilled), func(item backtest.Unfilled) bool { return item.Date <= since })
+	if len(recent) == 0 {
+		return
+	}
+	write("\n最近 %d 天沒成交的單：\n", unfilledDays)
+	for _, item := range recent {
+		side, limit := "買進", "漲停"
+		if item.Selling {
+			side, limit = "賣出", "跌停"
+		}
+		reason := "開盤就" + limit
+		if !item.AtLimit {
+			reason = "當天沒有成交，可能停牌"
+		}
+		write("  %s %s %s %s　%s\n", item.Date, side, item.Code, ds.Instruments[item.Code].Name, reason)
+	}
+	write("  沒買到的錢先留著，下次換股日再依最新名次決定。要全部賣出的，之後每個交易日開盤都會再試\n")
 }

@@ -145,8 +145,22 @@ func TestLimitUpBlocksBuying(t *testing.T) {
 	prices := flat(110, 9)
 	prices[0] = [2]float64{100, 100}
 	result := run(t, dataset(&market.Instrument{Code: "1111", Bars: bars(prices...)}), byDate{days[0]: {"1111": 1}}, config(Costs{}))
-	if result.Trades != 0 || result.BlockedOrders != 1 {
-		t.Fatalf("trades=%d blocked=%d", result.Trades, result.BlockedOrders)
+	if result.Trades != 0 || len(result.Unfilled) != 1 {
+		t.Fatalf("trades=%d blocked=%d", result.Trades, len(result.Unfilled))
+	}
+	if want := (Unfilled{Date: days[1], Code: "1111", AtLimit: true}); result.Unfilled[0] != want {
+		t.Fatalf("got %+v want %+v", result.Unfilled[0], want)
+	}
+}
+
+func TestHaltedStockIsReportedSeparatelyFromPriceLimits(t *testing.T) {
+	halted := bars(flat(100, 9)...)
+	halted[2], halted[3] = market.Bar{}, market.Bar{}
+	strategy := byDate{days[0]: {"1111": 1}, days[1]: {}}
+	result := run(t, dataset(&market.Instrument{Code: "1111", Bars: halted}), strategy, config(Costs{}))
+	want := []Unfilled{{Date: days[2], Code: "1111", Selling: true}, {Date: days[3], Code: "1111", Selling: true}}
+	if !reflect.DeepEqual(result.Unfilled, want) || len(result.Holdings) != 0 {
+		t.Fatalf("unfilled = %+v holdings = %+v", result.Unfilled, result.Holdings)
 	}
 }
 
@@ -158,8 +172,8 @@ func TestLimitDownDelaysExitUntilTradable(t *testing.T) {
 	}
 	strategy := byDate{days[0]: {"1111": 1}, days[1]: {}}
 	result := run(t, dataset(&market.Instrument{Code: "1111", Bars: bars(prices...)}), strategy, config(Costs{}))
-	if result.Trades != 2 || result.BlockedOrders != 1 || math.Abs(finalEquity(result)-850_000) > 1e-6 {
-		t.Fatalf("trades=%d blocked=%d equity=%v", result.Trades, result.BlockedOrders, finalEquity(result))
+	if result.Trades != 2 || len(result.Unfilled) != 1 || math.Abs(finalEquity(result)-850_000) > 1e-6 {
+		t.Fatalf("trades=%d blocked=%d equity=%v", result.Trades, len(result.Unfilled), finalEquity(result))
 	}
 }
 

@@ -78,6 +78,10 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	if start != paperFrom {
 		write("注意：這是從 %s 才開始的另一次試算，不是 %s 起的正式紀錄，請不要用來挑成績好看的起始日\n", start, paperFrom)
 	}
+	newer, err := runNewer(ds, *marketAwareFile, config)
+	if err != nil {
+		return 0, err
+	}
 	orders := plannedOrders(ds, result)
 	if len(result.Curve) > 1 {
 		baseline, err := runBenchmark(ds, config)
@@ -85,7 +89,7 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 			return 0, err
 		}
 		printHighlights(out, result, weekSummary(result, baseline), orders)
-		printTrial(out, result, baseline)
+		printTrial(out, result, baseline, newer)
 	} else {
 		printHighlights(out, result, "第一天只決定要買什麼，還沒有輸贏", orders)
 	}
@@ -94,7 +98,7 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	write("\n%s：\n", orderTitle(result, orders))
 	printOrders(out, ds, orders, portfolio.KeepRank)
 	official := version{result: result, skill: model.SelectionSkill(ds, ranker, start)}
-	if err := printMarketAware(out, ds, *marketAwareFile, config, official); err != nil {
+	if err := printMarketAware(out, ds, newer, config, official); err != nil {
 		return 0, err
 	}
 	if err := printObservation(out, ds, config); err != nil {
@@ -104,7 +108,7 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	return latest, nil
 }
 
-func printTrial(out io.Writer, result, baseline backtest.Result) {
+func printTrial(out io.Writer, result, baseline backtest.Result, newer *newerRun) {
 	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
 	mine, reference := backtest.Measure(result), backtest.Measure(baseline)
 	first, last := result.Curve[0].Date, result.Curve[len(result.Curve)-1]
@@ -115,14 +119,29 @@ func printTrial(out io.Writer, result, baseline backtest.Result) {
 	} else {
 		write("試跑進度：已滿 %d 個月\n", trialMonths)
 	}
-	write("\n| 每週到這天為止 | 模擬 | 0050 | 差距 |\n|---|---|---|---|\n")
+	printWeeks(out, result, baseline, newer)
+}
+
+func printWeeks(out io.Writer, result, baseline backtest.Result, newer *newerRun) {
+	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
 	weeks, referenceWeeks := backtest.Weekly(result), backtest.Weekly(baseline)
+	var newerWeeks []backtest.PeriodReturn
+	if newer != nil {
+		newerWeeks = backtest.Weekly(newer.result)
+		write("\n| 每週到這天為止 | 現行版 | 0050 | 差距 | 新版（觀察） |\n|---|---|---|---|---|\n")
+	} else {
+		write("\n| 每週到這天為止 | 現行版 | 0050 | 差距 |\n|---|---|---|---|\n")
+	}
 	for i, week := range weeks {
 		note := ""
 		if i == len(weeks)-1 && weekUnfinished(week.End) {
 			note = "（這週還沒結束）"
 		}
-		write("| %s%s | %+.2f%% | %+.2f%% | %+.2f 個百分點 |\n", week.End, note, week.Return*100, referenceWeeks[i].Return*100, shownGap(week.Return, referenceWeeks[i].Return))
+		write("| %s%s | %+.2f%% | %+.2f%% | %+.2f 個百分點 |", week.End, note, week.Return*100, referenceWeeks[i].Return*100, shownGap(week.Return, referenceWeeks[i].Return))
+		if newer != nil {
+			write(" %+.2f%% |", newerWeeks[i].Return*100)
+		}
+		write("\n")
 	}
 }
 
@@ -161,6 +180,10 @@ func printAccount(out io.Writer, ds *market.Dataset, result backtest.Result, rea
 		}
 		write("  %s %s %s %s　%.0f 股　成交價 %.2f　費用 %.0f 元\n", fill.Date, side, fill.Code, ds.Instruments[fill.Code].Name, max(fill.Units, -fill.Units), fill.Price, fill.Fees)
 	}
+	for _, settled := range result.Settlements {
+		write("  %s 下市結清 %s %s　收回 %.0f 元\n", settled.Date, settled.Code, ds.Instruments[settled.Code].Name, settled.Cash)
+	}
+	printUnfilled(out, ds, result)
 	write("\n目標持股（以最新收盤計算）：\n")
 	for _, code := range slices.Sorted(maps.Keys(result.Next)) {
 		write("  %s %s　%.0f%%%s\n", code, ds.Instruments[code].Name, result.Next[code]*100, describeReasons(reasons[code]))
