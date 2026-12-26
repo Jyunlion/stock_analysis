@@ -139,8 +139,8 @@
 | 37 | #31、模擬對照組 | [#63](https://github.com/Jyunlion/stock_analysis/pull/63)、[#64](https://github.com/Jyunlion/stock_analysis/pull/64) | 12-26 00:55 | 12-26 06:05 | 12-26 06:05 | — | 只合併文件。登記「現行＋排序網路」當模擬對照組；零股價差比預期小 |
 | 38 | #13、#39、研究 | [#65](https://github.com/Jyunlion/stock_analysis/pull/65)、[#66](https://github.com/Jyunlion/stock_analysis/pull/66)、[#67](https://github.com/Jyunlion/stock_analysis/pull/67) | 12-26 10:20 | 12-26 10:43 | 12-26 10:43 | — | 上櫃股票不採用；修正上櫃早期減資；每週研究 |
 | 39 | #40 | [#68](https://github.com/Jyunlion/stock_analysis/pull/68)、[#69](https://github.com/Jyunlion/stock_analysis/pull/69)、[#70](https://github.com/Jyunlion/stock_analysis/pull/70) | 12-26 11:37 | 12-26 11:53 | 12-26 11:56 | 0 | 封存期間檢驗，未過關 |
-| 40 | #38 | [#71](https://github.com/Jyunlion/stock_analysis/pull/71) | 12-26 12:06 | 12-26 13:15 | 12-26 13:15 | 0 | 證交所擋下連線時每週報告改用 FinMind；資料沒更新完就不列清單 |
-| 41 | #38 補修 | [#72](https://github.com/Jyunlion/stock_analysis/pull/72) | 12-26 13:15 | 12-26 13:50 | 12-26 13:50 | 0 | 停牌中的股票不再被當成已下市；備援演練時漏看，合併後覆核才發現 |
+| 40 | #38 | [#71](https://github.com/Jyunlion/stock_analysis/pull/71) | 12-26 12:06 | 12-26 13:10 | 12-26 13:10 | 0 | 證交所擋下連線時每週報告改用 FinMind；資料沒更新完就不列清單 |
+| 41 | #38 補修 | [#72](https://github.com/Jyunlion/stock_analysis/pull/72) | 12-26 13:11 | 12-26 13:16 | 12-26 13:16 | 0 | 停牌中的股票不再被當成已下市；備援演練時漏看，合併後覆核才發現 |
 
 ## 需要你處理
 - 決定接下來的方向：停止改模型只留模擬交易（建議）、改以 0050 為主少量選股，或找全新的方向。
