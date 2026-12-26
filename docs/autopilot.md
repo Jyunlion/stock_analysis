@@ -58,10 +58,10 @@
 | 35 | 風險與投組 | 最佳化 | 身為投資人，我想要成績不受剛好星期幾換股影響，以便相信回測數字 | 高 | 中 | 完成（分 5 批、每天換一批，2008～2012 年也未過關，不採用；之後比較模型時用它降低雜訊，見 `docs/plans/2026-12-25-staggered-rebalance.md`） | [#47](https://github.com/Jyunlion/stock_analysis/pull/47) |
 | 36 | 模型與訊號 | 功能 | 身為投資人，我想要模型參考公司淨值與獲利能力，以便多出和股價、營收不同來源的訊號 | 高 | 中 | 完成（前 30 名超額報酬與投組年化都變差，不採用） | [#56](https://github.com/Jyunlion/stock_analysis/pull/56) |
 | 37 | 模型與訊號 | 功能 | 身為投資人，我想要模型參考成交筆數與收盤掛單，以便多出現有資料裡還沒用過的訊號 | 中 | 低 | 完成（選股略準，但投組報酬沒有增加，不採用） | [#53](https://github.com/Jyunlion/stock_analysis/pull/53) |
-| 38 | 模擬交易 | 功能 | 身為投資人，我想要證交所擋下連線時改用 FinMind 更新，以便當週的模擬交易報告不會中斷 | 高 | 中 | 進行中（分支 `feat/weekly-backup-source`，正用真實資料演練，計畫見 `docs/plans/2026-12-26-weekly-backup-source.md`） | — |
+| 38 | 模擬交易 | 功能 | 身為投資人，我想要證交所擋下連線時改用 FinMind 更新，以便當週的模擬交易報告不會中斷 | 高 | 中 | 完成 | [#71](https://github.com/Jyunlion/stock_analysis/pull/71) |
 | 39 | 驗證 | 品質 | 身為投資人，我想要知道模型的優勢是否只來自成交清淡的股票，以便判斷資金放大後能不能依賴它 | 高 | 低 | 完成（成交 1 億元以上的股票仍有優勢，但約少三分之一） | [#67](https://github.com/Jyunlion/stock_analysis/pull/67) |
 | 40 | 驗證 | 品質 | 身為投資人，我想要用從未看過的封存期間檢驗策略一次，以便決定要不要投入真錢 | 高 | 低 | 完成（未過關：年化 23.2%、最大回撤 45.9%，0050 是 38.2%、27.5%） | [#68](https://github.com/Jyunlion/stock_analysis/pull/68)、[#70](https://github.com/Jyunlion/stock_analysis/pull/70) |
-| 9 | 模擬交易 | 功能 | 身為投資人，我想要每週自動更新資料並記錄模擬交易結果，以便累積至少 3 個月的紀錄 | 高 | 中 | 待辦（步驟已寫好，12-28 收盤後產生第一批買進清單，12-29 成交，之後每週最後一個交易日換股） | [#8](https://github.com/Jyunlion/stock_analysis/pull/8) |
+| 9 | 模擬交易 | 功能 | 身為投資人，我想要每週自動更新資料並記錄模擬交易結果，以便累積至少 3 個月的紀錄 | 高 | 中 | 待辦（步驟與備援都已完成，12-28 收盤後產生第一批買進清單，12-29 成交，之後每週最後一個交易日換股） | [#8](https://github.com/Jyunlion/stock_analysis/pull/8) |
 
 ### #5 提高模型優勢
 - 驗收條件：
@@ -139,6 +139,7 @@
 | 37 | #31、模擬對照組 | [#63](https://github.com/Jyunlion/stock_analysis/pull/63)、[#64](https://github.com/Jyunlion/stock_analysis/pull/64) | 12-26 00:55 | 12-26 06:05 | 12-26 06:05 | — | 只合併文件。登記「現行＋排序網路」當模擬對照組；零股價差比預期小 |
 | 38 | #13、#39、研究 | [#65](https://github.com/Jyunlion/stock_analysis/pull/65)、[#66](https://github.com/Jyunlion/stock_analysis/pull/66)、[#67](https://github.com/Jyunlion/stock_analysis/pull/67) | 12-26 10:20 | 12-26 10:43 | 12-26 10:43 | — | 上櫃股票不採用；修正上櫃早期減資；每週研究 |
 | 39 | #40 | [#68](https://github.com/Jyunlion/stock_analysis/pull/68)、[#69](https://github.com/Jyunlion/stock_analysis/pull/69)、[#70](https://github.com/Jyunlion/stock_analysis/pull/70) | 12-26 11:37 | 12-26 11:53 | 12-26 11:56 | 0 | 封存期間檢驗，未過關 |
+| 40 | #38 | [#71](https://github.com/Jyunlion/stock_analysis/pull/71) | 12-26 12:06 | 12-26 13:15 | 12-26 13:15 | 0 | 證交所擋下連線時每週報告改用 FinMind；資料沒更新完就不列清單 |
 
 ## 需要你處理
 - 決定接下來的方向：停止改模型只留模擬交易（建議）、改以 0050 為主少量選股，或找全新的方向。
