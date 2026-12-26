@@ -98,6 +98,7 @@ PR 編號對應 `https://github.com/Jyunlion/stock_analysis/pull/<編號>`。
 - #73 模型分得出隔夜與盤中的漲跌：前段變差，不採用（PR 103）
 - #74 知道目前市況讓新版模型偏好什麼股票：完成（PR 104）
 - #75 每週重點直接說輸贏正不正常、能不能放真錢：第 6 輪使用者測試，7 個問題已修（PR 106）
+- #76 只買模型也看好的處置股：前兩關通過，投組成本加倍後輸 0050，不採用（PR 107）
 - #10 更大的最大回撤餘裕：分散、停損、減碼等做法都不採用，見 `docs/experiments.md`（PR 6）
 - #33 把文獻中有依據的策略融進模型：都不採用，見 `docs/literature-review.md`（PR 43）
 - #45 固定時點的波段：季底作帳等 4 種不採用；庫藏股公告的網站拒絕連線，停止嘗試（PR 76）
@@ -149,6 +150,7 @@ PR 編號對應 `https://github.com/Jyunlion/stock_analysis/pull/<編號>`。
 | 73 | 文件整理 | [#105](https://github.com/Jyunlion/stock_analysis/pull/105) | 12-27 03:44 | 12-27 03:45 | 12-27 03:45 | — | 試過的做法拆到 `docs/experiments.md`，這份紀錄也精簡一半 |
 | 74 | #74 | [#104](https://github.com/Jyunlion/stock_analysis/pull/104) | 12-27 03:42 | 12-27 03:44 | 12-27 03:46 | 0 | 只是說明，不改變選股 |
 | 75 | #75 | [#106](https://github.com/Jyunlion/stock_analysis/pull/106) | 12-27 03:46 | 12-27 03:51 | 12-27 03:52 | 0 | 12-28 第一次模擬交易前完成 |
+| 76 | #76 | [#107](https://github.com/Jyunlion/stock_analysis/pull/107) | 12-27 03:53 | 12-27 03:57 | 12-27 03:57 | — | 只合併文件。逐關先提交條件與結果 |
 
 ## 需要你處理
 - 目前沒有。研究方向由 AI 自行決定、事後回報（擁有者 2026-12-26 表示不必再問）。
