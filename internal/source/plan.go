@@ -16,7 +16,15 @@ const (
 	revenueURL   = "https://mopsov.twse.com.tw/nas/t21/sii"
 )
 
-const firstFlowDay market.Date = 20120502
+const (
+	firstFlowDay    market.Date = 20120502
+	wholeMarketFrom market.Date = 20190101
+)
+
+const (
+	fewestQuotes = 1000
+	fewestFlows  = 800
+)
 
 const FirstReductionDay market.Date = 20110101
 
@@ -101,8 +109,8 @@ func QuoteItems(days []market.Date) []Item {
 			Key: "quote/" + day.Compact(),
 			URL: fmt.Sprintf("%s/afterTrading/MI_INDEX?date=%s&type=ALLBUT0999&response=json", exchangeURL, day.Compact()),
 			Validate: func(body []byte) error {
-				_, err := ParseQuotes(body)
-				return err
+				quotes, err := ParseQuotes(body)
+				return requireWholeMarket(day, len(quotes), fewestQuotes, err)
 			},
 		})
 	}
@@ -119,8 +127,8 @@ func FlowItems(days []market.Date) []Item {
 			Key: "flow/" + day.Compact(),
 			URL: fmt.Sprintf("%s/fund/T86?date=%s&selectType=ALLBUT0999&response=json", exchangeURL, day.Compact()),
 			Validate: func(body []byte) error {
-				_, err := ParseFlows(body, day)
-				return err
+				flows, err := ParseFlows(body, day)
+				return requireWholeMarket(day, len(flows), fewestFlows, err)
 			},
 		})
 	}
@@ -260,6 +268,13 @@ func Months(from, to market.Date) []int {
 		}
 	}
 	return months
+}
+
+func requireWholeMarket(day market.Date, rows, fewest int, err error) error {
+	if day < wholeMarketFrom || rows >= fewest || ignoreNoData(err) != nil {
+		return err
+	}
+	return fmt.Errorf("%w：%s 只有 %d 檔，至少要有 %d 檔", ErrIncomplete, day, rows, fewest)
 }
 
 func endOfYear(year int) market.Date { return market.Date(year*10000 + 1231) }
