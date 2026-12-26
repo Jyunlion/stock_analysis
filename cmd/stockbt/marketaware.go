@@ -21,7 +21,7 @@ const (
 	marketAwareMonths = 12
 	marketAwareTitle  = "觀察中的做法：看得到市況的新版模型（和現行版並列比較，不是正式紀錄，請不要照著買）"
 	marketAwareRule   = "選股能力要大於 0 而且高於現行版，報酬也要贏過現行版"
-	realMoneyRule     = "換版不代表可以投入真錢。投入真錢仍要另外達到過關標準：報酬贏過 0050，而且最大回撤不比 0050 差"
+	realMoneyRule     = "回撤不在換版條件裡，因為兩版投入多少比重的規則相同。換版不代表可以投入真錢。投入真錢仍要另外達到過關標準：報酬贏過 0050，而且最大回撤不比 0050 差"
 	earlyWeeks        = 26
 	failingWeeks      = 50
 	statePicks        = 10

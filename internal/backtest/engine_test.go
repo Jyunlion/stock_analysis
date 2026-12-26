@@ -233,6 +233,18 @@ func TestPassRequiresBothConditions(t *testing.T) {
 	}
 }
 
+func TestHoldingCostFollowsPartialSalesAndSplits(t *testing.T) {
+	prices := append(flat(100, 3), flat(25, 6)...)
+	in := &market.Instrument{Code: "0050", Bars: bars(prices...), Actions: []market.Action{{Date: days[3], PrevClose: 100, Reference: 25}}}
+	result := run(t, dataset(in), byDate{days[0]: {"0050": 1}, days[6]: {"0050": 0.5}}, config(Costs{CommissionRate: 0.001}))
+	bought, held := result.Fills[0], result.Holdings[0]
+	paid := bought.Units*bought.Price + bought.Fees
+	left := held.Units / (bought.Units * 4)
+	if left > 0.51 || left < 0.49 || math.Abs(held.Cost-paid*left) > 1e-6 {
+		t.Fatalf("kept %.3f of the position with cost %v, paid %v", left, held.Cost, paid)
+	}
+}
+
 func TestFillsAndHoldingsExplainCash(t *testing.T) {
 	in := &market.Instrument{Code: "1111", Bars: bars(flat(100, 9)...)}
 	result := run(t, dataset(in), byDate{days[0]: {"1111": 0.5}}, config(DefaultCosts()))

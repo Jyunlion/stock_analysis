@@ -56,7 +56,7 @@ func printObservation(out io.Writer, ds *market.Dataset, config backtest.Config)
 		}
 	}
 	if len(held) == 0 {
-		held = []string{"沒有"}
+		held = []string{"沒有，錢先全部放在 0050"}
 	}
 	write("目前持有的處置股：%s\n", strings.Join(held, "、"))
 	judged := market.DateOf(ds.Days[first].Time().AddDate(0, observationMonths, 0))

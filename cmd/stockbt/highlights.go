@@ -12,7 +12,10 @@ import (
 	"github.com/jyunlion/stock_analysis/internal/market"
 )
 
-const realMoneyAdvice = "還不能放。挑選策略時沒看過的兩段期間都沒過關，數字在最後"
+const (
+	realMoneyAdvice = "還不能放。挑選策略時沒看過的兩段期間都沒過關，數字在最後"
+	cashHeavyShare  = 0.25
+)
 
 var (
 	fixedHolidays     = []int{101, 228, 404, 501, 928, 1010, 1025, 1225}
@@ -54,6 +57,8 @@ func weekSummary(result, baseline backtest.Result) string {
 	fall := "沒有比 0050 差"
 	if total.MaxDrawdown > referenceTotal.MaxDrawdown {
 		fall = "比 0050 差"
+	} else if cash := 1 - investedShare(result); cash >= cashHeavyShare {
+		fall += fmt.Sprintf("。但模擬現在有 %.0f%% 是現金，本來就跌得較少，不代表選的股票比較穩", cash*100)
 	}
 	return fmt.Sprintf("開始到現在%s\n- 這週：%s\n- 正常嗎：%s\n- 最大回撤（從最高點跌下來的幅度）：模擬 %.2f%%，0050 %.2f%%，%s",
 		versus(total.TotalReturn, referenceTotal.TotalReturn), versus(mine, reference), usualSummary(result, baseline), total.MaxDrawdown*100, referenceTotal.MaxDrawdown*100, fall)
@@ -141,15 +146,19 @@ func actionSummary(result backtest.Result, orders []order) string {
 	return fmt.Sprintf("下一個交易日模擬賣出 %d 檔、買進 %d 檔，清單在最後面。程式會自動記帳，不用真的下單", sells, len(orders)-sells)
 }
 
-func exposureSummary(targets map[string]float64, weakMarket bool) string {
+func investedShare(result backtest.Result) float64 {
+	return 1 - result.Cash/result.Curve[len(result.Curve)-1].Equity
+}
+
+func exposureSummary(targets map[string]float64, current float64, weakMarket bool) string {
 	invested := 0.0
 	for _, weight := range targets {
 		invested += weight
 	}
 	if weakMarket {
-		return fmt.Sprintf("約 %.0f%%，其餘留現金。0050 低於 200 日均線，代表大盤轉弱，所以自動減半；站回均線後，換股日會加回來", invested*100)
+		return fmt.Sprintf("目標約 %.0f%%，目前 %.0f%%，其餘留現金。0050 低於 200 日均線，代表大盤轉弱，所以自動減半；站回均線後，換股日會加回來", invested*100, current*100)
 	}
-	return fmt.Sprintf("約 %.0f%%。0050 在 200 日均線之上，不減碼；跌破時會自動減半", invested*100)
+	return fmt.Sprintf("目標約 %.0f%%，目前 %.0f%%。0050 在 200 日均線之上，不減碼；跌破時會自動減半", invested*100, current*100)
 }
 
 func printHighlights(out io.Writer, result backtest.Result, week, exposure string, orders []order) {

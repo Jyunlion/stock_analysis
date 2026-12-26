@@ -129,6 +129,7 @@ type Holding struct {
 	Code  string
 	Units float64
 	Price float64
+	Cost  float64
 }
 
 type Result struct {
@@ -148,6 +149,7 @@ type Result struct {
 type position struct {
 	units float64
 	price float64
+	cost  float64
 }
 
 type simulation struct {
@@ -199,7 +201,7 @@ func Run(ds *market.Dataset, strategy Strategy, config Config) (Result, error) {
 	}
 	s.result.Cash = s.cash
 	for _, code := range sortedKeys(s.positions) {
-		s.result.Holdings = append(s.result.Holdings, Holding{code, s.positions[code].units, s.positions[code].price})
+		s.result.Holdings = append(s.result.Holdings, Holding{code, s.positions[code].units, s.positions[code].price, s.positions[code].cost})
 	}
 	return s.result, nil
 }
@@ -329,6 +331,7 @@ func (s *simulation) sell(day int, code string, units float64) bool {
 	s.cash += value - fees
 	s.addTrade(value, fees+units*slippage)
 	s.result.Fills = append(s.result.Fills, Fill{s.dataset.Days[day], code, -units, value / units, fees})
+	held.cost *= 1 - units/held.units
 	held.units -= units
 	held.price = open
 	if held.units < 1e-6 {
@@ -362,6 +365,7 @@ func (s *simulation) buy(day int, code string, budget float64) {
 		held = &position{}
 		s.positions[code] = held
 	}
+	held.cost += value + fees
 	held.units += units
 	held.price = open
 }
