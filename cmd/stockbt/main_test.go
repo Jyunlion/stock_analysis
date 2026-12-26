@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -203,5 +204,15 @@ func TestEveryFeatureGroupHasALabel(t *testing.T) {
 		if groupLabels[group] == "" {
 			t.Errorf("%s has no label", group)
 		}
+	}
+}
+
+func TestTrainingOnSealedYearsNeedsAnExplicitFlag(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "none.gob")
+	if err := train([]string{"-data", missing, "-to-year", "2026"}); err == nil || !strings.Contains(err.Error(), "封存") {
+		t.Fatalf("got %v", err)
+	}
+	if err := train([]string{"-data", missing, "-to-year", "2026", "-unseal"}); err == nil || strings.Contains(err.Error(), "封存") {
+		t.Fatalf("got %v", err)
 	}
 }
