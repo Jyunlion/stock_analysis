@@ -30,11 +30,6 @@ type Flow struct {
 	Foreign, Trust, Dealer float64
 }
 
-type Lending struct {
-	Date  Date
-	Short float64
-}
-
 type Revenue struct {
 	Month       int
 	Amount      float64
@@ -51,7 +46,6 @@ type Instrument struct {
 	Actions    []Action
 	Shares     []ShareCount
 	Flows      []Flow
-	Lendings   []Lending
 	Revenues   []Revenue
 	DelistedOn Date
 }
@@ -86,9 +80,16 @@ func (in *Instrument) IssuedOn(date Date) float64 {
 	return in.Shares[i].Issued
 }
 
+type Notice struct {
+	Code                string
+	Announced, From, To Date
+}
+
 type Dataset struct {
-	Days        []Date
-	Instruments map[string]*Instrument
+	Days           []Date
+	Instruments    map[string]*Instrument
+	Notices        []Notice
+	NoticesThrough Date
 }
 
 func (ds *Dataset) IndexOnOrAfter(date Date) int {

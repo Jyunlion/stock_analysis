@@ -12,8 +12,6 @@ const (
 	flowDays      = 60
 	neutralRank   = 0.5
 	maxRevenueLag = 3
-	lendingWeeks  = 4
-	maxLendingLag = 5
 )
 
 var FeatureNames = []string{
@@ -23,7 +21,6 @@ var FeatureNames = []string{
 	"foreign_flow_5", "foreign_flow_20", "foreign_flow_60",
 	"trust_flow_5", "trust_flow_20", "trust_flow_60", "dealer_flow_20",
 	"revenue_growth_1", "revenue_growth_3", "revenue_growth_12", "revenue_acceleration", "revenue_to_high_12", "revenue_to_price",
-	"lent_ratio", "lent_change_1w", "lent_change_4w", "lent_days_to_cover",
 }
 
 type CrossSection struct {
@@ -56,7 +53,6 @@ func rawFeatures(view market.View, code string) ([]float64, bool) {
 	values = append(values, liquidityFeatures(view.Turnovers(code, 120), capital)...)
 	values = append(values, flowFeatures(view, code, issued)...)
 	values = append(values, revenueFeatures(view.Revenues(code), int(view.Date())/100, capital)...)
-	values = append(values, lendingFeatures(view, code, issued, closes[historyDays])...)
 	return values, true
 }
 
@@ -146,22 +142,6 @@ func revenueFeatures(revenues []market.Revenue, currentMonth int, capital float6
 		year += revenue.Amount
 	}
 	return []float64{growth(1), growth(3), growth(12), growth(3) - growth(12), ratio(recent[11].Amount, high), ratio(year, capital)}
-}
-
-func lendingFeatures(view market.View, code string, issued, price float64) []float64 {
-	lendings := view.LendingsBeforeToday(code, lendingWeeks+1)
-	count := len(lendings)
-	if count == 0 || lendings[count-1].Date < view.DateBefore(maxLendingLag) {
-		return []float64{math.NaN(), math.NaN(), math.NaN(), math.NaN()}
-	}
-	latest := lendings[count-1].Short
-	change := func(weeks int) float64 {
-		if count <= weeks {
-			return math.NaN()
-		}
-		return ratio(latest-lendings[count-1-weeks].Short, issued)
-	}
-	return []float64{ratio(latest, issued), change(1), change(lendingWeeks), ratio(latest*price, view.MedianTurnover(code, 20))}
 }
 
 func monthsBetween(from, to int) int { return (to/100-from/100)*12 + to%100 - from%100 }

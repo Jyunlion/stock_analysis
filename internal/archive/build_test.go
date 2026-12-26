@@ -96,6 +96,14 @@ func TestStockMissingFromTheLatestQuotesIsHaltedUntilItIsOnTheDelistingList(t *t
 	}
 }
 
+func TestNoticesAreKeptUntilTheFirstYearNotDownloaded(t *testing.T) {
+	files := memory{"disposition/2026": `{"stat":"OK","title":"公布處置有價證券資訊 (115/01/01 至 115/12/31)","fields":["公布日期","證券代號","處置起迄時間"],"data":[["115/12/23","1111","115/12/24～116/01/08"]]}`}
+	ds := &market.Dataset{}
+	if err := addNotices(ds, files, 20120101, 20270104); err != nil || len(ds.Notices) != 1 || ds.NoticesThrough != 20261231 {
+		t.Fatalf("%+v %v", ds, err)
+	}
+}
+
 func TestDividendOnClosedMarketDayMovesToNextTradingDay(t *testing.T) {
 	files := sample()
 	files["action-dividend/2024"] = strings.ReplaceAll(files["action-dividend/2024"], "113年01月05日", "113年01月06日")

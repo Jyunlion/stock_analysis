@@ -11,6 +11,10 @@ func NewView(ds *Dataset, day int) View { return View{dataset: ds, day: day} }
 
 func (v View) Date() Date { return v.dataset.Days[v.day] }
 
+func (v View) Day() int { return v.day }
+
+func (v View) Earlier(day int) View { return View{dataset: v.dataset, day: min(day, v.day)} }
+
 type UniverseRule struct {
 	MaxRank           int
 	MinMedianTurnover float64
@@ -173,14 +177,4 @@ func (v View) Flows(code string, count int) []Flow {
 	end := sort.Search(len(in.Flows), func(i int) bool { return in.Flows[i].Date > today })
 	start := max(0, end-count)
 	return append([]Flow(nil), in.Flows[start:end]...)
-}
-
-func (v View) LendingsBeforeToday(code string, count int) []Lending {
-	in, ok := v.dataset.Instruments[code]
-	if !ok {
-		return nil
-	}
-	today := v.Date()
-	end := sort.Search(len(in.Lendings), func(i int) bool { return in.Lendings[i].Date >= today })
-	return append([]Lending(nil), in.Lendings[max(0, end-count):end]...)
 }

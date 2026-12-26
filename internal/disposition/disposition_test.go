@@ -22,16 +22,13 @@ func sample() *market.Dataset {
 	return ds
 }
 
-func TestParseKeepsCommonStocksAndReadsThePeriod(t *testing.T) {
-	notices, err := Parse([]byte(`{"fields":["編號","公布日期","證券代號","證券名稱","累計","處置條件","處置起迄時間"],"data":[[1,"109/01/03","1111","甲",1,"連續三次","109/01/06～109/01/10"],[2,"109/01/03","030001","權證",1,"連續三次","109/01/06～109/01/10"]]}`))
-	if err != nil || len(notices) != 1 || notices[0] != (notice{"1111", 20200103, 20200106, 20200110}) {
-		t.Fatalf("%+v %v", notices, err)
-	}
+func notice(announced, from, to market.Date) market.Notice {
+	return market.Notice{Code: "1111", Announced: announced, From: from, To: to}
 }
 
 func TestConsecutivePeriodsOfAStockAreOneEvent(t *testing.T) {
 	ds := sample()
-	events := Events(ds, []notice{{"1111", 20200110, 20200113, 20200117}, {"1111", 20200103, 20200106, 20200110}, {"1111", 20200220, 20200221, 20200225}})
+	events := Events(ds, []market.Notice{notice(20200110, 20200113, 20200117), notice(20200103, 20200106, 20200110), notice(20200220, 20200221, 20200225)})
 	if len(events) != 2 || ds.Days[events[0].Start] != 20200106 || ds.Days[events[0].Last] != 20200117 || ds.Days[events[1].Start] != 20200221 {
 		t.Fatalf("%+v", events)
 	}
@@ -39,32 +36,35 @@ func TestConsecutivePeriodsOfAStockAreOneEvent(t *testing.T) {
 
 func TestPeriodAnnouncedAfterTheFirstEndsIsASeparateEvent(t *testing.T) {
 	ds := sample()
-	events := Events(ds, []notice{{"1111", 20200103, 20200106, 20200110}, {"1111", 20200113, 20200114, 20200120}})
+	events := Events(ds, []market.Notice{notice(20200103, 20200106, 20200110), notice(20200113, 20200114, 20200120)})
 	if len(events) != 2 || ds.Days[events[0].Last] != 20200110 || ds.Days[events[1].Start] != 20200114 {
 		t.Fatalf("the later period was known in advance: %+v", events)
 	}
 }
 
-func TestExcessCountsDividendsCostsAndPriceLimits(t *testing.T) {
+func TestUnfinishedPeriodIsNotTreatedAsOver(t *testing.T) {
 	ds := sample()
-	event := Event{Code: "1111", Start: 10, Last: 14}
-	window := Windows()[1]
-	got, ok := Excess(ds, "0050", event, window)
-	if want := 125.0/115 - 1 - 0.01; !ok || math.Abs(got-want) > 1e-9 {
-		t.Fatalf("got %v want %v", got, want)
+	last := len(ds.Days) - 1
+	events := Events(ds, []market.Notice{{Code: "1111", Announced: ds.Days[last-3], From: ds.Days[last-2], To: 20991231}})
+	rule := &Strategy{Core: "0050", Events: events}
+	if targets := rule.Targets(market.NewView(ds, last)); targets["1111"] != 0.1 {
+		t.Fatalf("got %v for %+v", targets, events)
 	}
-	stock := ds.Instruments["1111"]
-	stock.Actions = []market.Action{{Date: ds.Days[20], PrevClose: 119, Reference: 118}}
-	if got, _ = Excess(ds, "0050", event, window); math.Abs(got-(119.0/118*125/115-1-0.01)) > 1e-9 {
-		t.Fatalf("dividend was not counted: %v", got)
-	}
-	stock.Bars[25].Open = 0.9 * stock.Bars[24].Close
-	stock.Bars[25].Open = math.Ceil(stock.Bars[25].Open*2) / 2
-	if got, _ = Excess(ds, "0050", event, window); math.Abs(got-(119.0/118*126/115-1-0.01)) > 1e-9 {
-		t.Fatalf("sold at the lower limit: %v", got)
-	}
-	stock.Bars[15].Open = 1.1 * stock.Bars[14].Close
-	if _, ok := Excess(ds, "0050", event, window); ok {
-		t.Fatal("bought at the upper limit")
+}
+
+func TestStrategyFundsEventsFromTheCoreAndReturnsAfterwards(t *testing.T) {
+	ds := sample()
+	rule := &Strategy{Core: "0050", Events: []Event{{Code: "1111", Announced: 29, Start: 30, Last: 36}}}
+	for day, want := range map[int]float64{28: 0, 31: 0, 32: 0.1, 35: 0.1, 36: 0} {
+		rule.held, rule.current = nil, nil
+		var weights map[string]float64
+		for d := 25; d <= day; d++ {
+			if targets := rule.Targets(market.NewView(ds, d)); targets != nil {
+				weights = targets
+			}
+		}
+		if math.Abs(weights["1111"]-want) > 1e-9 || math.Abs(weights["0050"]-(1-want)) > 1e-9 {
+			t.Errorf("after day %d: %v", day, weights)
+		}
 	}
 }

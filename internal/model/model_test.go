@@ -56,7 +56,6 @@ func corruptFrom(ds *market.Dataset, day int) {
 		}
 		in.Actions = append(in.Actions, market.Action{Date: ds.Days[day], PrevClose: 100, Reference: 20})
 		in.Shares = append(in.Shares, market.ShareCount{Date: ds.Days[day], Issued: 5})
-		in.Lendings = append(in.Lendings, market.Lending{Date: ds.Days[day], Short: 9e6})
 		in.Revenues = append(in.Revenues, market.Revenue{Month: 202012, Amount: 9, YearAgo: 1, AvailableOn: ds.Days[day]})
 	}
 }
@@ -71,27 +70,6 @@ func TestFeaturesIgnoreFutureData(t *testing.T) {
 	}
 	if reflect.DeepEqual(want.Rows, Extract(market.NewView(corrupted, 285), rule).Rows) {
 		t.Fatal("corruption had no visible effect, the test proves nothing")
-	}
-}
-
-func TestLendingFeaturesNeedYesterdaysBalance(t *testing.T) {
-	ds := syntheticMarket(300)
-	in := ds.Instruments["1101"]
-	for _, day := range []int{255, 260, 265, 270, 275, 280} {
-		in.Lendings = append(in.Lendings, market.Lending{Date: ds.Days[day], Short: float64(day) * 100})
-	}
-	view := market.NewView(ds, 280)
-	got := lendingFeatures(view, "1101", 1e6, 100)
-	want := []float64{0.0275, 0.0005, 0.002, 2.75e6 / view.MedianTurnover("1101", 20)}
-	for i := range want {
-		if math.Abs(got[i]-want[i]) > 1e-12 {
-			t.Fatalf("got %v want %v", got, want)
-		}
-	}
-	for _, value := range lendingFeatures(market.NewView(ds, 295), "1101", 1e6, 100) {
-		if !math.IsNaN(value) {
-			t.Fatal("stale balances were used")
-		}
 	}
 }
 

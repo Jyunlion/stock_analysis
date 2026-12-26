@@ -116,7 +116,29 @@ func Build(reader Reader, from, to market.Date) (*market.Dataset, Coverage, erro
 	if err := addIndustries(ds, reader); err != nil {
 		return nil, coverage, err
 	}
+	if err := addNotices(ds, reader, from, to); err != nil {
+		return nil, coverage, err
+	}
 	return ds, coverage, ds.Validate()
+}
+
+func addNotices(ds *market.Dataset, reader Reader, from, to market.Date) error {
+	for _, item := range source.DispositionItems(from, to) {
+		if !reader.Cached(item.Key) {
+			return nil
+		}
+		body, err := reader.Read(item.Key)
+		if err != nil {
+			return err
+		}
+		notices, through, err := source.ParseDispositions(body)
+		if err != nil {
+			return fmt.Errorf("parse %s: %w", item.Key, err)
+		}
+		ds.Notices = append(ds.Notices, notices...)
+		ds.NoticesThrough = through
+	}
+	return nil
 }
 
 func addIndustries(ds *market.Dataset, reader Reader) error {
