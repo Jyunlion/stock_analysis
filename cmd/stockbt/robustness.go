@@ -31,6 +31,7 @@ func robustness(args []string) error {
 	flags := flag.NewFlagSet("robustness", flag.ContinueOnError)
 	options := periodFlags(flags, "2016-01-01", "2024-12-31")
 	modelFile := flags.String("models", defaultModels, "模型檔")
+	marketAware := flags.Bool("market-aware", false, marketAwareUsage)
 	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
@@ -40,6 +41,9 @@ func robustness(args []string) error {
 	ds, config, err := options.load()
 	if err != nil {
 		return err
+	}
+	if *marketAware {
+		*modelFile = defaultMarketAwareModels
 	}
 	models, err := loadModels(*modelFile, config)
 	if err != nil {
@@ -159,6 +163,6 @@ func stability(total, passed, recentPassed int) string {
 	case recentPassed*10 < total*8:
 		return fmt.Sprintf("整段期間穩定，但最後 %d 年不穩定，不建議據此投入真錢", recentYears)
 	default:
-		return fmt.Sprintf("整段期間與最後 %d 年都穩定", recentYears)
+		return fmt.Sprintf("整段期間與最後 %d 年都穩定，但挑選策略時看過這些年份，不能只憑這個投入真錢", recentYears)
 	}
 }
