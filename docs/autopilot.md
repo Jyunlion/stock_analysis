@@ -166,7 +166,7 @@ PR 編號對應 `https://github.com/Jyunlion/stock_analysis/pull/<編號>`。
 | 80 | #81 | [#111](https://github.com/Jyunlion/stock_analysis/pull/111) | 12-27 04:52 | 12-27 04:55 | 12-27 04:58 | 0 | 只影響報告的日期與文字 |
 | 81 | #70 | [#112](https://github.com/Jyunlion/stock_analysis/pull/112) | 12-27 03:20 | 12-27 07:04 | 12-27 07:04 | — | 只合併文件。下載季報約 3.5 小時，條件先提交才看結果 |
 | 82 | #82 | [#113](https://github.com/Jyunlion/stock_analysis/pull/113) | 12-27 07:06 | 12-27 07:21 | 12-27 07:21 | — | 只合併文件。第一關沒過就停止 |
-| 83 | #83 | [#114](https://github.com/Jyunlion/stock_analysis/pull/114) | 12-27 07:23 | 12-27 07:30 | 12-27 07:35 | 0 | 帳戶計算原本就正確，只補說明 |
+| 83 | #83 | [#114](https://github.com/Jyunlion/stock_analysis/pull/114) | 12-27 07:22 | 12-27 07:23 | 12-27 07:25 | 0 | 帳戶計算原本就正確，只補說明 |
 
 ## 需要你處理
 - 目前沒有。研究方向由 AI 自行決定、事後回報（擁有者 2026-12-26 表示不必再問）。
