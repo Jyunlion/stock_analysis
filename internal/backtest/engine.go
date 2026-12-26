@@ -118,6 +118,13 @@ type Fill struct {
 	Fees  float64
 }
 
+type Unfilled struct {
+	Date    market.Date
+	Code    string
+	Selling bool
+	AtLimit bool
+}
+
 type Holding struct {
 	Code  string
 	Units float64
@@ -125,17 +132,17 @@ type Holding struct {
 }
 
 type Result struct {
-	Curve         []Point
-	InitialCash   float64
-	Costs         float64
-	TradedValue   float64
-	Trades        int
-	BlockedOrders int
-	Settlements   []Settlement
-	Fills         []Fill
-	Holdings      []Holding
-	Cash          float64
-	Next          map[string]float64
+	Curve       []Point
+	InitialCash float64
+	Costs       float64
+	TradedValue float64
+	Trades      int
+	Unfilled    []Unfilled
+	Settlements []Settlement
+	Fills       []Fill
+	Holdings    []Holding
+	Cash        float64
+	Next        map[string]float64
 }
 
 type position struct {
@@ -311,7 +318,7 @@ func (s *simulation) quote(day int, code string) (open, down, up float64, ok boo
 func (s *simulation) sell(day int, code string, units float64) bool {
 	open, down, _, ok := s.quote(day, code)
 	if !ok || open <= down+1e-6 {
-		s.result.BlockedOrders++
+		s.result.Unfilled = append(s.result.Unfilled, Unfilled{s.dataset.Days[day], code, true, ok})
 		return false
 	}
 	held := s.positions[code]
@@ -333,7 +340,7 @@ func (s *simulation) sell(day int, code string, units float64) bool {
 func (s *simulation) buy(day int, code string, budget float64) {
 	open, _, up, ok := s.quote(day, code)
 	if !ok || open >= up-1e-6 {
-		s.result.BlockedOrders++
+		s.result.Unfilled = append(s.result.Unfilled, Unfilled{s.dataset.Days[day], code, false, ok})
 		return
 	}
 	date, etf := s.dataset.Days[day], s.dataset.Instruments[code].IsETF()

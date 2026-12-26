@@ -31,32 +31,45 @@ const (
 	marketAwareUsage  = "改用看得到市況的新版模型（" + defaultMarketAwareModels + "）"
 )
 
-func printMarketAware(out io.Writer, ds *market.Dataset, file string, config backtest.Config, official version) error {
-	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
-	write("\n%s\n", marketAwareTitle)
+type newerRun struct {
+	version
+	models *model.WalkForward
+	year   int
+}
+
+func runNewer(ds *market.Dataset, file string, config backtest.Config) (*newerRun, error) {
 	models, err := model.Load(file)
 	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, unreadable("新版模型檔", "bin/stockbt train -market-aware", err)
+	}
+	ranker, year, err := models.Frozen()
+	if err != nil {
+		return nil, fmt.Errorf("新版模型檔沒有內容：%w", err)
+	}
+	config.PreviewNext = true
+	ranker = model.Memoize(ranker)
+	result, err := backtest.Run(ds, model.NewPortfolio(ranker), config)
+	if err != nil {
+		return nil, err
+	}
+	return &newerRun{version{result: result, skill: model.SelectionSkill(ds, ranker, config.Start)}, models, year}, nil
+}
+
+func printMarketAware(out io.Writer, ds *market.Dataset, newer *newerRun, config backtest.Config, official version) error {
+	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
+	write("\n%s\n", marketAwareTitle)
+	if newer == nil {
 		printSkill(out, official, nil)
 		write("還沒有新版模型，這次不計算。執行 bin/stockbt train -market-aware 後，下次會從 %s 起補算\n", config.Start)
 		return nil
 	}
-	if err != nil {
-		return unreadable("新版模型檔", "bin/stockbt train -market-aware", err)
-	}
-	ranker, year, err := models.Frozen()
-	if err != nil {
-		return fmt.Errorf("新版模型檔沒有內容：%w", err)
-	}
-	config.PreviewNext = true
-	ranker = model.Memoize(ranker)
-	mine, err := backtest.Run(ds, model.NewPortfolio(ranker), config)
-	if err != nil {
-		return err
-	}
-	current, newer := official.result, version{result: mine, skill: model.SelectionSkill(ds, ranker, config.Start)}
-	printSkill(out, official, &newer)
+	current, mine := official.result, newer.result
+	printSkill(out, official, &newer.version)
 	today := market.NewView(ds, len(ds.Days)-1)
-	write("目前市況：%s\n%s\n", describeState(models.MarketState(today)), describeEffect(models.StateEffect(today, year, statePicks)))
+	write("目前市況：%s\n%s\n", describeState(newer.models.MarketState(today)), describeEffect(newer.models.StateEffect(today, newer.year, statePicks)))
 	config.PreviewNext = false
 	if len(mine.Curve) > 1 {
 		baseline, err := runBenchmark(ds, config)
@@ -71,7 +84,7 @@ func printMarketAware(out io.Writer, ds *market.Dataset, file string, config bac
 		write("新版的目標持股：%s\n", compareTargets(ds, mine.Next, current.Next))
 		write("市況只影響挑哪些股票。買多少和現行版一樣，只在 0050 跌破 200 日均線時減半\n")
 	}
-	write("%s\n%s\n", judgement(newer, official), realMoneyRule)
+	write("%s\n%s\n", judgement(newer.version, official), realMoneyRule)
 	return nil
 }
 

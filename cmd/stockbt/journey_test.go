@@ -117,7 +117,7 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 	save(20261228)
 	requireAll(t, output(t, "paper"), "目前市況：0050 ", "新版的目標持股：", "（10 檔裡有 ", "到 2027-12-28 滿 12 個月後判斷一次", "選股能力要大於 0 而且高於現行版", "換版不代表可以投入真錢")
 	save(20270104)
-	requireAll(t, output(t, "paper"), "報酬：新版 ", "最大回撤：新版 ", "2027-01-04", "- 輸贏：開始到現在模擬 ", "- 這週：模擬 ", "- 最大回撤（從最高點跌下來的幅度）：模擬 ", "處置股：短期漲跌太大", "試跑進度：至少要到 2027-03-28 才滿 3 個月", "| 2026-12-31 | ", "| 2027-01-04（這週還沒結束） | ", "最大回撤：", observationTitle, "目前持有的處置股：1105 測試1105", "已完成 0 次交易。滿 40 次而且到 2027-06-28 以後")
+	requireAll(t, output(t, "paper"), "報酬：新版 ", "最大回撤：新版 ", "2027-01-04", "- 輸贏：開始到現在模擬 ", "- 這週：模擬 ", "- 最大回撤（從最高點跌下來的幅度）：模擬 ", "處置股：短期漲跌太大", "試跑進度：至少要到 2027-03-28 才滿 3 個月", "| 每週到這天為止 | 現行版 | 0050 | 差距 | 新版（觀察） |", "| 2026-12-31 | ", "| 2027-01-04（這週還沒結束） | ", "最大回撤：", observationTitle, "目前持有的處置股：1105 測試1105", "已完成 0 次交易。滿 40 次而且到 2027-06-28 以後")
 	if official := output(t, "paper"); strings.Contains(official, "另一次試算") {
 		t.Errorf("official record is marked as a trial:\n%s", official)
 	}
@@ -162,6 +162,29 @@ func TestHaltedHoldingIsMarkedInThePaperReport(t *testing.T) {
 	printOrders(&out, ds, plannedOrders(ds, result), 60)
 	if got := strings.Count(out.String(), haltedNote); got != 2 {
 		t.Fatalf("the halted stock should be marked once as a holding and once as an order, got %d\n%s", got, out.String())
+	}
+}
+
+func TestUnfilledOrdersAndDelistingsAreExplained(t *testing.T) {
+	ds := syntheticMarket(20261201, 20270108)
+	result := backtest.Result{
+		Unfilled: []backtest.Unfilled{
+			{Date: 20261229, Code: "1101", AtLimit: true}, {Date: 20270104, Code: "1102", AtLimit: true},
+			{Date: 20270105, Code: "1103", Selling: true, AtLimit: true}, {Date: 20270105, Code: "1104", Selling: true},
+		},
+		Settlements: []backtest.Settlement{{Date: 20270106, Code: "1105", Cash: 1234}},
+	}
+	var out strings.Builder
+	printAccount(&out, ds, result, nil)
+	requireAll(t, out.String(), "2027-01-04 買進 1102 測試1102　開盤就漲停", "2027-01-05 賣出 1103 測試1103　開盤就跌停", "賣出 1104 測試1104　當天沒有成交，可能停牌", "每個交易日開盤都會再試", "2027-01-06 下市結清 1105 測試1105　收回 1234 元")
+	if strings.Contains(out.String(), "1101") {
+		t.Errorf("an old unfilled order is still listed:\n%s", out.String())
+	}
+	result.Unfilled, result.Settlements = nil, nil
+	out.Reset()
+	printAccount(&out, ds, result, nil)
+	if strings.Contains(out.String(), "沒成交") {
+		t.Errorf("nothing was unfilled:\n%s", out.String())
 	}
 }
 

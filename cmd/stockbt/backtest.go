@@ -307,6 +307,6 @@ func printReport(names []string, results []backtest.Result) {
 		}
 		fmt.Printf("  最大回撤：%.2f%%　年化波動：%.1f%%　Sharpe：%.2f\n", metrics.MaxDrawdown*100, metrics.Volatility*100, metrics.Sharpe)
 		fmt.Printf("  交易：%d 筆　交易成本：%.0f 元　年週轉率：%.1f 倍\n", result.Trades, result.Costs, metrics.Turnover)
-		fmt.Printf("  因漲跌停或停牌未成交：%d 次　持有到下市：%d 次\n", result.BlockedOrders, len(result.Settlements))
+		fmt.Printf("  因漲跌停或停牌未成交：%d 次　持有到下市：%d 次\n", len(result.Unfilled), len(result.Settlements))
 	}
 }
