@@ -36,6 +36,19 @@ func TestRecentCodesSkipIlliquidAndDelistedStocks(t *testing.T) {
 	}
 }
 
+func TestRecentCodesKeepStocksThatWereLiquidLately(t *testing.T) {
+	ds, _ := recentSample()
+	halted := append(flatBars(9, 40, 3e7), make([]market.Bar, 21)...)
+	ds.Instruments["4444"] = &market.Instrument{Code: "4444", Bars: halted}
+	if got := RecentCodes(ds); !reflect.DeepEqual(got, []string{"0050", "1111"}) {
+		t.Fatalf("a stock that never reached the full threshold was kept: %v", got)
+	}
+	ds.Instruments["4444"].Bars = append(flatBars(20, 40, 3e7), make([]market.Bar, 10)...)
+	if got := RecentCodes(ds); !reflect.DeepEqual(got, []string{"0050", "1111", "4444"}) {
+		t.Fatalf("a holding that was halted lately is missing: %v", got)
+	}
+}
+
 func TestExtendAddsRecentDaysWithActionsFlowsAndRevenue(t *testing.T) {
 	ds, files := recentSample()
 	first, second, to := files.days[30], files.days[31], files.days[31]
@@ -49,7 +62,7 @@ func TestExtendAddsRecentDaysWithActionsFlowsAndRevenue(t *testing.T) {
 	page(source.OTCPrice, "1111", price(first, "1111", "39", "0"), price(second, "1111", "38", "-1"))
 	page(source.OTCFlow, "1111", `{"date":"`+files.days[29].String()+`","name":"Investment_Trust","buy":9,"sell":0}`, `{"date":"`+first.String()+`","name":"Investment_Trust","buy":5,"sell":1}`)
 	page(source.OTCRevenue, "1111", `{"revenue":50,"revenue_month":1,"revenue_year":2022}`, `{"revenue":70,"revenue_month":1,"revenue_year":2023}`)
-	page(source.OTCDividend, "1111", `{"date":"`+first.String()+`","stock_id":"1111","before_price":40,"after_price":38.5}`)
+	page(source.OTCDividend, "1111", `{"date":"`+first.String()+`","stock_id":"1111","before_price":40,"after_price":37,"reference_price":38.5}`)
 	page(source.OTCReduction, "1111")
 
 	if month, err := LatestUnpublishedRevenue(ds, files, to); err != nil || month != 202301 {

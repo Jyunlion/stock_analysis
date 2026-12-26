@@ -13,6 +13,7 @@ import (
 const (
 	benchmarkCode      = "0050"
 	recentTurnoverRate = 0.5
+	recentHoldingDays  = 60
 	maxBacktrack       = 15
 	priceRounding      = 0.011
 	recentRevenueDays  = 66
@@ -59,16 +60,22 @@ func allCached(reader Reader, items []source.Item) bool {
 }
 
 func RecentCodes(ds *market.Dataset) []string {
-	rule := market.DefaultUniverse()
-	rule.MinMedianTurnover *= recentTurnoverRate
 	codes := []string{benchmarkCode}
 	for _, code := range sortedKeys(ds.Instruments) {
 		in := ds.Instruments[code]
-		if in.IsCommonStock() && stillListed(ds, in) && everLiquid(in.Bars[max(0, len(in.Bars)-rule.TurnoverDays):], rule) {
+		if in.IsCommonStock() && stillListed(ds, in) && recentlyLiquid(in.Bars) {
 			codes = append(codes, code)
 		}
 	}
 	return codes
+}
+
+func recentlyLiquid(bars []market.Bar) bool {
+	selected := market.DefaultUniverse()
+	emerging := selected
+	emerging.MinMedianTurnover *= recentTurnoverRate
+	latest := func(days int) []market.Bar { return bars[max(0, len(bars)-days):] }
+	return everLiquid(latest(emerging.TurnoverDays), emerging) || everLiquid(latest(selected.TurnoverDays+recentHoldingDays), selected)
 }
 
 func stillListed(ds *market.Dataset, in *market.Instrument) bool {
