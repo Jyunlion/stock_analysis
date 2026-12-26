@@ -11,6 +11,8 @@ import (
 	"github.com/jyunlion/stock_analysis/internal/market"
 )
 
+const haltedNote = "　（最新一天沒有成交，沿用前次收盤價）"
+
 type order struct {
 	code  string
 	units float64
@@ -63,6 +65,13 @@ func latestClose(ds *market.Dataset, code string) float64 {
 	return 0
 }
 
+func haltedMark(ds *market.Dataset, code string) string {
+	if bar, ok := ds.Instruments[code].BarAt(len(ds.Days) - 1); ok && bar.Traded() {
+		return ""
+	}
+	return haltedNote
+}
+
 func printOrders(out io.Writer, ds *market.Dataset, orders []order, keepRank int) {
 	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
 	if len(orders) == 0 {
@@ -75,6 +84,6 @@ func printOrders(out io.Writer, ds *market.Dataset, orders []order, keepRank int
 			side = "賣出"
 		}
 		units := math.Abs(item.units)
-		write("  %s %s %s　約 %.0f 股　參考價 %.2f　約 %.0f 元\n", side, item.code, ds.Instruments[item.code].Name, units, item.price, units*item.price)
+		write("  %s %s %s　約 %.0f 股　參考價 %.2f　約 %.0f 元%s\n", side, item.code, ds.Instruments[item.code].Name, units, item.price, units*item.price, haltedMark(ds, item.code))
 	}
 }

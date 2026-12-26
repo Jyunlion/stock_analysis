@@ -149,6 +149,7 @@ func printOutcomes(scenarios []scenario, outcomes []outcome) {
 	}
 	fmt.Printf("只看最後 %d 年：%d 種情境中有 %d 種過關\n", recentYears, len(outcomes), recentPassed)
 	fmt.Printf("結論：%s\n", stability(len(outcomes), len(outcomes)-len(failed), recentPassed))
+	fmt.Printf("\n%s\n", unseenOutcome)
 }
 
 func stability(total, passed, recentPassed int) string {

@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/jyunlion/stock_analysis/internal/archive"
+	"github.com/jyunlion/stock_analysis/internal/backtest"
 	"github.com/jyunlion/stock_analysis/internal/market"
 )
 
@@ -76,13 +77,16 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 	}
 	save(20261228)
 	requireAll(t, output(t, "train", "-from-year", "2023", "-to-year", "2025"), "已訓練 2023～2025 年的模型，每年 60 個")
-	requireAll(t, output(t, "backtest", "-from", "2023-01-01"), "【選股模型】2023-01-02 ～ 2024-12-31", "結論：", "贏過 0050 的機率")
+	requireAll(t, output(t, "backtest", "-from", "2023-01-01"), "【選股模型】2023-01-02 ～ 2024-12-31", "結論：", "贏過 0050 的機率", unseenOutcome)
+	if rule := output(t, "backtest", "-from", "2023-01-01", "-strategy", "rule"); strings.Contains(rule, unseenOutcome) {
+		t.Errorf("the outcome of the model is shown for another strategy:\n%s", rule)
+	}
 	requireAll(t, output(t, "backtest", "-from", "2023-01-01", "-cash", "300000"), "期初 300000 元")
 	requireAll(t, output(t, "backtest", "-from", "2024-07-01", "-tranches", "5", "-industry-cap", "3"), "【選股模型】2024-07-01 ～ 2024-12-31", "結論：")
-	requireAll(t, output(t, "robustness", "-from", "2023-01-01"), "只用第 16～20 個種子", "整段期間：", "結論：")
+	requireAll(t, output(t, "robustness", "-from", "2023-01-01"), "只用第 16～20 個種子", "整段期間：", "結論：", unseenOutcome)
 
 	before := output(t, "paper")
-	requireAll(t, before, "模擬交易 2026-12-25 ～ 2026-12-28", "第一天只決定要買什麼", "模擬賣出 0 檔、買進 11 檔", "下次：2026-12-31（週四）晚上 8 點後", "模擬交易第一天", "現金：1000000 元", "目前持股：0 檔", "成交紀錄：0 筆", "主要加分：", "買進 0050")
+	requireAll(t, before, "模擬交易 2026-12-25 ～ 2026-12-28", "第一天只決定要買什麼", "模擬賣出 0 檔、買進 11 檔", "下次：2026-12-31（週四）晚上 8 點後", "模擬交易第一天", "現金：1000000 元", "目前持股：0 檔", "成交紀錄：0 筆", "主要加分：", "買進 0050", unseenOutcome)
 	if orders := strings.Count(before, "  買進 "); orders != 11 {
 		t.Errorf("planned %d buys, want 10 stocks and 0050\n%s", orders, before)
 	}
@@ -111,6 +115,20 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 		if fields := strings.Fields(line); len(fields) > 2 && (fields[1] == "買進" || fields[1] == "賣出") && fields[0] != "2026-12-29" && fields[0] != "2027-01-04" {
 			t.Errorf("traded outside the weekly schedule: %s", line)
 		}
+	}
+}
+
+func TestHaltedHoldingIsMarkedInThePaperReport(t *testing.T) {
+	ds := syntheticMarket(20261201, 20261231)
+	bars := ds.Instruments["1101"].Bars
+	previous := bars[len(bars)-2].Close
+	bars[len(bars)-1] = market.Bar{}
+	result := backtest.Result{Next: map[string]float64{}, Holdings: []backtest.Holding{{Code: "1101", Units: 10, Price: previous}, {Code: "1102", Units: 10, Price: 50}}}
+	var out strings.Builder
+	printAccount(&out, ds, result, nil)
+	printOrders(&out, ds, plannedOrders(ds, result), 60)
+	if got := strings.Count(out.String(), haltedNote); got != 2 {
+		t.Fatalf("the halted stock should be marked once as a holding and once as an order, got %d\n%s", got, out.String())
 	}
 }
 

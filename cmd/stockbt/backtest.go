@@ -15,7 +15,10 @@ import (
 	"github.com/jyunlion/stock_analysis/internal/strategy"
 )
 
-const sealedFrom market.Date = 20250101
+const (
+	sealedFrom    market.Date = 20250101
+	modelStrategy             = "model"
+)
 
 const (
 	initialCash   = 1_000_000
@@ -104,7 +107,7 @@ func runBenchmark(ds *market.Dataset, config backtest.Config) (backtest.Result, 
 func runBacktest(args []string) error {
 	flags := flag.NewFlagSet("backtest", flag.ContinueOnError)
 	options := periodFlags(flags, "2016-01-01", "2024-12-31")
-	name := flags.String("strategy", "model", "策略：model（模型）、rule（動能加營收規則）、momentum（動能規則）")
+	name := flags.String("strategy", modelStrategy, "策略：model（模型）、rule（動能加營收規則）、momentum（動能規則）")
 	modelFile := flags.String("models", defaultModels, "模型檔")
 	selection := modelSelection{file: modelFile}
 	selection.year = flags.Int("model-year", 0, "進階：整段期間都用這一年的模型，0 表示每年用各自的模型。用來檢驗訓練資料以外的年份")
@@ -114,7 +117,7 @@ func runBacktest(args []string) error {
 	trendFilter := flags.Bool("trend-filter", true, "0050 跌破 200 日均線時持股減半（只用於 model 與 rule）")
 	industryCap := flags.Int("industry-cap", 0, "進階：新買進時同一產業最多持有幾檔，0 表示不限（只用於 model 與 rule）")
 	tranches := flags.Int("tranches", 1, "進階：把資金分成幾份輪流換股，1 表示每週一次全部換，5 表示每天換五分之一（只用於 model 與 rule）")
-	unseal := flags.Bool("unseal", false, "解除封存期間，只能在策略定案後使用一次")
+	unseal := flags.Bool("unseal", false, "解除封存期間。已在 2026-12-26 用過一次，不要再用來調整策略")
 	if err := parseFlags(flags, args); err != nil {
 		return err
 	}
@@ -167,6 +170,9 @@ func runBacktest(args []string) error {
 	}
 	printReport([]string{label, "0050 含息"}, []backtest.Result{result, baseline})
 	printVerdict(os.Stdout, result, baseline)
+	if *name == modelStrategy {
+		fmt.Printf("\n%s\n", unseenOutcome)
+	}
 	return nil
 }
 
@@ -207,7 +213,7 @@ func (s modelSelection) load(config backtest.Config) (*model.WalkForward, error)
 
 func chooseStrategy(name string, selection modelSelection, config backtest.Config) (backtest.Strategy, string, error) {
 	switch name {
-	case "model":
+	case modelStrategy:
 		models, err := selection.load(config)
 		if err != nil {
 			return nil, "", err
@@ -248,7 +254,7 @@ func covering(models *model.WalkForward, config backtest.Config) (*model.WalkFor
 
 func checkSeal(end market.Date, unseal bool) error {
 	if end >= sealedFrom && !unseal {
-		return fmt.Errorf("%s 起的資料封存中，要等策略定案後才能看一次，請把 -to 改成更早的日期", sealedFrom)
+		return fmt.Errorf("%s 起的資料封存中，已檢驗過一次（沒有過關），不再用來測試，請把 -to 改成更早的日期", sealedFrom)
 	}
 	return nil
 }

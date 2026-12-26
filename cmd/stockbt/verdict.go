@@ -13,6 +13,9 @@ const (
 	minVerdictSpan  = 200
 	narrowMargin    = 0.01
 	shortSpanNotice = "期間不到 200 個交易日，運氣成分太大，不判定是否過關"
+	unseenOutcome   = "重要：挑選策略時沒看過的兩段期間，這個模型都沒有過關，所以不建議投入真錢\n" +
+		"- 2009-01～2012-04：年化 12.6%，0050 是 16.7%；最大回撤 29.6%，0050 是 23.0%\n" +
+		"- 2025-01～2026-12：年化 23.2%，0050 是 38.2%；最大回撤 45.9%，0050 是 27.5%"
 )
 
 func tooShort(result backtest.Result) bool { return len(result.Curve) < minVerdictSpan }
