@@ -105,11 +105,38 @@ func TestUsualSummaryComparesWithTheSameLengthOfTime(t *testing.T) {
 		{4, 80, "還看不出來"},
 		{25, 95, "在常見範圍內，照常模擬就好。2016～2024 年回測中，1 個月左右和 0050 的差距有八成落在 -6～+7 個百分點"},
 		{25, 93, "比常見範圍差"},
+		{19, 95, "1 個月左右"},
 		{61, 93, "在常見範圍內"},
 		{25, 108, "多半是運氣"},
 	} {
 		if got := usualSummary(after(test.days, test.equity), after(test.days, 100)); !strings.Contains(got, test.want) {
 			t.Errorf("%d days at %.0f: got %s, want %s", test.days, test.equity, got, test.want)
+		}
+	}
+}
+
+func TestExposureSummaryExplainsTheCash(t *testing.T) {
+	targets := map[string]float64{"0050": 0.1, "1111": 0.2, "2222": 0.2}
+	if got := exposureSummary(targets, 0.46, true); !strings.Contains(got, "目標約 50%，目前 46%，其餘留現金") || !strings.Contains(got, "自動減半") {
+		t.Error(got)
+	}
+	if got := exposureSummary(map[string]float64{"0050": 0.2, "1111": 0.8}, 0.99, false); !strings.Contains(got, "約 100%") || strings.Contains(got, "留現金") {
+		t.Error(got)
+	}
+}
+
+func TestSmallerFallIsNotCreditedToTheModelWhileHoldingCash(t *testing.T) {
+	curve := func(low float64) []backtest.Point {
+		return []backtest.Point{{Date: 20261228, Equity: 100}, {Date: 20261229, Equity: low}, {Date: 20261230, Equity: 100}}
+	}
+	baseline := backtest.Result{Curve: curve(90)}
+	const warning = "本來就跌得較少"
+	for _, test := range []struct {
+		cash, low float64
+		want      bool
+	}{{50, 95, true}, {5, 95, false}, {50, 85, false}} {
+		if got := weekSummary(backtest.Result{Curve: curve(test.low), Cash: test.cash}, baseline); strings.Contains(got, warning) != test.want {
+			t.Errorf("cash %.0f, low %.0f: %s", test.cash, test.low, got)
 		}
 	}
 }
@@ -120,6 +147,15 @@ func TestOrderTitleSkipsTheTimingWhenNothingTrades(t *testing.T) {
 		t.Error(got)
 	}
 	if got := orderTitle(result, []order{{"1111", 10, 5}}); !strings.Contains(got, "這週還沒結束") {
+		t.Error(got)
+	}
+}
+
+func TestComparisonRowShowsEachVersionAgainstTheBenchmark(t *testing.T) {
+	if got := comparisonRow("開始到現在", 0.0503, 0.0325, 0.036); got != "| 開始到現在 | +3.25% | +3.60% | +5.03% | -1.78 個百分點 | -1.43 個百分點 |\n" {
+		t.Error(got)
+	}
+	if got := comparisonRow("2026-12-31", 0.01, 0.02); got != "| 2026-12-31 | +2.00% | +1.00% | +1.00 個百分點 |\n" {
 		t.Error(got)
 	}
 }

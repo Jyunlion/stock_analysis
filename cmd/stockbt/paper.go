@@ -83,15 +83,16 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 		return 0, err
 	}
 	orders := plannedOrders(ds, result)
+	exposure := exposureSummary(result.Next, investedShare(result), portfolio.Filter.Multiplier(market.NewView(ds, len(ds.Days)-1)) < 1)
 	if len(result.Curve) > 1 {
 		baseline, err := runBenchmark(ds, config)
 		if err != nil {
 			return 0, err
 		}
-		printHighlights(out, result, weekSummary(result, baseline), orders)
+		printHighlights(out, result, weekSummary(result, baseline), exposure, orders)
 		printTrial(out, result, baseline, newer)
 	} else {
-		printHighlights(out, result, "第一天只決定要買什麼，還沒有輸贏", orders)
+		printHighlights(out, result, "第一天只決定要買什麼，還沒有輸贏", exposure, orders)
 	}
 	printAccount(out, ds, result, models.Explain(market.NewView(ds, len(ds.Days)-1), year, slices.Collect(maps.Keys(result.Next))))
 	printCosts(out, ds, result, config.Costs)
@@ -125,24 +126,34 @@ func printTrial(out io.Writer, result, baseline backtest.Result, newer *newerRun
 func printWeeks(out io.Writer, result, baseline backtest.Result, newer *newerRun) {
 	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
 	weeks, referenceWeeks := backtest.Weekly(result), backtest.Weekly(baseline)
-	var newerWeeks []backtest.PeriodReturn
-	if newer != nil {
-		newerWeeks = backtest.Weekly(newer.result)
-		write("\n| 每週到這天為止 | 現行版 | 0050 | 差距 | 新版（觀察） |\n|---|---|---|---|---|\n")
+	total, referenceTotal := backtest.Measure(result).TotalReturn, backtest.Measure(baseline).TotalReturn
+	observed := make([][]float64, len(weeks)+1)
+	if newer == nil {
+		write("\n| 每週到這天為止 | 現行版 | 0050 | 現行版減 0050 |\n|---|---|---|---|\n")
 	} else {
-		write("\n| 每週到這天為止 | 現行版 | 0050 | 差距 |\n|---|---|---|---|\n")
+		write("\n| 每週到這天為止 | 現行版 | 新版（觀察） | 0050 | 現行版減 0050 | 新版減 0050 |\n|---|---|---|---|---|---|\n")
+		for i, week := range backtest.Weekly(newer.result) {
+			observed[i] = []float64{week.Return}
+		}
+		observed[len(weeks)] = []float64{backtest.Measure(newer.result).TotalReturn}
 	}
 	for i, week := range weeks {
-		note := ""
+		label := week.End.String()
 		if i == len(weeks)-1 && weekUnfinished(week.End) {
-			note = "（這週還沒結束）"
+			label += "（這週還沒結束）"
 		}
-		write("| %s%s | %+.2f%% | %+.2f%% | %+.2f 個百分點 |", week.End, note, week.Return*100, referenceWeeks[i].Return*100, shownGap(week.Return, referenceWeeks[i].Return))
-		if newer != nil {
-			write(" %+.2f%% |", newerWeeks[i].Return*100)
-		}
-		write("\n")
+		write("%s", comparisonRow(label, referenceWeeks[i].Return, week.Return, observed[i]...))
 	}
+	write("%s", comparisonRow("開始到現在", referenceTotal, total, observed[len(weeks)]...))
+}
+
+func comparisonRow(label string, reference, mine float64, observed ...float64) string {
+	returns, gaps := "", ""
+	for _, value := range append([]float64{mine}, observed...) {
+		returns += fmt.Sprintf(" %+.2f%% |", value*100)
+		gaps += fmt.Sprintf(" %+.2f 個百分點 |", shownGap(value, reference))
+	}
+	return fmt.Sprintf("| %s |%s %+.2f%% |%s\n", label, returns, reference*100, gaps)
 }
 
 var groupLabels = map[string]string{
@@ -170,7 +181,11 @@ func printAccount(out io.Writer, ds *market.Dataset, result backtest.Result, rea
 	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
 	write("\n現金：%.0f 元\n目前持股：%d 檔\n", result.Cash, len(result.Holdings))
 	for _, held := range result.Holdings {
-		write("  %s %s　%.0f 股　收盤 %.2f　市值 %.0f 元%s\n", held.Code, ds.Instruments[held.Code].Name, held.Units, held.Price, held.Units*held.Price, haltedMark(ds, held.Code))
+		value := held.Units * held.Price
+		write("  %s %s　%.0f 股　收盤 %.2f　市值 %.0f 元　賺賠 %+.0f 元（%+.1f%%）%s\n", held.Code, ds.Instruments[held.Code].Name, held.Units, held.Price, value, value-held.Cost, (value/held.Cost-1)*100, haltedMark(ds, held.Code))
+	}
+	if len(result.Holdings) > 0 {
+		write("  賺賠含配息，已扣買進費用，還沒扣賣出費用\n")
 	}
 	write("\n成交紀錄：%d 筆\n", len(result.Fills))
 	for _, fill := range result.Fills {

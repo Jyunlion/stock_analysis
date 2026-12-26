@@ -88,13 +88,13 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 	requireAll(t, output(t, "robustness", "-from", "2023-01-01"), "只用第 16～20 個種子", "整段期間：", "結論：", unseenOutcome)
 
 	before := output(t, "paper")
-	requireAll(t, before, "模擬交易 2026-12-25 ～ 2026-12-28", "第一天只決定要買什麼", "模擬賣出 0 檔、買進 11 檔", "下次：2026-12-31（週四）晚上 8 點後", "模擬交易第一天", "現金：1000000 元", "目前持股：0 檔", "成交紀錄：0 筆", "主要加分：", "買進 0050", unseenOutcome, "下一個交易日開始計算", marketAwareTitle, "還沒有新版模型，這次不計算", "選股能力：", "還沒有結果，要等第一個換股日之後 21 個交易日")
+	requireAll(t, before, "模擬交易 2026-12-25 ～ 2026-12-28", "第一天只決定要買什麼", "模擬賣出 0 檔、買進 11 檔", "- 投入比重：目標約 ", "下次：2026-12-31（週四）晚上 8 點後", "模擬交易第一天", "現金：1000000 元", "目前持股：0 檔", "成交紀錄：0 筆", "主要加分：", "買進 0050", unseenOutcome, "下一個交易日開始計算", marketAwareTitle, "還沒有新版模型，這次不計算", "選股能力：", "還沒有結果，要等第一個換股日之後 21 個交易日")
 	if orders := strings.Count(before, "  買進 "); orders != 11 {
 		t.Errorf("planned %d buys, want 10 stocks and 0050\n%s", orders, before)
 	}
 	save(20261229)
 	after := output(t, "paper")
-	requireAll(t, after, "目前持股：11 檔", "成交紀錄：11 筆", "2026-12-29 買進 0050", "這週還沒結束，先不換股", "不用買賣：", "- 真錢：還不能放", "- 正常嗎：不到 1 週，還看不出來", "如果現在全部賣出")
+	requireAll(t, after, "目前持股：11 檔", "　賺賠 ", "成交紀錄：11 筆", "2026-12-29 買進 0050", "這週還沒結束，先不換股", "不用買賣：", "- 真錢：還不能放", "- 正常嗎：不到 1 週，還看不出來", "如果現在全部賣出")
 	if planned, filled := tradedCodes(before), tradedCodes(after); !slices.Equal(planned, filled) {
 		t.Errorf("planned %v but filled %v", planned, filled)
 	}
@@ -117,7 +117,7 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 	save(20261228)
 	requireAll(t, output(t, "paper"), "目前市況：0050 ", "新版的目標持股：", "（10 檔裡有 ", "到 2027-12-28 滿 12 個月後判斷一次", "選股能力要大於 0 而且高於現行版", "換版不代表可以投入真錢")
 	save(20270104)
-	requireAll(t, output(t, "paper"), "報酬：新版 ", "最大回撤：新版 ", "2027-01-04", "- 輸贏：開始到現在模擬 ", "- 這週：模擬 ", "- 最大回撤（從最高點跌下來的幅度）：模擬 ", "處置股：短期漲跌太大", "試跑進度：至少要到 2027-03-28 才滿 3 個月", "| 每週到這天為止 | 現行版 | 0050 | 差距 | 新版（觀察） |", "| 2026-12-31 | ", "| 2027-01-04（這週還沒結束） | ", "最大回撤：", observationTitle, "目前持有的處置股：1105 測試1105", "已完成 0 次交易。滿 40 次而且到 2027-06-28 以後")
+	requireAll(t, output(t, "paper"), "報酬：新版 ", "最大回撤：新版 ", "2027-01-04", "- 輸贏：開始到現在模擬 ", "- 這週：模擬 ", "- 最大回撤（從最高點跌下來的幅度）：模擬 ", "處置股：短期漲跌太大", "試跑進度：至少要到 2027-03-28 才滿 3 個月", "| 每週到這天為止 | 現行版 | 新版（觀察） | 0050 | 現行版減 0050 | 新版減 0050 |", "| 開始到現在 | ", "| 2026-12-31 | ", "| 2027-01-04（這週還沒結束） | ", "最大回撤：", observationTitle, "目前持有的處置股：1105 測試1105", "已完成 0 次交易。滿 40 次而且到 2027-06-28 以後")
 	if official := output(t, "paper"); strings.Contains(official, "另一次試算") {
 		t.Errorf("official record is marked as a trial:\n%s", official)
 	}
@@ -129,7 +129,7 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 		t.Errorf("saved report differs: %v\n%s", err, saved)
 	}
 	save(20270329)
-	requireAll(t, output(t, "paper"), "試跑進度：已滿 3 個月", "週平均：現行版 ", "%　新版 ", "目前持有的處置股：沒有", "已完成 1 次交易")
+	requireAll(t, output(t, "paper"), "試跑進度：已滿 3 個月", "週平均：現行版 ", "%　新版 ", "目前持有的處置股：沒有，錢先全部放在 0050", "已完成 1 次交易")
 	save(20270104)
 	for line := range strings.Lines(output(t, "paper")) {
 		if fields := strings.Fields(line); len(fields) > 2 && (fields[1] == "買進" || fields[1] == "賣出") && fields[0] != "2026-12-29" && fields[0] != "2027-01-04" {
@@ -156,7 +156,7 @@ func TestHaltedHoldingIsMarkedInThePaperReport(t *testing.T) {
 	bars := ds.Instruments["1101"].Bars
 	previous := bars[len(bars)-2].Close
 	bars[len(bars)-1] = market.Bar{}
-	result := backtest.Result{Next: map[string]float64{}, Holdings: []backtest.Holding{{Code: "1101", Units: 10, Price: previous}, {Code: "1102", Units: 10, Price: 50}}}
+	result := backtest.Result{Next: map[string]float64{}, Holdings: []backtest.Holding{{Code: "1101", Units: 10, Price: previous, Cost: 100}, {Code: "1102", Units: 10, Price: 50, Cost: 100}}}
 	var out strings.Builder
 	printAccount(&out, ds, result, nil)
 	printOrders(&out, ds, plannedOrders(ds, result), 60)
