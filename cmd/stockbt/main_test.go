@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -211,6 +212,16 @@ func TestBackupReportNeedsAlmostEveryStockUpToDate(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := requireComplete(6, 100); err == nil || !strings.Contains(err.Error(), "100 檔裡有 6 檔") {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestTrainingOnSealedYearsNeedsAnExplicitFlag(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "none.gob")
+	if err := train([]string{"-data", missing, "-to-year", "2026"}); err == nil || !strings.Contains(err.Error(), "封存") {
+		t.Fatalf("got %v", err)
+	}
+	if err := train([]string{"-data", missing, "-to-year", "2026", "-unseal"}); err == nil || strings.Contains(err.Error(), "封存") {
 		t.Fatalf("got %v", err)
 	}
 }

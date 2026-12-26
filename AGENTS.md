@@ -28,7 +28,7 @@ If a field below is still a placeholder, infer it from the repo (package.json, M
 ### Project rules
 
 - Strategies read data only through `market.View`; never expose data before the date it was publicly known.
-- 2025-01-01 onward is the sealed test period. Never use `--unseal`, or tune anything on that data, before the owner agrees the strategy is final.
+- 2025-01-01 onward is the sealed test period. Never use `--unseal`, or tune anything on that data, before the owner agrees the strategy is final. It was opened once on 2026-12-26 with the owner's approval and failed (`docs/plans/2026-12-26-sealed-test.md`); never use it to choose or tune anything.
 - Tune only on 2016-2021 and look at 2022-2024 only to confirm; record every look that changes a decision in `docs/model.md`.
 - Judge changes over several seeds (`stockbt robustness`, `train -seed`), never on one lucky run.
 - Pass rule: after costs, beat the 0050 total return with a max drawdown no worse than 0050. Never loosen it.
