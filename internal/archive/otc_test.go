@@ -140,3 +140,40 @@ func TestAddOTCSkipsIlliquidStocksAndReportsMissingFiles(t *testing.T) {
 		t.Fatalf("%v", coverage.Missing)
 	}
 }
+
+func TestOTCReductionsBeforeTheRecordsStartAreInferredFromShares(t *testing.T) {
+	var days []market.Date
+	for day := time.Date(2012, 9, 3, 0, 0, 0, 0, time.UTC); len(days) < 20; day = day.AddDate(0, 0, 1) {
+		if day.Weekday() != time.Saturday && day.Weekday() != time.Sunday {
+			days = append(days, market.DateOf(day))
+		}
+	}
+	bars := flatBars(20, 5)
+	for i := 5; i < 12; i++ {
+		bars[i] = market.Bar{}
+	}
+	copy(bars[12:], flatBars(8, 10))
+	files := memory{
+		source.OTCShares.Key("6111"): finmindPage(
+			fmt.Sprintf(`{"date":"%s","NumberOfSharesIssued":1000}`, days[0]), fmt.Sprintf(`{"date":"%s","NumberOfSharesIssued":500}`, days[12])),
+		source.OTCFlow.Key("6111"): finmindPage(), source.OTCDividend.Key("6111"): finmindPage(),
+		source.OTCRevenue.Key("6111"): finmindPage(), source.OTCReduction.Key("6111"): finmindPage(),
+	}
+	ds := &market.Dataset{Days: days, Instruments: map[string]*market.Instrument{}}
+	stock := otcStock{code: "6111", end: 20, bars: bars}
+	in, absent, err := assembleOTC(ds, files, stock, nil)
+	if err != nil || len(absent) > 0 {
+		t.Fatal(err, absent)
+	}
+	if want := []market.Action{{Date: days[12], PrevClose: 5, Reference: 10}}; !reflect.DeepEqual(in.Actions, want) {
+		t.Fatalf("got %+v", in.Actions)
+	}
+}
+
+func flatBars(days int, price float64) []market.Bar {
+	bars := make([]market.Bar, days)
+	for i := range bars {
+		bars[i] = market.Bar{Open: price, High: price, Low: price, Close: price, Turnover: 3e7}
+	}
+	return bars
+}

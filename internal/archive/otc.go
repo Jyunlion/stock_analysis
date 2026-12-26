@@ -345,6 +345,7 @@ func assembleOTC(ds *market.Dataset, reader Reader, stock otcStock, actions []ma
 		return nil, nil, err
 	}
 	in.Shares = changedShares(shares)
+	inferReductionsOf(ds, in, source.FirstOTCReductionDay)
 	flows, err := readRows(reader, source.OTCFlow.Key(stock.code), source.ParseFlowHistory)
 	if err != nil {
 		return nil, nil, err
