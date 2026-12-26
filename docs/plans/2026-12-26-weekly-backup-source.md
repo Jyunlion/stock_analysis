@@ -27,11 +27,11 @@
 - 用註冊帳號約 1,400 次請求，約 3 小時；沒有 token 時約 5 小時以上。
 
 ## 步驟
-1. [ ] 下載項目與解析 — `internal/source/recent.go`
-2. [ ] 接續資料檔與測試 — `internal/archive/recent.go`
-3. [ ] `weekly` 改用備援與測試 — `cmd/stockbt/weekly.go`
+1. [x] 下載項目與解析 — `internal/source/recent.go`
+2. [x] 接續資料檔與測試 — `internal/archive/recent.go`
+3. [x] `weekly` 改用備援與測試 — `cmd/stockbt/weekly.go`
 4. [ ] 用已有的資料核對：拿掉最後幾天的官方資料，備援補回後比較
-5. [ ] 更新 README 與架構文件
+5. [x] 更新 README 與架構文件
 
 ## 風險
 - 接近收盤的隔週資料 FinMind 可能較晚更新，日期不足時報告會顯示實際的資料日期。
