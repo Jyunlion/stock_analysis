@@ -11,6 +11,8 @@ import (
 	"github.com/jyunlion/stock_analysis/internal/market"
 )
 
+const realMoneyAdvice = "還不能放。挑選策略時沒看過的兩段期間都沒過關，數字在最後"
+
 var fixedHolidays = []int{101, 228, 404, 501, 928, 1010, 1025, 1225}
 
 func fixedHoliday(day time.Time) bool {
@@ -44,8 +46,41 @@ func weekSummary(result, baseline backtest.Result) string {
 	if total.MaxDrawdown > referenceTotal.MaxDrawdown {
 		fall = "比 0050 差"
 	}
-	return fmt.Sprintf("開始到現在%s\n- 這週：%s\n- 最大回撤：模擬 %.2f%%，0050 %.2f%%，%s",
-		versus(total.TotalReturn, referenceTotal.TotalReturn), versus(mine, reference), total.MaxDrawdown*100, referenceTotal.MaxDrawdown*100, fall)
+	return fmt.Sprintf("開始到現在%s\n- 這週：%s\n- 正常嗎：%s\n- 最大回撤（從最高點跌下來的幅度）：模擬 %.2f%%，0050 %.2f%%，%s",
+		versus(total.TotalReturn, referenceTotal.TotalReturn), versus(mine, reference), usualSummary(result, baseline), total.MaxDrawdown*100, referenceTotal.MaxDrawdown*100, fall)
+}
+
+type gapRange struct {
+	days      int
+	span      string
+	low, high float64
+}
+
+var usualGaps = []gapRange{
+	{5, "1 週", -3, 3}, {10, "2 週", -4, 5}, {20, "1 個月", -6, 7}, {40, "2 個月", -8, 10},
+	{60, "3 個月", -10, 11}, {120, "半年", -12, 19}, {240, "1 年", -12, 31},
+}
+
+func usualSummary(result, baseline backtest.Result) string {
+	days := len(result.Curve) - 1
+	if days < usualGaps[0].days {
+		return "不到 1 週，還看不出來"
+	}
+	usual := usualGaps[0]
+	for _, candidate := range usualGaps {
+		if candidate.days <= days {
+			usual = candidate
+		}
+	}
+	gap := shownGap(backtest.Measure(result).TotalReturn, backtest.Measure(baseline).TotalReturn)
+	outcome := "在常見範圍內，照常模擬就好"
+	switch {
+	case gap < usual.low:
+		outcome = "比常見範圍差，歷史上約十次才有一次。模擬不花錢，可以繼續觀察"
+	case gap > usual.high:
+		outcome = "比常見範圍好，多半是運氣，不代表之後也會這樣"
+	}
+	return fmt.Sprintf("%s。2016～2024 年回測中，%s左右和 0050 的差距有八成落在 %+.0f～%+.0f 個百分點", outcome, usual.span, usual.low, usual.high)
 }
 
 func shownGap(mine, reference float64) float64 {
@@ -63,6 +98,14 @@ func versus(mine, reference float64) string {
 
 func weekUnfinished(latest market.Date) bool {
 	return market.DateOf(rebalanceDay(latest.Time())) > latest
+}
+
+func orderTitle(result backtest.Result, orders []order) string {
+	title := "下一個交易日開盤的買賣清單"
+	if len(orders) == 0 {
+		return title
+	}
+	return title + "（" + orderTiming(result) + "）"
 }
 
 func orderTiming(result backtest.Result) string {
@@ -95,8 +138,8 @@ func actionSummary(result backtest.Result, orders []order) string {
 func printHighlights(out io.Writer, result backtest.Result, week string, orders []order) {
 	run := nextRun(result.Curve[len(result.Curve)-1].Date)
 	weekday := []string{"日", "一", "二", "三", "四", "五", "六"}[run.Weekday()]
-	_, _ = fmt.Fprintf(out, "\n這週重點\n- 輸贏：%s\n- 動作：%s\n- 下次：%s（週%s）晚上 %d 點後執行 bin/stockbt weekly，遇到連假就改成該週最後一個交易日\n\n",
-		week, actionSummary(result, orders), market.DateOf(run), weekday, completeHour-12)
+	_, _ = fmt.Fprintf(out, "\n這週重點\n- 輸贏：%s\n- 動作：%s\n- 真錢：%s\n- 下次：%s（週%s）晚上 %d 點後執行 bin/stockbt weekly，遇到連假就改成該週最後一個交易日\n\n",
+		week, actionSummary(result, orders), realMoneyAdvice, market.DateOf(run), weekday, completeHour-12)
 }
 
 func printCosts(out io.Writer, ds *market.Dataset, result backtest.Result, costs backtest.Costs) {
