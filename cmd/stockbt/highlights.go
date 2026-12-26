@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"io"
 	"math"
@@ -74,12 +75,9 @@ func usualSummary(result, baseline backtest.Result) string {
 	if days < usualGaps[0].days {
 		return "不到 1 週，還看不出來"
 	}
-	usual := usualGaps[0]
-	for _, candidate := range usualGaps {
-		if candidate.days <= days {
-			usual = candidate
-		}
-	}
+	usual := slices.MinFunc(usualGaps, func(a, b gapRange) int {
+		return cmp.Compare(math.Abs(float64(a.days-days)), math.Abs(float64(b.days-days)))
+	})
 	gap := shownGap(backtest.Measure(result).TotalReturn, backtest.Measure(baseline).TotalReturn)
 	outcome := "在常見範圍內，照常模擬就好"
 	switch {
@@ -143,11 +141,22 @@ func actionSummary(result backtest.Result, orders []order) string {
 	return fmt.Sprintf("下一個交易日模擬賣出 %d 檔、買進 %d 檔，清單在最後面。程式會自動記帳，不用真的下單", sells, len(orders)-sells)
 }
 
-func printHighlights(out io.Writer, result backtest.Result, week string, orders []order) {
+func exposureSummary(targets map[string]float64, weakMarket bool) string {
+	invested := 0.0
+	for _, weight := range targets {
+		invested += weight
+	}
+	if weakMarket {
+		return fmt.Sprintf("約 %.0f%%，其餘留現金。0050 低於 200 日均線，代表大盤轉弱，所以自動減半；站回均線後，換股日會加回來", invested*100)
+	}
+	return fmt.Sprintf("約 %.0f%%。0050 在 200 日均線之上，不減碼；跌破時會自動減半", invested*100)
+}
+
+func printHighlights(out io.Writer, result backtest.Result, week, exposure string, orders []order) {
 	run := nextRun(result.Curve[len(result.Curve)-1].Date)
 	weekday := []string{"日", "一", "二", "三", "四", "五", "六"}[run.Weekday()]
-	_, _ = fmt.Fprintf(out, "\n這週重點\n- 輸贏：%s\n- 動作：%s\n- 真錢：%s\n- 下次：%s（週%s）晚上 %d 點後執行 bin/stockbt weekly，遇到連假或臨時休市就改成該週最後一個交易日\n\n",
-		week, actionSummary(result, orders), realMoneyAdvice, market.DateOf(run), weekday, completeHour-12)
+	_, _ = fmt.Fprintf(out, "\n這週重點\n- 輸贏：%s\n- 動作：%s\n- 投入比重：%s\n- 真錢：%s\n- 下次：%s（週%s）晚上 %d 點後執行 bin/stockbt weekly，遇到連假或臨時休市就改成該週最後一個交易日\n\n",
+		week, actionSummary(result, orders), exposure, realMoneyAdvice, market.DateOf(run), weekday, completeHour-12)
 }
 
 func printCosts(out io.Writer, ds *market.Dataset, result backtest.Result, costs backtest.Costs) {

@@ -105,12 +105,23 @@ func TestUsualSummaryComparesWithTheSameLengthOfTime(t *testing.T) {
 		{4, 80, "還看不出來"},
 		{25, 95, "在常見範圍內，照常模擬就好。2016～2024 年回測中，1 個月左右和 0050 的差距有八成落在 -6～+7 個百分點"},
 		{25, 93, "比常見範圍差"},
+		{19, 95, "1 個月左右"},
 		{61, 93, "在常見範圍內"},
 		{25, 108, "多半是運氣"},
 	} {
 		if got := usualSummary(after(test.days, test.equity), after(test.days, 100)); !strings.Contains(got, test.want) {
 			t.Errorf("%d days at %.0f: got %s, want %s", test.days, test.equity, got, test.want)
 		}
+	}
+}
+
+func TestExposureSummaryExplainsTheCash(t *testing.T) {
+	targets := map[string]float64{"0050": 0.1, "1111": 0.2, "2222": 0.2}
+	if got := exposureSummary(targets, true); !strings.Contains(got, "約 50%，其餘留現金") || !strings.Contains(got, "自動減半") {
+		t.Error(got)
+	}
+	if got := exposureSummary(map[string]float64{"0050": 0.2, "1111": 0.8}, false); !strings.Contains(got, "約 100%") || strings.Contains(got, "留現金") {
+		t.Error(got)
 	}
 }
 

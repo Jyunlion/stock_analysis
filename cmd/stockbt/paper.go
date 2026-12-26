@@ -83,15 +83,16 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 		return 0, err
 	}
 	orders := plannedOrders(ds, result)
+	exposure := exposureSummary(result.Next, portfolio.Filter.Multiplier(market.NewView(ds, len(ds.Days)-1)) < 1)
 	if len(result.Curve) > 1 {
 		baseline, err := runBenchmark(ds, config)
 		if err != nil {
 			return 0, err
 		}
-		printHighlights(out, result, weekSummary(result, baseline), orders)
+		printHighlights(out, result, weekSummary(result, baseline), exposure, orders)
 		printTrial(out, result, baseline, newer)
 	} else {
-		printHighlights(out, result, "第一天只決定要買什麼，還沒有輸贏", orders)
+		printHighlights(out, result, "第一天只決定要買什麼，還沒有輸贏", exposure, orders)
 	}
 	printAccount(out, ds, result, models.Explain(market.NewView(ds, len(ds.Days)-1), year, slices.Collect(maps.Keys(result.Next))))
 	printCosts(out, ds, result, config.Costs)
