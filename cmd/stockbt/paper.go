@@ -91,7 +91,7 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	}
 	printAccount(out, ds, result, models.Explain(market.NewView(ds, len(ds.Days)-1), year, slices.Collect(maps.Keys(result.Next))))
 	printCosts(out, ds, result, config.Costs)
-	write("\n下一個交易日開盤的買賣清單（%s）：\n", orderTiming(result))
+	write("\n%s：\n", orderTitle(result, orders))
 	printOrders(out, ds, orders, portfolio.KeepRank)
 	official := version{result: result, skill: model.SelectionSkill(ds, ranker, start)}
 	if err := printMarketAware(out, ds, *marketAwareFile, config, official); err != nil {
@@ -115,11 +115,14 @@ func printTrial(out io.Writer, result, baseline backtest.Result) {
 	} else {
 		write("試跑進度：已滿 %d 個月\n", trialMonths)
 	}
-	write("參考：2016～2024 年回測中，任意 %d 個月和 0050 的差距有八成落在 -10～+11 個百分點\n", trialMonths)
-	write("\n| 該週最後交易日 | 模擬 | 0050 | 差距 |\n|---|---|---|---|\n")
+	write("\n| 每週到這天為止 | 模擬 | 0050 | 差距 |\n|---|---|---|---|\n")
 	weeks, referenceWeeks := backtest.Weekly(result), backtest.Weekly(baseline)
 	for i, week := range weeks {
-		write("| %s | %+.2f%% | %+.2f%% | %+.2f 個百分點 |\n", week.End, week.Return*100, referenceWeeks[i].Return*100, shownGap(week.Return, referenceWeeks[i].Return))
+		note := ""
+		if i == len(weeks)-1 && weekUnfinished(week.End) {
+			note = "（這週還沒結束）"
+		}
+		write("| %s%s | %+.2f%% | %+.2f%% | %+.2f 個百分點 |\n", week.End, note, week.Return*100, referenceWeeks[i].Return*100, shownGap(week.Return, referenceWeeks[i].Return))
 	}
 }
 

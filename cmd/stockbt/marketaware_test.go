@@ -59,6 +59,9 @@ func TestSkillWarnsOnlyAfterAYearBelowZero(t *testing.T) {
 	if got := report(failingWeeks-1, -0.01, -0.01); strings.Contains(got, failingNotice) || !strings.Contains(got, "累計 49 週平均：現行版 -1.00%　新版 -1.00%") {
 		t.Errorf("warned too early: %s", got)
 	}
+	if early, later := report(earlyWeeks-1, 0.01, 0.02), report(earlyWeeks, 0.01, 0.02); !strings.Contains(early, "多半是運氣") || strings.Contains(later, "多半是運氣") {
+		t.Errorf("the early notice is shown at the wrong time: %s / %s", early, later)
+	}
 	if got := report(failingWeeks, -0.01, 0.01); !strings.Contains(got, "注意：現行版"+failingNotice) || strings.Contains(got, "注意：新版") {
 		t.Errorf("the failing version is not named: %s", got)
 	}
@@ -75,5 +78,25 @@ func TestTargetsUniqueToEachVersionAreNamed(t *testing.T) {
 	same := map[string]float64{"1101": 0.08}
 	if got := compareTargets(ds, same, same); strings.Contains(got, "只有") {
 		t.Errorf("identical targets are reported as different: %s", got)
+	}
+}
+
+func TestStateEffectNamesOnlyNoticeableShifts(t *testing.T) {
+	for _, test := range []struct {
+		effect model.StateEffect
+		want   string
+	}{
+		{model.StateEffect{Picks: 10, Changed: 4, Preferences: []model.Preference{{Trait: "return_60", Shift: -0.06}, {Trait: "volatility_20", Shift: 0.2}, {Trait: "market_cap", Shift: 0.04}}},
+			"前 10 名會有 4 檔不同。目前市況讓它更常挑這類股票：波動較大、近 3 個月漲較少或下跌"},
+		{model.StateEffect{Picks: 10}, "前 10 名還是一樣，挑的股票類型差不多"},
+	} {
+		if got := describeEffect(test.effect); !strings.HasSuffix(got, test.want) {
+			t.Errorf("got %s, want %s", got, test.want)
+		}
+	}
+	for _, trait := range model.PreferenceTraits {
+		if names := traitNames[trait]; names[0] == "" || names[1] == "" {
+			t.Errorf("%s has no name", trait)
+		}
 	}
 }
