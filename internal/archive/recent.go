@@ -173,14 +173,14 @@ func SuspectedActions(ds *market.Dataset, reader Reader, codes []string, to mark
 		if err != nil {
 			return nil, err
 		}
-		if len(unexplainedReferences(in, history)) > 0 {
+		if len(unexplainedReferences(in, history, ds.Days[len(ds.Days)-1])) > 0 {
 			suspects = append(suspects, code)
 		}
 	}
 	return suspects, nil
 }
 
-func unexplainedReferences(in *market.Instrument, history []source.HistoryBar) []market.Date {
+func unexplainedReferences(in *market.Instrument, history []source.HistoryBar, known market.Date) []market.Date {
 	previous := 0.0
 	for _, bar := range in.Bars {
 		if bar.Traded() {
@@ -189,7 +189,7 @@ func unexplainedReferences(in *market.Instrument, history []source.HistoryBar) [
 	}
 	var dates []market.Date
 	for _, row := range history {
-		if !row.Traded() {
+		if row.Date <= known || !row.Traded() {
 			continue
 		}
 		if math.Abs(row.Close-row.Change-previous) > priceRounding {
@@ -233,7 +233,7 @@ func extendInstrument(ds *market.Dataset, in *market.Instrument, reader Reader, 
 	if err != nil {
 		return err
 	}
-	suspected := unexplainedReferences(&market.Instrument{Bars: in.Bars[:firstNew-in.FirstDay]}, history)
+	suspected := unexplainedReferences(&market.Instrument{Bars: in.Bars[:firstNew-in.FirstDay]}, history, ds.Days[firstNew-1])
 	for _, row := range history {
 		if day, ok := slices.BinarySearch(ds.Days, row.Date); ok && day >= firstNew {
 			in.Bars[day-in.FirstDay] = row.Bar

@@ -86,6 +86,18 @@ func TestExtendAddsRecentDaysWithActionsFlowsAndRevenue(t *testing.T) {
 	}
 }
 
+func TestRowsAlreadyCoveredByOfficialDataAreNotSuspected(t *testing.T) {
+	ds, files := recentSample()
+	to := files.days[30]
+	row := func(day market.Date, close string) string {
+		return `{"date":"` + day.String() + `","stock_id":"1111","open":` + close + `,"max":` + close + `,"min":` + close + `,"close":` + close + `,"spread":0}`
+	}
+	files.memory[source.RecentKey(source.OTCPrice, "1111", to)] = finmindPage(row(files.days[28], "37"), row(files.days[29], "40"), row(to, "40"))
+	if suspects, err := SuspectedActions(ds, files, []string{"1111"}, to); err != nil || len(suspects) > 0 {
+		t.Fatalf("got %v %v", suspects, err)
+	}
+}
+
 func TestExtendWithoutNewDaysChangesNothing(t *testing.T) {
 	ds, files := recentSample()
 	to := files.days[30]
