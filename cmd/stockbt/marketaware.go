@@ -22,6 +22,7 @@ const (
 	marketAwareTitle  = "觀察中的做法：看得到市況的新版模型（和現行版並列比較，不是正式紀錄，請不要照著買）"
 	marketAwareRule   = "選股能力要大於 0 而且高於現行版，報酬也要贏過現行版"
 	realMoneyRule     = "換版不代表可以投入真錢。投入真錢仍要另外達到過關標準：報酬贏過 0050，而且最大回撤不比 0050 差"
+	earlyWeeks        = 26
 	failingWeeks      = 50
 	statePicks        = 10
 	noticeableShift   = 0.05
@@ -109,6 +110,9 @@ func printSkill(out io.Writer, official version, newer *version) {
 		write("　新版 %+.2f%%", newer.averageSkill()*100)
 	}
 	write("（2012～2024 年是現行版 +0.95%%、新版 +1.4%%）\n")
+	if len(official.skill) < earlyWeeks {
+		write("  只累計 %d 週，正負多半是運氣，還不能判斷模型好壞，也看不出哪一版較好\n", len(official.skill))
+	}
 	if len(official.skill) >= failingWeeks {
 		if official.averageSkill() < 0 {
 			write("  注意：現行版%s\n", failingNotice)
@@ -233,14 +237,14 @@ func describeEffect(effect model.StateEffect) string {
 			names = append(names, name[1])
 		}
 	}
-	text := fmt.Sprintf("市況的影響：和市況普通時相比，新版的前 %d 名", effect.Picks)
+	text := "市況的影響：如果把市況當成普通，新版評分的前 " + fmt.Sprint(effect.Picks) + " 名"
 	if effect.Changed == 0 {
-		text += "相同"
+		text += "還是一樣"
 	} else {
-		text += fmt.Sprintf("換了 %d 檔", effect.Changed)
+		text += fmt.Sprintf("會有 %d 檔不同", effect.Changed)
 	}
 	if len(names) == 0 {
-		return text + "，偏好沒有明顯改變"
+		return text + "，挑的股票類型差不多"
 	}
-	return text + "，更偏好這類股票：" + strings.Join(names, "、")
+	return text + "。目前市況讓它更常挑這類股票：" + strings.Join(names, "、")
 }

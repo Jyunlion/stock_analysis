@@ -81,3 +81,39 @@ func TestCostsShowWhatSellingWouldStillTake(t *testing.T) {
 		t.Fatal(text)
 	}
 }
+
+func TestUsualSummaryComparesWithTheSameLengthOfTime(t *testing.T) {
+	after := func(days int, equity float64) backtest.Result {
+		curve := make([]backtest.Point, days+1)
+		for i := range curve {
+			curve[i].Equity = 100
+		}
+		curve[days].Equity = equity
+		return backtest.Result{Curve: curve}
+	}
+	for _, test := range []struct {
+		days   int
+		equity float64
+		want   string
+	}{
+		{4, 80, "還看不出來"},
+		{25, 95, "在常見範圍內，照常模擬就好。2016～2024 年回測中，1 個月左右和 0050 的差距有八成落在 -6～+7 個百分點"},
+		{25, 93, "比常見範圍差"},
+		{61, 93, "在常見範圍內"},
+		{25, 108, "多半是運氣"},
+	} {
+		if got := usualSummary(after(test.days, test.equity), after(test.days, 100)); !strings.Contains(got, test.want) {
+			t.Errorf("%d days at %.0f: got %s, want %s", test.days, test.equity, got, test.want)
+		}
+	}
+}
+
+func TestOrderTitleSkipsTheTimingWhenNothingTrades(t *testing.T) {
+	result := backtest.Result{Curve: []backtest.Point{{Date: 20261228}, {Date: 20261229}}}
+	if got := orderTitle(result, nil); strings.Contains(got, "這週還沒結束") {
+		t.Error(got)
+	}
+	if got := orderTitle(result, []order{{"1111", 10, 5}}); !strings.Contains(got, "這週還沒結束") {
+		t.Error(got)
+	}
+}
