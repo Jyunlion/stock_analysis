@@ -11,6 +11,10 @@ func NewView(ds *Dataset, day int) View { return View{dataset: ds, day: day} }
 
 func (v View) Date() Date { return v.dataset.Days[v.day] }
 
+func (v View) Day() int { return v.day }
+
+func (v View) Earlier(day int) View { return View{dataset: v.dataset, day: min(day, v.day)} }
+
 type UniverseRule struct {
 	MaxRank           int
 	MinMedianTurnover float64

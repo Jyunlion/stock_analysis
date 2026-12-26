@@ -88,6 +88,9 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	printCosts(out, ds, result, config.Costs)
 	write("\n下一個交易日開盤的買賣清單（%s）：\n", orderTiming(result))
 	printOrders(out, ds, orders, portfolio.KeepRank)
+	if err := printObservation(out, ds, config); err != nil {
+		return 0, err
+	}
 	write("\n%s\n", unseenOutcome)
 	return latest, nil
 }

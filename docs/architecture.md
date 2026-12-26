@@ -29,12 +29,13 @@ flowchart LR
 | `internal/archive` | 把原始資料組成資料集、檢查品質、存取資料檔 | `market`、`source` |
 | `internal/backtest` | 撮合、成本、績效與過關判定 | `market` |
 | `internal/strategy` | 0050 買進持有與動能規則 | `market` |
+| `internal/disposition` | 處置股事件與觀察用的投組規則 | `market`、`backtest` |
 | `internal/gbdt` | 梯度提升樹的訓練與預測 | 無 |
 | `internal/model` | 特徵、逐年訓練、排名與投組規則 | `market`、`gbdt` |
 
 ## 本專案的架構規則
 
-- 策略只能透過 `market.View` 取得資料，不可以直接讀 `Dataset`，避免用到未來資料。唯一例外是 `internal/model` 計算訓練標籤，而且只能用到預測年份開始以前的價格。
+- 策略只能透過 `market.View` 取得資料，不可以直接讀 `Dataset`，避免用到未來資料。兩個例外：`internal/model` 計算訓練標籤，只能用到預測年份開始以前的價格；`internal/disposition` 先把公告整理成事件，延長處置只能用當時已公告的資料。
 - 新資料必須帶有「什麼時候可以得知」的日期，並在 `View` 過濾。
 - `data/` 不進版本控制。原始回應原樣保存，資料檔隨時可以重建。
 

@@ -105,6 +105,19 @@ func TestRoundTripChargesCommissionTaxAndSlippage(t *testing.T) {
 	}
 }
 
+func TestExtraStockCostSkipsETFsAndEveryCostCanBeDoubled(t *testing.T) {
+	costs := Costs{SlippageRate: 0.001, StockExtraRate: 0.0025}
+	if stock, etf := costs.slippage(100, 1000, days[0], false), costs.slippage(100, 1000, days[0], true); math.Abs(stock-0.35) > 1e-9 || math.Abs(etf-0.1) > 1e-9 {
+		t.Fatalf("stock %v etf %v", stock, etf)
+	}
+	doubled := reflect.ValueOf(Costs{1, 1, 1, 1, 1, 1, 1, 1}.Times(2))
+	for i := range doubled.NumField() {
+		if doubled.Field(i).Float() != 2 {
+			t.Errorf("%s was not doubled", doubled.Type().Field(i).Name)
+		}
+	}
+}
+
 func TestSlippageIsAtLeastTheConfiguredTicks(t *testing.T) {
 	in := &market.Instrument{Code: "1111", Bars: bars(flat(20, 9)...)}
 	result := run(t, dataset(in), byDate{days[0]: {"1111": 0.5}, days[1]: {}}, config(Costs{SlippageRate: 0.001, SlippageTicks: 1}))

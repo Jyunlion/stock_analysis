@@ -57,6 +57,12 @@ func weekly(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
+	if err := fetch(ctx, []string{"-only", "disposition", "-to", target.String(), "-interval", weeklyInterval.String(), "-cooldown", "0"}); err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		slog.Warn("disposition notices were not updated", "error", err)
+	}
 	if err := build([]string{"-to", target.String()}); err != nil {
 		return err
 	}
