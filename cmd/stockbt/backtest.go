@@ -170,8 +170,10 @@ func runBacktest(args []string) error {
 	}
 	printReport([]string{label, "0050 含息"}, []backtest.Result{result, baseline})
 	printVerdict(os.Stdout, result, baseline)
-	if *name == modelStrategy {
-		fmt.Printf("\n%s\n", unseenOutcome)
+	if portfolio, ok := chosen.(*model.Portfolio); ok {
+		if models, ok := portfolio.Ranker.(*model.WalkForward); ok {
+			fmt.Printf("\n%s\n", unseenNote(models))
+		}
 	}
 	return nil
 }
@@ -217,6 +219,9 @@ func chooseStrategy(name string, selection modelSelection, config backtest.Confi
 		models, err := selection.load(config)
 		if err != nil {
 			return nil, "", err
+		}
+		if models.SeesMarket() {
+			return model.NewPortfolio(models), "看得到市況的新版模型", nil
 		}
 		return model.NewPortfolio(models), "選股模型", nil
 	case "rule":
