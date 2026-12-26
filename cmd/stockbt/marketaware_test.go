@@ -77,3 +77,23 @@ func TestTargetsUniqueToEachVersionAreNamed(t *testing.T) {
 		t.Errorf("identical targets are reported as different: %s", got)
 	}
 }
+
+func TestStateEffectNamesOnlyNoticeableShifts(t *testing.T) {
+	for _, test := range []struct {
+		effect model.StateEffect
+		want   string
+	}{
+		{model.StateEffect{Picks: 10, Changed: 4, Preferences: []model.Preference{{Trait: "return_60", Shift: -0.06}, {Trait: "volatility_20", Shift: 0.2}, {Trait: "market_cap", Shift: 0.04}}},
+			"前 10 名換了 4 檔，更偏好這類股票：波動較大、近 3 個月漲較少或下跌"},
+		{model.StateEffect{Picks: 10}, "前 10 名相同，偏好沒有明顯改變"},
+	} {
+		if got := describeEffect(test.effect); !strings.HasSuffix(got, test.want) {
+			t.Errorf("got %s, want %s", got, test.want)
+		}
+	}
+	for _, trait := range model.PreferenceTraits {
+		if names := traitNames[trait]; names[0] == "" || names[1] == "" {
+			t.Errorf("%s has no name", trait)
+		}
+	}
+}
