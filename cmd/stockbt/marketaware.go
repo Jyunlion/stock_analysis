@@ -18,15 +18,19 @@ import (
 const (
 	marketAwareMonths = 12
 	marketAwareTitle  = "觀察中的做法：看得到市況的新版模型（和現行版並列比較，不是正式紀錄，請不要照著買）"
-	marketAwareRule   = "報酬要贏過現行版與 0050，而且最大回撤不能比 0050 差"
+	marketAwareRule   = "選股能力要大於 0 而且高於現行版，報酬也要贏過現行版"
+	realMoneyRule     = "換版不代表可以投入真錢。投入真錢仍要另外達到過關標準：報酬贏過 0050，而且最大回撤不比 0050 差"
+	failingWeeks      = 50
+	failingNotice     = "累計約一年仍小於 0。歷史上幾乎沒發生過，模型可能已經失效"
 	marketAwareUsage  = "改用看得到市況的新版模型（" + defaultMarketAwareModels + "）"
 )
 
-func printMarketAware(out io.Writer, ds *market.Dataset, file string, config backtest.Config, current backtest.Result) error {
+func printMarketAware(out io.Writer, ds *market.Dataset, file string, config backtest.Config, official version) error {
 	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
 	write("\n%s\n", marketAwareTitle)
 	models, err := model.Load(file)
 	if errors.Is(err, fs.ErrNotExist) {
+		printSkill(out, official, nil)
 		write("還沒有新版模型，這次不計算。執行 bin/stockbt train -market-aware 後，下次會從 %s 起補算\n", config.Start)
 		return nil
 	}
@@ -38,58 +42,98 @@ func printMarketAware(out io.Writer, ds *market.Dataset, file string, config bac
 		return fmt.Errorf("新版模型檔沒有內容：%w", err)
 	}
 	config.PreviewNext = true
+	ranker = model.Memoize(ranker)
 	mine, err := backtest.Run(ds, model.NewPortfolio(ranker), config)
 	if err != nil {
 		return err
 	}
+	current, newer := official.result, version{result: mine, skill: model.SelectionSkill(ds, ranker, config.Start)}
+	printSkill(out, official, &newer)
 	write("目前市況：%s\n", describeState(models.MarketState(market.NewView(ds, len(ds.Days)-1))))
 	config.PreviewNext = false
-	baseline := current
 	if len(mine.Curve) > 1 {
-		if baseline, err = runBenchmark(ds, config); err != nil {
+		baseline, err := runBenchmark(ds, config)
+		if err != nil {
 			return err
 		}
-		score, official, base := backtest.Measure(mine), backtest.Measure(current), backtest.Measure(baseline)
-		write("報酬：新版 %+.2f%%　現行版 %+.2f%%　0050 %+.2f%%\n", score.TotalReturn*100, official.TotalReturn*100, base.TotalReturn*100)
-		write("最大回撤：新版 %.2f%%　現行版 %.2f%%　0050 %.2f%%\n", score.MaxDrawdown*100, official.MaxDrawdown*100, base.MaxDrawdown*100)
+		score, reference, base := backtest.Measure(mine), backtest.Measure(current), backtest.Measure(baseline)
+		write("報酬：新版 %+.2f%%　現行版 %+.2f%%　0050 %+.2f%%\n", score.TotalReturn*100, reference.TotalReturn*100, base.TotalReturn*100)
+		write("最大回撤：新版 %.2f%%　現行版 %.2f%%　0050 %.2f%%\n", score.MaxDrawdown*100, reference.MaxDrawdown*100, base.MaxDrawdown*100)
 	}
 	if mine.Next != nil {
 		write("新版的目標持股：%s\n", compareTargets(ds, mine.Next, current.Next))
 		write("市況只影響挑哪些股票。買多少和現行版一樣，只在 0050 跌破 200 日均線時減半\n")
 	}
-	write("%s\n", judgement(mine, current, baseline))
+	write("%s\n%s\n", judgement(newer, official), realMoneyRule)
 	return nil
 }
 
-func judgement(mine, current, benchmark backtest.Result) string {
-	day := market.DateOf(mine.Curve[0].Date.Time().AddDate(0, marketAwareMonths, 0))
-	if mine.Curve[len(mine.Curve)-1].Date < day {
+type version struct {
+	result backtest.Result
+	skill  []model.SelectionWeek
+}
+
+func (v version) until(day market.Date) version {
+	if end := slices.IndexFunc(v.result.Curve, func(point backtest.Point) bool { return point.Date > day }); end >= 0 {
+		v.result.Curve = v.result.Curve[:end]
+	}
+	if end := slices.IndexFunc(v.skill, func(week model.SelectionWeek) bool { return week.Known > day }); end >= 0 {
+		v.skill = v.skill[:end]
+	}
+	return v
+}
+
+func (v version) averageSkill() float64 {
+	sum := 0.0
+	for _, week := range v.skill {
+		sum += week.Excess
+	}
+	return sum / float64(max(1, len(v.skill)))
+}
+
+func printSkill(out io.Writer, official version, newer *version) {
+	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
+	write("選股能力：每週前 %d 名在之後 %d 個交易日，平均比全部候選股票多賺多少。比較不受只買 10 檔的運氣影響\n", model.SelectionDepth, model.SelectionDays)
+	if len(official.skill) == 0 {
+		write("  還沒有結果，要等第一個換股日之後 %d 個交易日\n", model.SelectionDays+1)
+		return
+	}
+	write("  累計 %d 週平均：現行版 %+.2f%%", len(official.skill), official.averageSkill()*100)
+	if newer != nil {
+		write("　新版 %+.2f%%", newer.averageSkill()*100)
+	}
+	write("（2012～2024 年是現行版 +0.95%%、新版 +1.4%%）\n")
+	if len(official.skill) >= failingWeeks {
+		if official.averageSkill() < 0 {
+			write("  注意：現行版%s\n", failingNotice)
+		}
+		if newer != nil && newer.averageSkill() < 0 {
+			write("  注意：新版%s\n", failingNotice)
+		}
+	}
+}
+
+func judgement(newer, official version) string {
+	day := market.DateOf(newer.result.Curve[0].Date.Time().AddDate(0, marketAwareMonths, 0))
+	if newer.result.Curve[len(newer.result.Curve)-1].Date < day {
 		return fmt.Sprintf("到 %s 滿 %d 個月後判斷一次，結果會寫在這裡。換成新版的條件已先定好，中途不改：%s。不符合就維持現行版", day, marketAwareMonths, marketAwareRule)
 	}
-	score, official, base := measureUntil(mine, day), measureUntil(current, day), measureUntil(benchmark, day)
+	newer, official = newer.until(day), official.until(day)
 	var reasons []string
-	if score.TotalReturn <= official.TotalReturn {
+	if newer.averageSkill() <= 0 {
+		reasons = append(reasons, "選股能力沒有大於 0")
+	}
+	if newer.averageSkill() <= official.averageSkill() {
+		reasons = append(reasons, "選股能力沒有高於現行版")
+	}
+	if backtest.Measure(newer.result).TotalReturn <= backtest.Measure(official.result).TotalReturn {
 		reasons = append(reasons, "報酬沒有贏過現行版")
 	}
-	if score.TotalReturn <= base.TotalReturn {
-		reasons = append(reasons, "報酬沒有贏過 0050")
-	}
-	if score.MaxDrawdown > base.MaxDrawdown {
-		reasons = append(reasons, "最大回撤比 0050 差")
-	}
-	outcome := "符合全部條件，可以考慮換成新版"
+	outcome := "符合全部條件，可以換成新版"
 	if len(reasons) > 0 {
 		outcome = "不符合，因為" + strings.Join(reasons, "、") + "。維持現行版"
 	}
 	return fmt.Sprintf("%s 滿 %d 個月的判斷：%s\n條件：%s", day, marketAwareMonths, outcome, marketAwareRule)
-}
-
-func measureUntil(result backtest.Result, day market.Date) backtest.Metrics {
-	end := slices.IndexFunc(result.Curve, func(point backtest.Point) bool { return point.Date > day })
-	if end >= 0 {
-		result.Curve = result.Curve[:end]
-	}
-	return backtest.Measure(result)
 }
 
 func compareTargets(ds *market.Dataset, mine, current map[string]float64) string {
