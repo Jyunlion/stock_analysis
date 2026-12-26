@@ -17,6 +17,11 @@ func TestNextRunIsTheLastTradingDayOfTheWeek(t *testing.T) {
 		20270108: 20270115,
 		20260928: 20261002,
 		20261005: 20261008,
+		20270129: 20270201,
+		20270201: 20270212,
+		20270429: 20270507,
+		20271223: 20271230,
+		20271230: 20280107,
 	} {
 		if got := market.DateOf(nextRun(latest)); got != want {
 			t.Errorf("after %s: got %s want %s", latest, got, want)
@@ -42,6 +47,7 @@ func TestActionSummaryMatchesTheDayOfTheWeek(t *testing.T) {
 		{"first day trades next day", at(20261228), orders, "模擬賣出 1 檔、買進 2 檔"},
 		{"midweek waits", at(20261228, 20261229), orders, "先不換股"},
 		{"week end trades", at(20261228, 20261231), orders, "模擬賣出 1 檔、買進 2 檔"},
+		{"last day before lunar new year trades", at(20270129, 20270201), orders, "模擬賣出 1 檔、買進 2 檔"},
 		{"nothing to trade", at(20261228, 20261231), nil, "不用買賣"},
 	}
 	for _, item := range cases {
