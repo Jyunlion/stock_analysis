@@ -1,11 +1,13 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
 	"maps"
+	"math"
 	"slices"
 	"strings"
 
@@ -21,6 +23,9 @@ const (
 	marketAwareRule   = "選股能力要大於 0 而且高於現行版，報酬也要贏過現行版"
 	realMoneyRule     = "換版不代表可以投入真錢。投入真錢仍要另外達到過關標準：報酬贏過 0050，而且最大回撤不比 0050 差"
 	failingWeeks      = 50
+	statePicks        = 10
+	noticeableShift   = 0.05
+	shownTraits       = 3
 	failingNotice     = "累計約一年仍小於 0。歷史上幾乎沒發生過，模型可能已經失效"
 	marketAwareUsage  = "改用看得到市況的新版模型（" + defaultMarketAwareModels + "）"
 )
@@ -37,7 +42,7 @@ func printMarketAware(out io.Writer, ds *market.Dataset, file string, config bac
 	if err != nil {
 		return unreadable("新版模型檔", "bin/stockbt train -market-aware", err)
 	}
-	ranker, _, err := models.Frozen()
+	ranker, year, err := models.Frozen()
 	if err != nil {
 		return fmt.Errorf("新版模型檔沒有內容：%w", err)
 	}
@@ -49,7 +54,8 @@ func printMarketAware(out io.Writer, ds *market.Dataset, file string, config bac
 	}
 	current, newer := official.result, version{result: mine, skill: model.SelectionSkill(ds, ranker, config.Start)}
 	printSkill(out, official, &newer)
-	write("目前市況：%s\n", describeState(models.MarketState(market.NewView(ds, len(ds.Days)-1))))
+	today := market.NewView(ds, len(ds.Days)-1)
+	write("目前市況：%s\n%s\n", describeState(models.MarketState(today)), describeEffect(models.StateEffect(today, year, statePicks)))
 	config.PreviewNext = false
 	if len(mine.Curve) > 1 {
 		baseline, err := runBenchmark(ds, config)
@@ -202,4 +208,39 @@ func describeState(state model.MarketState) string {
 		pick(state.Leadership, "大型股領漲", "大小型股差不多", "中小型股領漲"),
 		pick(state.Volatility, "大盤波動小", "大盤波動普通", "大盤波動大"),
 	}, "、")
+}
+
+var traitNames = map[string][2]string{
+	"return_60":        {"近 3 個月漲較多", "近 3 個月漲較少或下跌"},
+	"volatility_20":    {"波動較大", "波動較小"},
+	"market_cap":       {"市值較大", "市值較小"},
+	"turnover_rate_20": {"交易較熱絡", "交易較冷清"},
+	"revenue_growth_3": {"營收成長較快", "營收成長較慢"},
+	"revenue_to_price": {"股價相對營收較便宜", "股價相對營收較貴"},
+	"foreign_flow_20":  {"外資買超較多", "外資買超較少或賣超"},
+	"trust_flow_20":    {"投信買超較多", "投信買超較少或賣超"},
+}
+
+func describeEffect(effect model.StateEffect) string {
+	shifts := slices.DeleteFunc(slices.Clone(effect.Preferences), func(p model.Preference) bool { return math.Abs(p.Shift) < noticeableShift })
+	slices.SortStableFunc(shifts, func(a, b model.Preference) int { return cmp.Compare(math.Abs(b.Shift), math.Abs(a.Shift)) })
+	var names []string
+	for _, shift := range shifts[:min(shownTraits, len(shifts))] {
+		name := traitNames[shift.Trait]
+		if shift.Shift > 0 {
+			names = append(names, name[0])
+		} else {
+			names = append(names, name[1])
+		}
+	}
+	text := fmt.Sprintf("市況的影響：和市況普通時相比，新版的前 %d 名", effect.Picks)
+	if effect.Changed == 0 {
+		text += "相同"
+	} else {
+		text += fmt.Sprintf("換了 %d 檔", effect.Changed)
+	}
+	if len(names) == 0 {
+		return text + "，偏好沒有明顯改變"
+	}
+	return text + "，更偏好這類股票：" + strings.Join(names, "、")
 }
