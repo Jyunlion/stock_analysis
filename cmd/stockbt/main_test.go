@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -12,6 +14,7 @@ import (
 	"github.com/jyunlion/stock_analysis/internal/backtest"
 	"github.com/jyunlion/stock_analysis/internal/market"
 	"github.com/jyunlion/stock_analysis/internal/model"
+	"github.com/jyunlion/stock_analysis/internal/source"
 )
 
 func TestSealedPeriodNeedsExplicitUnseal(t *testing.T) {
@@ -226,6 +229,16 @@ func TestBackupReportNeedsAlmostEveryStockUpToDate(t *testing.T) {
 	}
 	if err := requireComplete(6, 100); err == nil || !strings.Contains(err.Error(), "100 檔裡有 6 檔") {
 		t.Fatalf("got %v", err)
+	}
+}
+
+func TestIncompleteExchangeDataGivesNoOrders(t *testing.T) {
+	err := explainIncomplete(fmt.Errorf("fetch flow/20261228: %w", source.ErrIncomplete))
+	if !errors.Is(err, source.ErrIncomplete) || !strings.Contains(err.Error(), "不列買賣清單") {
+		t.Fatalf("got %v", err)
+	}
+	if other := errors.New("disk full"); explainIncomplete(other) != other {
+		t.Fatal("unrelated errors must stay unchanged")
 	}
 }
 

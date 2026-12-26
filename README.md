@@ -94,6 +94,8 @@ bin/stockbt weekly
 
 下載時請維持預設間隔（`fetch` 3 秒，`weekly` 固定 20 秒），太快會被證交所暫時擋下。`fetch` 被擋時會先等 45 分鐘再續傳，每次加倍；連續 3 次仍被擋才停止，已下載的資料都會保留。
 
+交易所當天的行情或三大法人只公布一部分時，`weekly` 會拒絕使用，不列買賣清單，並請你 1 小時後再執行。
+
 證交所的早年行情一直抓不到時，可以改從 [FinMind](https://finmind.github.io/) 逐檔補：執行 `bin/stockbt fetch -only reference,history,history-shares`，加上要補的 `-from` 與 `-to`。`build` 只用它補證交所缺的行情與發行股數。FinMind 免費方案限非商業的個人使用，每小時 300 次；免費註冊後把 token 設成環境變數 `FINMIND_TOKEN`，可以提高到 600 次。用完時程式會每 5 分鐘再試，不用重新執行。
 
 上櫃股票測試後不採用（報酬較高，但最大回撤比 0050 差很多），預設不使用。要重現結果時執行 `bin/stockbt fetch -only reference,otc -to 2024-12-31`（有 token 約 9 小時），再執行 `bin/stockbt build -otc -to 2024-12-31 -out data/dataset-otc.gob`。

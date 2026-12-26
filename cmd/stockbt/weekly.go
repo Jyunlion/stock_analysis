@@ -55,7 +55,7 @@ func weekly(ctx context.Context, args []string) error {
 		return saveReport(*folder, backupNote)
 	}
 	if err != nil {
-		return err
+		return explainIncomplete(err)
 	}
 	if err := fetch(ctx, []string{"-only", "disposition", "-to", target.String(), "-interval", weeklyInterval.String(), "-cooldown", "0"}); err != nil {
 		if ctx.Err() != nil {
@@ -67,6 +67,13 @@ func weekly(ctx context.Context, args []string) error {
 		return err
 	}
 	return saveReport(*folder, "")
+}
+
+func explainIncomplete(err error) error {
+	if errors.Is(err, source.ErrIncomplete) {
+		return fmt.Errorf("這次不列買賣清單，請 1 小時後再執行同一個指令，只會重抓缺的部分：%w", err)
+	}
+	return err
 }
 
 func updateFromBackup(ctx context.Context, target market.Date) error {
