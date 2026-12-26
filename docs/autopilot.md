@@ -149,6 +149,7 @@ PR 編號對應 `https://github.com/Jyunlion/stock_analysis/pull/<編號>`。
 | 67 | #67 | [#98](https://github.com/Jyunlion/stock_analysis/pull/98) | 12-27 02:05 | 12-27 02:48 | 12-27 02:48 | — | 只合併文件。訓練約 27 分鐘 |
 | 68 | #68 | [#99](https://github.com/Jyunlion/stock_analysis/pull/99) | 12-27 02:48 | 12-27 03:07 | 12-27 03:07 | — | 只合併文件。第一關沒過就停止 |
 | 69 | #69 | [#100](https://github.com/Jyunlion/stock_analysis/pull/100) | 12-27 03:08 | 12-27 03:14 | 12-27 03:18 | 0 | 原本的換版條件太看運氣，在新資料出現前更正 |
+| 70 | #71 | [#101](https://github.com/Jyunlion/stock_analysis/pull/101) | 12-27 03:19 | 12-27 03:20 | 12-27 03:20 | — | 只合併文件。第一關沒過就停止 |
 | 71 | #72 | [#102](https://github.com/Jyunlion/stock_analysis/pull/102) | 12-27 03:21 | 12-27 03:24 | 12-27 03:25 | — | 只合併文件。第一關沒過就停止 |
 | 72 | #73 | [#103](https://github.com/Jyunlion/stock_analysis/pull/103) | 12-27 03:25 | 12-27 03:41 | 12-27 03:41 | — | 只合併文件。第一關沒過就停止；另記下不能用的付費資料 |
 | 73 | 文件整理 | [#105](https://github.com/Jyunlion/stock_analysis/pull/105) | 12-27 03:44 | 12-27 03:45 | 12-27 03:45 | — | 試過的做法拆到 `docs/experiments.md`，這份紀錄也精簡一半 |
