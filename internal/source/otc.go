@@ -13,6 +13,8 @@ const (
 	OTCParValueKey = "otc-parvalue/all"
 )
 
+const FirstOTCReductionDay market.Date = 20130116
+
 type OTCKind string
 
 const (

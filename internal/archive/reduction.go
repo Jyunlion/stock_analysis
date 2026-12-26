@@ -20,30 +20,33 @@ const (
 
 func inferReductions(ds *market.Dataset, before market.Date) {
 	for _, in := range ds.Instruments {
-		if !in.IsCommonStock() {
+		if in.IsCommonStock() {
+			inferReductionsOf(ds, in, before)
+		}
+	}
+}
+
+func inferReductionsOf(ds *market.Dataset, in *market.Instrument, before market.Date) {
+	var inferred []market.Action
+	last := -1
+	for i, bar := range in.Bars {
+		date := ds.Days[in.FirstDay+i]
+		if date >= before {
+			break
+		}
+		if !bar.Traded() {
 			continue
 		}
-		var inferred []market.Action
-		last := -1
-		for i, bar := range in.Bars {
-			date := ds.Days[in.FirstDay+i]
-			if date >= before {
-				break
+		if last >= 0 && i-last > minReductionHalt {
+			if action, ok := reductionAfterHalt(ds, in, last, i); ok {
+				inferred = append(inferred, action)
 			}
-			if !bar.Traded() {
-				continue
-			}
-			if last >= 0 && i-last > minReductionHalt {
-				if action, ok := reductionAfterHalt(ds, in, last, i); ok {
-					inferred = append(inferred, action)
-				}
-			}
-			last = i
 		}
-		if len(inferred) > 0 {
-			in.Actions = append(in.Actions, inferred...)
-			sort.Slice(in.Actions, func(i, j int) bool { return in.Actions[i].Date < in.Actions[j].Date })
-		}
+		last = i
+	}
+	if len(inferred) > 0 {
+		in.Actions = append(in.Actions, inferred...)
+		sort.Slice(in.Actions, func(i, j int) bool { return in.Actions[i].Date < in.Actions[j].Date })
 	}
 }
 
