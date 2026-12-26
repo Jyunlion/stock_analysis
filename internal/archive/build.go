@@ -345,10 +345,15 @@ func addDelistings(ds *market.Dataset, reader Reader) error {
 			in.DelistedOn = row.Date
 		}
 	}
-	lastDay := len(ds.Days) - 1
 	for _, in := range ds.Instruments {
-		if end := in.FirstDay + len(in.Bars) - 1; in.DelistedOn == 0 && end < lastDay {
-			in.DelistedOn = ds.Days[end+1]
+		end := in.FirstDay + len(in.Bars)
+		if end == len(ds.Days) || in.DelistedOn != 0 && in.DelistedOn <= ds.Days[len(ds.Days)-1] {
+			continue
+		}
+		if in.IsCommonStock() {
+			in.Bars = append(in.Bars, make([]market.Bar, len(ds.Days)-end)...)
+		} else if in.DelistedOn == 0 {
+			in.DelistedOn = ds.Days[end]
 		}
 	}
 	return nil

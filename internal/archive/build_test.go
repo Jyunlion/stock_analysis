@@ -76,6 +76,26 @@ func TestBuildKeepsDelistedStocksAndSkipsWarrants(t *testing.T) {
 	}
 }
 
+func TestStockMissingFromTheLatestQuotesIsHaltedUntilItIsOnTheDelistingList(t *testing.T) {
+	files := sample()
+	files["delisting/all"] = strings.ReplaceAll(files["delisting/all"], "113/01/08", "113/01/09")
+	files["quote/20240108"] = quotePage(quoteRow("1111", "120"), quoteRow("0051", "10"))
+	files["quote/20240103"] = quotePage(quoteRow("1111", "100"), quoteRow("2222", "50"), quoteRow("0052", "1"))
+	ds, _, err := Build(files, 20240103, 20240108)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := ds.Instruments["3333"]; len(got.Bars) != 2 || got.Bars[1].Traded() || got.DelistedOn != 0 {
+		t.Fatalf("a halted stock was treated as delisted: %+v", got)
+	}
+	if got := ds.Instruments["2222"]; len(got.Bars) != 4 || got.Bars[3].Traded() || got.DelistedOn != 20240109 {
+		t.Fatalf("a stock that leaves the market after the last day is still listed: %+v", got)
+	}
+	if got := ds.Instruments["0052"]; len(got.Bars) != 1 || got.DelistedOn != 20240104 {
+		t.Fatalf("a fund without quotes should be closed: %+v", got)
+	}
+}
+
 func TestDividendOnClosedMarketDayMovesToNextTradingDay(t *testing.T) {
 	files := sample()
 	files["action-dividend/2024"] = strings.ReplaceAll(files["action-dividend/2024"], "113年01月05日", "113年01月06日")
