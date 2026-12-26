@@ -174,3 +174,13 @@ func (v View) Flows(code string, count int) []Flow {
 	start := max(0, end-count)
 	return append([]Flow(nil), in.Flows[start:end]...)
 }
+
+func (v View) LendingsBeforeToday(code string, count int) []Lending {
+	in, ok := v.dataset.Instruments[code]
+	if !ok {
+		return nil
+	}
+	today := v.Date()
+	end := sort.Search(len(in.Lendings), func(i int) bool { return in.Lendings[i].Date >= today })
+	return append([]Lending(nil), in.Lendings[max(0, end-count):end]...)
+}

@@ -30,6 +30,11 @@ type Flow struct {
 	Foreign, Trust, Dealer float64
 }
 
+type Lending struct {
+	Date  Date
+	Short float64
+}
+
 type Revenue struct {
 	Month       int
 	Amount      float64
@@ -46,6 +51,7 @@ type Instrument struct {
 	Actions    []Action
 	Shares     []ShareCount
 	Flows      []Flow
+	Lendings   []Lending
 	Revenues   []Revenue
 	DelistedOn Date
 }
