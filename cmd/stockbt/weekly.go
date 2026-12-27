@@ -46,27 +46,39 @@ func weekly(ctx context.Context, args []string) error {
 	}
 	target := latestCompleteDay(time.Now())
 	fmt.Fprintf(os.Stderr, "更新資料到 %s（當天的資料要晚上 %d 點後才完整）\n", target, completeHour-12)
-	err := fetch(ctx, []string{"-to", target.String(), "-interval", weeklyInterval.String(), "-cooldown", "0"})
+	return weeklySteps{fetch: fetch, build: build, backup: updateFromBackup, report: saveReport}.run(ctx, target, *folder)
+}
+
+type weeklySteps struct {
+	fetch  func(context.Context, []string) error
+	build  func([]string) error
+	backup func(context.Context, market.Date) error
+	report func(folder, note string) error
+}
+
+func (s weeklySteps) run(ctx context.Context, target market.Date, folder string) error {
+	period := []string{"-to", target.String(), "-interval", weeklyInterval.String(), "-cooldown", "0"}
+	err := s.fetch(ctx, period)
 	if errors.Is(err, source.ErrBlocked) {
 		fmt.Fprintln(os.Stderr, "證交所暫時擋下連線，改用 FinMind 逐檔補最近幾天，約需 3 小時，中斷後可以重新執行同一個指令")
-		if err := updateFromBackup(ctx, target); err != nil {
+		if err := s.backup(ctx, target); err != nil {
 			return err
 		}
-		return saveReport(*folder, backupNote)
+		return s.report(folder, backupNote)
 	}
 	if err != nil {
 		return explainIncomplete(err)
 	}
-	if err := fetch(ctx, []string{"-only", "disposition", "-to", target.String(), "-interval", weeklyInterval.String(), "-cooldown", "0"}); err != nil {
+	if err := s.fetch(ctx, append([]string{"-only", "disposition"}, period...)); err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
 		slog.Warn("disposition notices were not updated", "error", err)
 	}
-	if err := build([]string{"-to", target.String()}); err != nil {
+	if err := s.build([]string{"-to", target.String()}); err != nil {
 		return err
 	}
-	return saveReport(*folder, "")
+	return s.report(folder, "")
 }
 
 func explainIncomplete(err error) error {
