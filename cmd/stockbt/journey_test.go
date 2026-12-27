@@ -164,7 +164,7 @@ func TestHaltedHoldingIsMarkedInThePaperReport(t *testing.T) {
 	bars[len(bars)-1] = market.Bar{}
 	result := backtest.Result{Next: map[string]float64{}, Holdings: []backtest.Holding{{Code: "1101", Units: 10, Price: previous, Cost: 100}, {Code: "1102", Units: 10, Price: 50, Cost: 100}}}
 	var out strings.Builder
-	printAccount(&out, ds, result, nil)
+	printAccount(&out, ds, result, nil, false)
 	printOrders(&out, ds, plannedOrders(ds, result), 60)
 	if got := strings.Count(out.String(), haltedNote); got != 2 {
 		t.Fatalf("the halted stock should be marked once as a holding and once as an order, got %d\n%s", got, out.String())
@@ -181,16 +181,42 @@ func TestUnfilledOrdersAndDelistingsAreExplained(t *testing.T) {
 		Settlements: []backtest.Settlement{{Date: 20270106, Code: "1105", Cash: 1234}},
 	}
 	var out strings.Builder
-	printAccount(&out, ds, result, nil)
+	printAccount(&out, ds, result, nil, false)
 	requireAll(t, out.String(), "2027-01-04 買進 1102 測試1102　開盤就漲停", "2027-01-05 賣出 1103 測試1103　開盤就跌停", "賣出 1104 測試1104　當天沒有成交，可能停牌", "每個交易日開盤都會再試", "2027-01-06 下市結清 1105 測試1105　收回 1234 元")
 	if strings.Contains(out.String(), "1101") {
 		t.Errorf("an old unfilled order is still listed:\n%s", out.String())
 	}
 	result.Unfilled, result.Settlements = nil, nil
 	out.Reset()
-	printAccount(&out, ds, result, nil)
+	printAccount(&out, ds, result, nil, false)
 	if strings.Contains(out.String(), "沒成交") {
 		t.Errorf("nothing was unfilled:\n%s", out.String())
+	}
+}
+
+func TestLongPaperReportsKeepOnlyTheRecentPart(t *testing.T) {
+	ds := syntheticMarket(20261228, 20270326)
+	result := backtest.Result{Fills: []backtest.Fill{{Date: 20261229, Code: "1101", Units: 10, Price: 50}, {Date: 20270322, Code: "1102", Units: 10, Price: 50}}}
+	for _, day := range ds.Days {
+		result.Curve = append(result.Curve, backtest.Point{Date: day, Equity: 100})
+	}
+	report := func(all bool) string {
+		var out strings.Builder
+		printWeeks(&out, result, result, nil, all)
+		printAccount(&out, ds, result, nil, all)
+		return out.String()
+	}
+	short, full := report(false), report(true)
+	requireAll(t, short, "| 2027-02-05 |", "| 2027-03-26 |", "| 開始到現在 |", "只列最近 8 週，更早的 5 週用 bin/stockbt paper -all 看", "成交紀錄：共 2 筆，只列最近 28 天的 1 筆，全部用 bin/stockbt paper -all 看", "2027-03-22 買進 1102")
+	for _, old := range []string{"| 2027-01-29 |", "2026-12-29 買進 1101"} {
+		if strings.Contains(short, old) {
+			t.Errorf("%q should be left out of\n%s", old, short)
+		}
+		requireAll(t, full, old)
+	}
+	requireAll(t, full, "成交紀錄：2 筆\n")
+	if strings.Contains(full, "只列最近") {
+		t.Errorf("nothing is left out of the full report:\n%s", full)
 	}
 }
 

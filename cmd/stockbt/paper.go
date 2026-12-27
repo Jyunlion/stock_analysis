@@ -20,6 +20,8 @@ const paperFrom market.Date = 20261225
 const (
 	shownReasons = 2
 	trialMonths  = 3
+	recentWeeks  = 8
+	recentDays   = 28
 )
 
 type notStarted struct{ latest, start market.Date }
@@ -39,6 +41,7 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	modelFile := flags.String("models", defaultModels, "模型檔")
 	marketAwareFile := flags.String("market-aware-models", defaultMarketAwareModels, "看得到市況的新版模型檔，只用來並列觀察")
 	startText := flags.String("from", paperFrom.String(), "模擬交易的起始日期")
+	all := flags.Bool("all", false, "列出開始以來每一週的對照與每一筆成交，不只最近的")
 	if err := parseFlags(flags, args); err != nil {
 		return 0, err
 	}
@@ -96,11 +99,11 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 			return 0, err
 		}
 		printHighlights(out, result, weekSummary(result, baseline), exposure, orders)
-		printTrial(out, result, baseline, newer)
+		printTrial(out, result, baseline, newer, *all)
 	} else {
 		printHighlights(out, result, "第一天只決定要買什麼，還沒有輸贏", exposure, orders)
 	}
-	printAccount(out, ds, result, models.Explain(market.NewView(ds, len(ds.Days)-1), year, slices.Collect(maps.Keys(result.Next))))
+	printAccount(out, ds, result, models.Explain(market.NewView(ds, len(ds.Days)-1), year, slices.Collect(maps.Keys(result.Next))), *all)
 	printCosts(out, ds, result, config.Costs)
 	write("\n%s：\n", orderTitle(result, orders))
 	printOrders(out, ds, orders, portfolio.KeepRank)
@@ -115,7 +118,7 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	return latest, nil
 }
 
-func printTrial(out io.Writer, result, baseline backtest.Result, newer *newerRun) {
+func printTrial(out io.Writer, result, baseline backtest.Result, newer *newerRun, all bool) {
 	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
 	mine, reference := backtest.Measure(result), backtest.Measure(baseline)
 	first, last := result.Curve[0].Date, result.Curve[len(result.Curve)-1]
@@ -126,10 +129,10 @@ func printTrial(out io.Writer, result, baseline backtest.Result, newer *newerRun
 	} else {
 		write("試跑進度：已滿 %d 個月\n", trialMonths)
 	}
-	printWeeks(out, result, baseline, newer)
+	printWeeks(out, result, baseline, newer, all)
 }
 
-func printWeeks(out io.Writer, result, baseline backtest.Result, newer *newerRun) {
+func printWeeks(out io.Writer, result, baseline backtest.Result, newer *newerRun, all bool) {
 	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
 	weeks, referenceWeeks := backtest.Weekly(result), backtest.Weekly(baseline)
 	total, referenceTotal := backtest.Measure(result).TotalReturn, backtest.Measure(baseline).TotalReturn
@@ -143,7 +146,14 @@ func printWeeks(out io.Writer, result, baseline backtest.Result, newer *newerRun
 		}
 		observed[len(weeks)] = []float64{backtest.Measure(newer.result).TotalReturn}
 	}
+	earlier := max(0, len(weeks)-recentWeeks)
+	if all {
+		earlier = 0
+	}
 	for i, week := range weeks {
+		if i < earlier {
+			continue
+		}
 		label := week.End.String()
 		if i == len(weeks)-1 && weekUnfinished(week.End) {
 			label += "（這週還沒結束）"
@@ -151,6 +161,9 @@ func printWeeks(out io.Writer, result, baseline backtest.Result, newer *newerRun
 		write("%s", comparisonRow(label, referenceWeeks[i].Return, week.Return, observed[i]...))
 	}
 	write("%s", comparisonRow("開始到現在", referenceTotal, total, observed[len(weeks)]...))
+	if earlier > 0 {
+		write("\n只列最近 %d 週，更早的 %d 週用 bin/stockbt paper -all 看\n", recentWeeks, earlier)
+	}
 }
 
 func comparisonRow(label string, reference, mine float64, observed ...float64) string {
@@ -183,7 +196,7 @@ func describeReasons(reasons []model.Reason) string {
 	return "　主要加分：" + strings.Join(labels, "、")
 }
 
-func printAccount(out io.Writer, ds *market.Dataset, result backtest.Result, reasons map[string][]model.Reason) {
+func printAccount(out io.Writer, ds *market.Dataset, result backtest.Result, reasons map[string][]model.Reason, all bool) {
 	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
 	write("\n現金：%.0f 元\n目前持股：%d 檔\n", result.Cash, len(result.Holdings))
 	for _, held := range result.Holdings {
@@ -193,8 +206,14 @@ func printAccount(out io.Writer, ds *market.Dataset, result backtest.Result, rea
 	if len(result.Holdings) > 0 {
 		write("  賺賠含配息，已扣買進費用，還沒扣賣出費用\n")
 	}
-	write("\n成交紀錄：%d 筆\n", len(result.Fills))
-	for _, fill := range result.Fills {
+	since := market.DateOf(ds.Days[len(ds.Days)-1].Time().AddDate(0, 0, -recentDays))
+	fills := slices.DeleteFunc(slices.Clone(result.Fills), func(fill backtest.Fill) bool { return !all && fill.Date <= since })
+	if earlier := len(result.Fills) - len(fills); earlier > 0 {
+		write("\n成交紀錄：共 %d 筆，只列最近 %d 天的 %d 筆，全部用 bin/stockbt paper -all 看\n", len(result.Fills), recentDays, len(fills))
+	} else {
+		write("\n成交紀錄：%d 筆\n", len(result.Fills))
+	}
+	for _, fill := range fills {
 		side := "買進"
 		if fill.Units < 0 {
 			side = "賣出"
