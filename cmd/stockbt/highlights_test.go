@@ -29,6 +29,19 @@ func TestNextRunIsTheLastTradingDayOfTheWeek(t *testing.T) {
 	}
 }
 
+func TestFirstTradingDaySkipsWeekendsAndHolidays(t *testing.T) {
+	for start, want := range map[market.Date]string{
+		20261225: "2026-12-28（週一）",
+		20261228: "2026-12-28（週一）",
+		20270101: "2027-01-04（週一）",
+		20270202: "2027-02-11（週四）",
+	} {
+		if got := dayWithWeekday(firstTradingDay(start)); got != want {
+			t.Errorf("from %s: got %s want %s", start, got, want)
+		}
+	}
+}
+
 func TestActionSummaryMatchesTheDayOfTheWeek(t *testing.T) {
 	orders := []order{{"1111", -10, 5}, {"2222", 10, 5}, {"3333", 10, 5}}
 	at := func(days ...market.Date) backtest.Result {
