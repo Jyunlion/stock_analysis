@@ -57,9 +57,9 @@ bin/stockbt weekly
 | 證交所擋下連線，改用 FinMind | 不用處理，讓視窗開著、電腦不要睡眠，約 3 小時後會列出報告 |
 | 視窗關掉、電腦睡眠或網路中斷 | 立刻再執行一次 |
 | 當天資料只公布一部分，不列買賣清單 | 1 小時後再執行一次 |
-| FinMind 還沒更新完，不列買賣清單 | 過幾小時再執行一次 |
+| 說還沒有當天的行情，或 FinMind 還沒更新完 | 過幾小時再執行一次；當天臨時休市就不用處理 |
 
-用 [FinMind](https://finmind.github.io/) 補資料時，報告開頭會註明，下次改用官方資料重算後，數字可能小幅變動。沒有 token 約需 6 小時以上。免費註冊取得 token 後，在執行 `weekly` 的同一個視窗先設定，關掉視窗後要重新設定：
+用 [FinMind](https://finmind.github.io/) 補資料時，報告開頭會註明，下次改用官方資料重算後，數字可能小幅變動。沒有 token 約需 5 小時以上。免費註冊取得 token 後，在執行 `weekly` 的同一個視窗先設定，關掉視窗後要重新設定：
 
 ```bash
 export FINMIND_TOKEN="你的 token"      # macOS、Linux

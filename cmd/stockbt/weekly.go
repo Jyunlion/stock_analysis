@@ -6,7 +6,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -46,7 +45,7 @@ func weekly(ctx context.Context, args []string) error {
 	}
 	target := latestCompleteDay(time.Now())
 	fmt.Fprintf(os.Stderr, "更新資料到 %s（當天的資料要晚上 %d 點後才完整）\n", target, completeHour-12)
-	return weeklySteps{fetch: fetch, build: build, backup: updateFromBackup, report: saveReport}.run(ctx, target, *folder)
+	return weeklySteps{fetch: fetch, build: build, backup: updateFromBackup, report: func(folder, note string) error { return saveReport(folder, note, target) }}.run(ctx, target, *folder)
 }
 
 type weeklySteps struct {
@@ -185,14 +184,45 @@ func extendWithBackup(ctx context.Context, client *source.Client, ds *market.Dat
 	return archive.Extend(ds, client, codes, target)
 }
 
-func saveReport(folder, note string) error {
-	var report bytes.Buffer
-	out := io.MultiWriter(os.Stdout, &report)
-	if note != "" {
-		_, _ = fmt.Fprintln(out, note)
+func missingDay(latest, target market.Date) (string, bool) {
+	expected := lastTradingDay(target)
+	return dayWithWeekday(expected), latest < market.DateOf(expected)
+}
+
+func lateDataNote(latest, target market.Date) string {
+	day, missing := missingDay(latest, target)
+	if !missing {
+		return ""
 	}
-	date, err := paperReport(nil, out)
+	return fmt.Sprintf("注意：還沒有 %s的行情，這份報告只算到 %s。請過幾小時再執行一次；如果當天臨時休市，就不用處理。\n", day, latest)
+}
+
+func explainNotStarted(err error, target market.Date) error {
+	var early notStarted
+	if !errors.As(err, &early) {
+		return err
+	}
+	day, missing := missingDay(early.latest, target)
+	if !missing || market.DateOf(lastTradingDay(target)) < early.start {
+		return err
+	}
+	return fmt.Errorf("還沒有 %s的行情，所以這次沒有買賣清單。請過幾小時再執行一次；如果當天臨時休市，就改成下一個交易日晚上 %d 點後", day, completeHour-12)
+}
+
+func saveReport(folder, note string, target market.Date) error {
+	var body bytes.Buffer
+	date, err := paperReport(nil, &body)
 	if err != nil {
+		return explainNotStarted(err, target)
+	}
+	var report bytes.Buffer
+	for _, heading := range []string{note, lateDataNote(date, target)} {
+		if heading != "" {
+			_, _ = fmt.Fprintln(&report, heading)
+		}
+	}
+	report.Write(body.Bytes())
+	if _, err := os.Stdout.Write(report.Bytes()); err != nil {
 		return err
 	}
 	path := filepath.Join(folder, date.String()+".txt")
