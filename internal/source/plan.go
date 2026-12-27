@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/jyunlion/stock_analysis/internal/market"
@@ -197,7 +198,7 @@ func (c *Client) DomesticRevenueItems(from, to market.Date) ([]Item, error) {
 	var items []Item
 	for _, month := range Months(from, to) {
 		path, ok := reports[month]
-		if !ok && deadlinePassed(month, to) {
+		if !ok && month == previousMonth(to) && revenueDue(month, to) {
 			items = append(items, interimRevenueItem(month, to))
 			continue
 		}
@@ -232,15 +233,18 @@ func interimRevenueItem(month int, to market.Date) Item {
 	}
 }
 
-func deadlinePassed(month int, to market.Date) bool {
-	months := Months(market.Date(month*100+1), to)
-	return len(months) == 2 && int(to)%100 > revenueDeadline
+func revenueDue(month int, to market.Date) bool {
+	return month < previousMonth(to) || month == previousMonth(to) && int(to)%100 > revenueDeadline
+}
+
+func previousMonth(day market.Date) int {
+	return int(market.DateOf(day.Time().AddDate(0, 0, -int(day)%100))) / 100
 }
 
 func ForeignRevenueItems(from, to market.Date) []Item {
 	var items []Item
 	for _, month := range Months(from, to) {
-		if !HasForeignRevenues(month) {
+		if !HasForeignRevenues(month) || !revenueDue(month, to) {
 			continue
 		}
 		items = append(items, Item{
@@ -280,6 +284,16 @@ func (c *Client) FetchAll(ctx context.Context, items []Item) error {
 		}
 	}
 	return errors.Join(failures...)
+}
+
+func (c *Client) Refresh(ctx context.Context, items []Item) error {
+	err := c.FetchAll(ctx, items)
+	saved := !slices.ContainsFunc(items, func(item Item) bool { return !c.Cached(item.Key) })
+	if errors.Is(err, ErrBlocked) && saved {
+		slog.Warn("refresh refused, using the saved pages", "error", err)
+		return nil
+	}
+	return err
 }
 
 func Months(from, to market.Date) []int {

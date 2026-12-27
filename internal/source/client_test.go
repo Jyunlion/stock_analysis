@@ -146,3 +146,25 @@ func TestRegisteredFinMindUsersDownloadFasterWithTheirToken(t *testing.T) {
 		}
 	}
 }
+
+func TestRefusedRefreshKeepsTheSavedPages(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusTemporaryRedirect)
+	}))
+	defer server.Close()
+	client := NewClient(t.TempDir(), 0)
+	accept := func([]byte) error { return nil }
+	items := []Item{{Key: "kind/saved", URL: server.URL, Settled: 29991231, Validate: accept}}
+	if err := client.Refresh(context.Background(), items); !errors.Is(err, ErrBlocked) {
+		t.Errorf("a page that was never saved must stay an error: %v", err)
+	}
+	if err := client.save("kind/saved", []byte("old")); err != nil {
+		t.Fatal(err)
+	}
+	if err := client.Refresh(context.Background(), items); err != nil {
+		t.Errorf("the saved page is still usable: %v", err)
+	}
+	if body, err := client.Read("kind/saved"); err != nil || string(body) != "old" {
+		t.Errorf("got %q %v", body, err)
+	}
+}

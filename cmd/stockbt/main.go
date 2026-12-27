@@ -160,7 +160,9 @@ func fetch(ctx context.Context, args []string) error {
 			if err != nil {
 				return err
 			}
-			items = append(reports, source.ForeignRevenueItems(from, to)...)
+			if err := client.Refresh(ctx, append(reports, source.ForeignRevenueItems(from, to)...)); err != nil {
+				return err
+			}
 		default:
 			return fmt.Errorf("沒有 %q 這種資料", kind)
 		}
