@@ -4,7 +4,7 @@
 - 狀態：不採用，第一關沒過
 
 ## 目標
-2025 年的台股研究（[Pacific-Basin Finance Journal](https://ideas.repec.org/a/eee/pacfin/v93y2025ics0927538x25001908.html)、[成大論文](https://thesis.lib.ncku.edu.tw/thesis/detail/ef07c55b7615169afa9be10034f420cf)，樣本 1983～2022 年）發現，散戶為主的台股在股價突破歷史新高後，之後 1 週到 6 個月還會繼續漲，小型股更明顯。說明是上方沒有套牢的賣壓。兩篇的摘要都沒提到交易成本。
+2025 年的台股研究（[Pacific-Basin Finance Journal](https://ideas.repec.org/a/eee/pacfin/v93y2025ics0927538x25001908.html)、[政大論文](https://thesis.lib.nccu.edu.tw/detail/a87fe1b43d1f548b4c1122547e2b0e7b/)，樣本 1983～2022 年）發現，散戶為主的台股在股價突破歷史新高後，之後 1 週到 6 個月還會繼續漲，小型股更明顯。說明是上方沒有套牢的賣壓。兩篇的摘要都沒提到交易成本。
 
 現在的模型只看得到 52 週高點，看不到歷史高點。想知道在模型選到、同樣接近 52 週高點的股票裡，真正創歷史新高的是不是更好。
 
