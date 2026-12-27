@@ -174,6 +174,10 @@ func rankedCodes(codes []string, scores []float64) []string {
 	return ranked
 }
 
+type ExposureFilter interface {
+	Multiplier(view market.View) float64
+}
+
 type TrendFilter struct {
 	Code         string
 	AverageDays  int
@@ -214,7 +218,7 @@ type Portfolio struct {
 	MaxPerIndustry int
 	Tranches       int
 	Exposure       float64
-	Filter         TrendFilter
+	Filter         ExposureFilter
 	Core           Core
 	tranches       []tranche
 	next           int
@@ -249,7 +253,10 @@ func (p *Portfolio) Targets(view market.View) map[string]float64 {
 func (p *Portfolio) DecidesDaily() bool { return p.Tranches > 1 }
 
 func (p *Portfolio) refresh(view market.View) {
-	ranked, multiplier := p.Ranker.Rank(view), p.Filter.Multiplier(view)
+	ranked, multiplier := p.Ranker.Rank(view), 1.0
+	if p.Filter != nil {
+		multiplier = p.Filter.Multiplier(view)
+	}
 	if p.tranches == nil {
 		p.tranches = make([]tranche, max(1, p.Tranches))
 		for i := range p.tranches {

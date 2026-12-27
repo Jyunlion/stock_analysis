@@ -99,7 +99,11 @@ func robustnessScenarios(models *model.WalkForward, config backtest.Config) []sc
 	}
 	add("閒置現金不買 0050", func(_ *backtest.Config, p *model.Portfolio) { p.Core.MaxWeight = 0 })
 	for _, days := range []int{120, 160, 240} {
-		add(fmt.Sprintf("大盤濾網 %d 日", days), func(_ *backtest.Config, p *model.Portfolio) { p.Filter.AverageDays = days })
+		add(fmt.Sprintf("大盤濾網 %d 日", days), func(_ *backtest.Config, p *model.Portfolio) {
+			filter := model.DefaultTrendFilter()
+			filter.AverageDays = days
+			p.Filter = filter
+		})
 	}
 	add("不用大盤濾網", func(_ *backtest.Config, p *model.Portfolio) { p.Filter = model.TrendFilter{} })
 	return scenarios
