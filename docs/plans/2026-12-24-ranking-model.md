@@ -2,7 +2,7 @@
 
 - 日期：2026-12-24
 - 狀態：完成
-- PR：見 `docs/autopilot.md`
+- PR：見 `docs/archive/autopilot-history.md`
 
 ## 目標
 用歷史資料訓練選股模型，扣除成本後贏過 0050 含息報酬，且最大回撤不比 0050 差。

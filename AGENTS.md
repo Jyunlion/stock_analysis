@@ -11,7 +11,7 @@ If a field below is still a placeholder, infer it from the repo (package.json, M
 
 - **What it is:** CLI that downloads Taiwan stock history, trains a stock-ranking model, backtests and paper-trades strategies, and compares them with the 0050 total return.
 - **Stack:** Go (version in `go.mod`), standard library first; no database or UI.
-- **Layout:** `cmd/stockbt` (commands), `internal/{market,source,archive,backtest,strategy,gbdt,model}`, see `docs/architecture.md`; `data/` is local and git-ignored.
+- **Layout:** `cmd/stockbt` (commands), `internal/{market,source,archive,backtest,strategy,disposition,gbdt,model}`, see `docs/architecture.md`; `data/` is local and git-ignored.
 
 ### Commands
 
@@ -27,9 +27,11 @@ If a field below is still a placeholder, infer it from the repo (package.json, M
 
 ### Project rules
 
+- Start with `docs/status.md`: current state, rules, and which doc to open for which task. Do not read all of `docs/`; grep `docs/experiments.md` before trying an idea.
 - Strategies read data only through `market.View`; never expose data before the date it was publicly known.
-- 2025-01-01 onward is the sealed test period. Never use `--unseal`, or tune anything on that data, before the owner agrees the strategy is final. It was opened once on 2026-12-26 with the owner's approval and failed (`docs/plans/2026-12-26-sealed-test.md`); never use it to choose or tune anything.
-- Tune only on 2016-2021 and look at 2022-2024 only to confirm; record every look that changes a decision in `docs/model.md`.
+- 2025-01-01 to 2026-12-24 is the sealed test period. It was opened once on 2026-12-26 with the owner's approval and failed (`docs/plans/2026-12-26-sealed-test.md`). Never use `--unseal` again without the owner's agreement, and never choose or tune anything on that data.
+- Write the hypothesis and pass conditions before seeing results. Tune only on 2016-2021 and use 2022-2024 only to confirm; both have been seen many times, so prefer periods or markets nobody has looked at. Record every look that changes a decision in `docs/model-evidence.md`.
+- "Do not retest seen history" limits tuning and picking winners; it never means stop researching. Where `wf-autopilot` and the round definition in `docs/autopilot.md` differ, the latter wins.
 - Judge changes over several seeds (`stockbt robustness`, `train -seed`), never on one lucky run.
 - Pass rule: after costs, beat the 0050 total return with a max drawdown no worse than 0050. Never loosen it.
 - Exchange sites block fast clients: keep the default `fetch` interval and never run several downloads against one site.

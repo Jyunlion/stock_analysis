@@ -2,7 +2,7 @@
 
 - 日期：2026-12-26
 - 狀態：已完成
-- PR：見 `docs/autopilot.md`
+- PR：見 `docs/archive/autopilot-history.md`
 
 ## 目標
 12-25 下午起證交所持續擋下連線，隔天清晨仍未解除。`stockbt weekly` 完全依賴證交所，被擋時就產生不出當週的報告。加上備援後，被擋的當晚也能完成，之後證交所恢復會自動改回官方資料。

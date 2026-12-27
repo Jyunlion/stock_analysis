@@ -2,7 +2,7 @@
 
 - 日期：2026-12-25
 - 狀態：完成（未採用）
-- PR：見 `docs/autopilot.md`
+- PR：見 `docs/archive/autopilot-history.md`
 
 ## 目標
 模型原本預測未來 20、40、60 個交易日的超額報酬，改為兩倍長的 40、80、120 天。其他設定不變。

@@ -2,7 +2,7 @@
 
 - 日期：2026-12-25
 - 狀態：完成（未採用）
-- PR：見 `docs/autopilot.md`
+- PR：見 `docs/archive/autopilot-history.md`
 
 ## 為什麼
 用現行 60 個模型診斷，成績都是走動式預測：

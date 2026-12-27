@@ -2,7 +2,7 @@
 
 - 日期：2026-12-25
 - 狀態：完成（未採用）
-- PR：見 `docs/autopilot.md`
+- PR：見 `docs/archive/autopilot-history.md`
 
 ## 目標
 從文獻挑出有台股或跨國證據、而且還沒試過的訊號與風控規則，先確認在台股真的有效，再融合進現有模型。文獻整理見 [文獻回顧](../literature-review.md)。
