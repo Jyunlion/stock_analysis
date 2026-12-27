@@ -35,6 +35,19 @@ func knownClosed(day time.Time) bool {
 	return fixedHoliday(day) || day.Weekday() == time.Friday && fixedHoliday(day.AddDate(0, 0, 1))
 }
 
+func firstTradingDay(start market.Date) time.Time {
+	day := start.Time()
+	for day.Weekday() == time.Saturday || day.Weekday() == time.Sunday || knownClosed(day) {
+		day = day.AddDate(0, 0, 1)
+	}
+	return day
+}
+
+func dayWithWeekday(day time.Time) string {
+	weekday := []string{"日", "一", "二", "三", "四", "五", "六"}[day.Weekday()]
+	return fmt.Sprintf("%s（週%s）", market.DateOf(day), weekday)
+}
+
 func rebalanceDay(week time.Time) time.Time {
 	day := week.AddDate(0, 0, int(time.Friday-week.Weekday()))
 	for knownClosed(day) {
@@ -143,7 +156,7 @@ func actionSummary(result backtest.Result, orders []order) string {
 			sells++
 		}
 	}
-	return fmt.Sprintf("下一個交易日模擬賣出 %d 檔、買進 %d 檔，清單在最後面。程式會自動記帳，不用真的下單", sells, len(orders)-sells)
+	return fmt.Sprintf("下一個交易日模擬賣出 %d 檔、買進 %d 檔，請看下面的「買賣清單」。程式會自動記帳，下次執行前不用做任何事", sells, len(orders)-sells)
 }
 
 func investedShare(result backtest.Result) float64 {
@@ -162,10 +175,9 @@ func exposureSummary(targets map[string]float64, current float64, weakMarket boo
 }
 
 func printHighlights(out io.Writer, result backtest.Result, week, exposure string, orders []order) {
-	run := nextRun(result.Curve[len(result.Curve)-1].Date)
-	weekday := []string{"日", "一", "二", "三", "四", "五", "六"}[run.Weekday()]
-	_, _ = fmt.Fprintf(out, "\n這週重點\n- 輸贏：%s\n- 動作：%s\n- 投入比重：%s\n- 真錢：%s\n- 下次：%s（週%s）晚上 %d 點後執行 bin/stockbt weekly，遇到連假或臨時休市就改成該週最後一個交易日\n\n",
-		week, actionSummary(result, orders), exposure, realMoneyAdvice, market.DateOf(run), weekday, completeHour-12)
+	run := dayWithWeekday(nextRun(result.Curve[len(result.Curve)-1].Date))
+	_, _ = fmt.Fprintf(out, "\n這週重點\n- 輸贏：%s\n- 動作：%s\n- 投入比重：%s\n- 真錢：%s\n- 下次：%s晚上 %d 點後執行 bin/stockbt weekly，遇到連假或臨時休市就改成該週最後一個交易日\n\n",
+		week, actionSummary(result, orders), exposure, realMoneyAdvice, run, completeHour-12)
 }
 
 func printCosts(out io.Writer, ds *market.Dataset, result backtest.Result, costs backtest.Costs) {

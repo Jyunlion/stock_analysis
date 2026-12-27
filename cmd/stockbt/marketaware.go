@@ -250,7 +250,7 @@ func describeEffect(effect model.StateEffect) string {
 			names = append(names, name[1])
 		}
 	}
-	text := "市況的影響：如果把市況當成普通，新版評分的前 " + fmt.Sprint(effect.Picks) + " 名"
+	text := "市況的影響（新版自己比，和現行版無關）：如果把市況當成普通，新版評分的前 " + fmt.Sprint(effect.Picks) + " 名"
 	if effect.Changed == 0 {
 		text += "還是一樣"
 	} else {
