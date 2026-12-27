@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/jyunlion/stock_analysis/internal/backtest"
@@ -16,6 +17,8 @@ const (
 	observationMonths = 6
 	observationTrades = 40
 	doubleCosts       = 2
+
+	observationRule = "扣掉成本後贏過 0050、最大回撤不比 0050 差、成本加倍後仍贏過 0050"
 
 	dispositionMeaning = "處置股：短期漲跌太大，被證交所限制一段時間只能每 5～20 分鐘撮合一次的股票"
 
@@ -59,8 +62,7 @@ func printObservation(out io.Writer, ds *market.Dataset, config backtest.Config)
 		held = []string{"沒有，錢先全部放在 0050"}
 	}
 	write("目前持有的處置股：%s\n", strings.Join(held, "、"))
-	judged := market.DateOf(ds.Days[first].Time().AddDate(0, observationMonths, 0))
-	write("已完成 %d 次交易。滿 %d 次而且到 %s 以後，才判斷要不要採用\n", completedTrades(mine.Fills), observationTrades, judged)
+	write("%s\n", observation{mine, reference, mineCostly, referenceCostly}.judgement())
 	return nil
 }
 
@@ -71,6 +73,52 @@ func observe(ds *market.Dataset, config backtest.Config) (mine, reference backte
 	}
 	reference, err = backtest.Run(ds, &strategy.BuyAndHold{Code: strategy.BenchmarkCode}, config)
 	return mine, reference, err
+}
+
+type observation struct{ mine, reference, mineCostly, referenceCostly backtest.Result }
+
+func (o observation) judgement() string {
+	earliest := market.DateOf(o.mine.Curve[0].Date.Time().AddDate(0, observationMonths, 0))
+	day, ready := o.judgementDay(earliest)
+	if !ready {
+		return fmt.Sprintf("已完成 %d 次交易。滿 %d 次而且到 %s 以後判斷一次，結果會寫在這裡。條件已先定好，中途不改：%s。不符合就停止觀察", completedTrades(o.mine.Fills), observationTrades, earliest, observationRule)
+	}
+	mine, reference := measureUntil(o.mine, day), measureUntil(o.reference, day)
+	var reasons []string
+	if mine.TotalReturn <= reference.TotalReturn {
+		reasons = append(reasons, "報酬沒有贏過 0050")
+	}
+	if mine.MaxDrawdown > reference.MaxDrawdown {
+		reasons = append(reasons, "最大回撤比 0050 差")
+	}
+	if measureUntil(o.mineCostly, day).TotalReturn <= measureUntil(o.referenceCostly, day).TotalReturn {
+		reasons = append(reasons, "成本加倍後沒有贏過 0050")
+	}
+	outcome := "符合全部條件，可以考慮採用。仍然不代表可以投入真錢"
+	if len(reasons) > 0 {
+		outcome = "不符合，因為" + strings.Join(reasons, "、") + "。不採用，停止觀察"
+	}
+	return fmt.Sprintf("%s 的判斷：%s\n條件：%s", day, outcome, observationRule)
+}
+
+func (o observation) judgementDay(earliest market.Date) (market.Date, bool) {
+	for _, point := range o.mine.Curve {
+		if point.Date >= earliest && completedTrades(fillsUntil(o.mine.Fills, point.Date)) >= observationTrades {
+			return point.Date, true
+		}
+	}
+	return 0, false
+}
+
+func fillsUntil(fills []backtest.Fill, day market.Date) []backtest.Fill {
+	if end := slices.IndexFunc(fills, func(fill backtest.Fill) bool { return fill.Date > day }); end >= 0 {
+		return fills[:end]
+	}
+	return fills
+}
+
+func measureUntil(result backtest.Result, day market.Date) backtest.Metrics {
+	return backtest.Measure(version{result: result}.until(day).result)
 }
 
 func completedTrades(fills []backtest.Fill) int {
