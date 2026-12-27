@@ -20,7 +20,7 @@ func TestPlanSkipsDataTheExchangeNeverPublished(t *testing.T) {
 			reductions[item.Key] = true
 		}
 	}
-	foreign := ForeignRevenueItems(20080101, 20100228)
+	foreign := ForeignRevenueItems(20080101, 20100311)
 	if len(foreign) != 2 || foreign[0].Key != "revenue-foreign/201001" {
 		t.Fatalf("foreign revenues = %+v", foreign)
 	}
@@ -124,5 +124,20 @@ func TestInterimRevenuePageNeedsMostCompanies(t *testing.T) {
 	}
 	if err := item.Validate(fixture(t, "revenue-202401.html")); !errors.Is(err, ErrIncomplete) {
 		t.Errorf("a page with a few companies was accepted: %v", err)
+	}
+}
+
+func TestForeignRevenuesAreDownloadedOnlyAfterTheDeadline(t *testing.T) {
+	for to, want := range map[market.Date]int{
+		20261228: 202611,
+		20270108: 202611,
+		20270110: 202611,
+		20270115: 202612,
+		20270305: 202701,
+	} {
+		items := ForeignRevenueItems(20261001, to)
+		if last := items[len(items)-1].Key; last != ForeignRevenueKey(want) {
+			t.Errorf("%s: last page is %s, want %d", to, last, want)
+		}
 	}
 }
