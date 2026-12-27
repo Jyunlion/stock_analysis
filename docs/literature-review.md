@@ -14,6 +14,7 @@
 | 價格動能 | 台股傳統動能很弱，因為贏家與輸家換得太快；只買持續的贏家才有效（[2023](https://ideas.repec.org/a/eee/pacfin/v78y2023ics0927538x23000094.html)）。放進機器學習模型後仍有用（[2023](https://ideas.repec.org/a/eee/pacfin/v82y2023ics0927538x23002494.html)） | 模型已使用。「贏家持續性」沒有過第一關 |
 | 52 週新高 | 1982～2012 年台股動能的主要來源（[2016](https://econpapers.repec.org/RePEc:eee:reveco:v:43:y:2016:i:c:p:121-138)） | 模型已使用 |
 | 歷史新高 | 散戶為主的台股在突破歷史新高後繼續上漲，小型股更明顯（[2025](https://ideas.repec.org/a/eee/pacfin/v93y2025ics0927538x25001908.html)） | 方向一致，但 t 值只有 2.0，[沒有過第一關](plans/2026-12-27-historical-highs.md) |
+| 同月份季節性 | 過去幾年同月份表現好的股票，今年同月份也較好，證據來自加拿大、日本與歐洲（[2010](https://ideas.repec.org/a/cup/jfinqa/v45y2010i05p1133-1160_00.html)） | 2015 年以前明顯，之後幾乎消失，[沒有過第一關](plans/2026-12-27-same-month-seasonality.md) |
 | 殘差動能 | 扣掉大盤影響後的動能，在成熟與新興市場都穩定（[2020](https://econpapers.repec.org/RePEc:eee:reveco:v:69:y:2020:i:c:p:932-957)） | 排名相關幾乎是 0，沒有過第一關 |
 | 路徑平滑 | 慢慢漲上來的股票，動能比突然大漲的更持久（[2014](https://ideas.repec.org/a/oup/rfinst/v27y2014i7p2171-2218..html)） | 排名有效（t 值 3.9），但最好的五分之一不夠強，沒有過第一關 |
 | 月營收驚奇 | 台股股價會朝營收意外的方向繼續走，直到季報公布前（[2022](https://link.springer.com/10.1007/s11156-021-00994-1)） | 唯一通過第一關（t 值 5.0），但模型已涵蓋，加入後兩批模型結果不一致 |
@@ -28,7 +29,6 @@
 ## 沒有測的策略
 | 策略 | 原因 |
 |---|---|
-| 同月份季節性（[2010](https://ideas.repec.org/a/cup/jfinqa/v45y2010i05p1133-1160_00.html)） | 需要多年歷史，而我們的資料從 2012 年起；證據來自加拿大、日本與歐洲 |
 | 隔夜與盤中報酬拆解（[LSE](https://researchonline.lse.ac.uk/id/eprint/119010)） | 持有數週時，兩段效果互相抵銷，方向不明確 |
 | 價值（股價淨值比）、產業或供應鏈連動 | 沒有這些資料，要先確認來源包含已下市公司 |
 | 融資融券 | 已有[計畫](plans/2026-12-25-margin-signals.md)，等資料 |
