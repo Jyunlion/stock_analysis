@@ -34,6 +34,7 @@ const (
 type newerRun struct {
 	version
 	models *model.WalkForward
+	ranker model.Ranker
 	year   int
 }
 
@@ -55,7 +56,7 @@ func runNewer(ds *market.Dataset, file string, config backtest.Config) (*newerRu
 	if err != nil {
 		return nil, err
 	}
-	return &newerRun{version{result: result, skill: model.SelectionSkill(ds, ranker, config.Start)}, models, year}, nil
+	return &newerRun{version{result: result, skill: model.SelectionSkill(ds, ranker, config.Start)}, models, ranker, year}, nil
 }
 
 func printMarketAware(out io.Writer, ds *market.Dataset, newer *newerRun, config backtest.Config, official version) error {
