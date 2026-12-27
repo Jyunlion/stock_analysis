@@ -36,9 +36,17 @@ func knownClosed(day time.Time) bool {
 }
 
 func firstTradingDay(start market.Date) time.Time {
-	day := start.Time()
+	return nearestTradingDay(start, 1)
+}
+
+func lastTradingDay(end market.Date) time.Time {
+	return nearestTradingDay(end, -1)
+}
+
+func nearestTradingDay(from market.Date, step int) time.Time {
+	day := from.Time()
 	for day.Weekday() == time.Saturday || day.Weekday() == time.Sunday || knownClosed(day) {
-		day = day.AddDate(0, 0, 1)
+		day = day.AddDate(0, 0, step)
 	}
 	return day
 }

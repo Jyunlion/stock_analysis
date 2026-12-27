@@ -81,3 +81,35 @@ func TestInterruptedWeeklyUpdateStopsBeforeTheReport(t *testing.T) {
 		t.Errorf("got %v", err)
 	}
 }
+
+func TestReportSaysWhenTheLatestTradingDayIsMissing(t *testing.T) {
+	for _, test := range []struct {
+		latest, target market.Date
+		want           string
+	}{
+		{20261230, 20261231, "還沒有 2026-12-31（週四）的行情，這份報告只算到 2026-12-30"},
+		{20261231, 20261231, ""},
+		{20261224, 20261227, ""},
+		{20261231, 20270103, ""},
+	} {
+		if got := lateDataNote(test.latest, test.target); test.want == "" && got != "" || !strings.Contains(got, test.want) {
+			t.Errorf("%s of %s: %q", test.latest, test.target, got)
+		}
+	}
+}
+
+func TestFirstRunWithoutTodaysDataAsksToTryAgainLater(t *testing.T) {
+	early := notStarted{20261224, 20261225}
+	for target, want := range map[market.Date]string{
+		20261227: "請在 2026-12-28（週一）晚上 8 點後執行",
+		20261228: "還沒有 2026-12-28（週一）的行情，所以這次沒有買賣清單。請過幾小時再執行一次",
+	} {
+		if got := explainNotStarted(early, target); !strings.Contains(got.Error(), want) {
+			t.Errorf("%s: %v", target, got)
+		}
+	}
+	other := errors.New("other")
+	if got := explainNotStarted(other, 20261228); !errors.Is(got, other) {
+		t.Errorf("got %v", got)
+	}
+}

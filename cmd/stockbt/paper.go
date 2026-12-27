@@ -22,6 +22,12 @@ const (
 	trialMonths  = 3
 )
 
+type notStarted struct{ latest, start market.Date }
+
+func (e notStarted) Error() string {
+	return fmt.Sprintf("資料只到 %s，還沒有 %s 以後的行情。\n請在 %s晚上 %d 點後執行 bin/stockbt weekly，如果當天臨時休市就改成下一個交易日", e.latest, e.start, dayWithWeekday(firstTradingDay(e.start)), completeHour-12)
+}
+
 func paper(args []string) error {
 	_, err := paperReport(args, os.Stdout)
 	return err
@@ -49,7 +55,7 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	}
 	latest := ds.Days[len(ds.Days)-1]
 	if latest < start {
-		return 0, fmt.Errorf("資料只到 %s，還沒有 %s 以後的行情。\n請在 %s晚上 %d 點後執行 bin/stockbt weekly，如果當天臨時休市就改成下一個交易日", latest, start, dayWithWeekday(firstTradingDay(start)), completeHour-12)
+		return 0, notStarted{latest, start}
 	}
 	models, err := model.Load(*modelFile)
 	if err != nil {
