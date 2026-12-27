@@ -2,7 +2,7 @@
 
 - 日期：2026-12-25
 - 狀態：已完成，不採用
-- PR：見 `docs/autopilot.md`
+- PR：見 `docs/archive/autopilot-history.md`
 
 ## 目標
 [診斷](2026-12-25-hedge-in-weak-market.md)顯示模型的選股能力穩定，但優勢不夠大。上櫃約有 900 多檔，加入後可學、可挑的股票接近兩倍。
