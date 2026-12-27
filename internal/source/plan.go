@@ -30,6 +30,8 @@ const FirstReductionDay market.Date = 20110101
 
 const ListingKey = "listing/all"
 
+const revenueDeadline = 10
+
 const firstForeignRevenueMonth = 201001
 
 func HasForeignRevenues(month int) bool { return month >= firstForeignRevenueMonth }
@@ -57,7 +59,7 @@ func CalendarItems(from, to market.Date) []Item {
 			URL:     fmt.Sprintf("%s/afterTrading/FMTQIK?date=%d01&response=json", exchangeURL, month),
 			Validate: func(body []byte) error {
 				_, err := ParseCalendar(body)
-				return err
+				return allowNoData(err, month == int(to)/100)
 			},
 		})
 	}
@@ -162,7 +164,7 @@ func ReportIndexItems(from, to market.Date) []Item {
 			URL:     fmt.Sprintf("%s/statistics/download?type=04&date=%d0101&response=json", exchangeURL, year),
 			Validate: func(body []byte) error {
 				_, err := ParseReportIndex(body)
-				return err
+				return allowNoData(err, year == int(to)/10000)
 			},
 		})
 	}
@@ -180,13 +182,13 @@ func (c *Client) DomesticRevenueItems(from, to market.Date) ([]Item, error) {
 		if err != nil {
 			return nil, err
 		}
-		paths, err := ParseReportIndex(body)
-		if err != nil {
-			return nil, fmt.Errorf("parse %s: %w", item.Key, err)
-		}
 		var year int
 		if _, err := fmt.Sscanf(item.Key, "revenue-index/%d", &year); err != nil {
 			return nil, err
+		}
+		paths, err := ParseReportIndex(body)
+		if err := allowNoData(err, year == int(to)/10000); err != nil {
+			return nil, fmt.Errorf("parse %s: %w", item.Key, err)
 		}
 		for month, path := range paths {
 			reports[year*100+month] = path
@@ -195,6 +197,10 @@ func (c *Client) DomesticRevenueItems(from, to market.Date) ([]Item, error) {
 	var items []Item
 	for _, month := range Months(from, to) {
 		path, ok := reports[month]
+		if !ok && deadlinePassed(month, to) {
+			items = append(items, interimRevenueItem(month, to))
+			continue
+		}
 		if !ok {
 			slog.Warn("revenue report not published", "month", month)
 			continue
@@ -209,6 +215,26 @@ func (c *Client) DomesticRevenueItems(from, to market.Date) ([]Item, error) {
 		})
 	}
 	return items, nil
+}
+
+func InterimRevenueKey(month int, to market.Date) string {
+	return fmt.Sprintf("revenue-interim/%d-%s", month, to.Compact())
+}
+
+func interimRevenueItem(month int, to market.Date) Item {
+	return Item{
+		Key: InterimRevenueKey(month, to),
+		URL: fmt.Sprintf("%s/t21sc03_%d_%d_0.html", revenueURL, month/100-1911, month%100),
+		Validate: func(body []byte) error {
+			_, err := ParseInterimRevenues(body)
+			return err
+		},
+	}
+}
+
+func deadlinePassed(month int, to market.Date) bool {
+	months := Months(market.Date(month*100+1), to)
+	return len(months) == 2 && int(to)%100 > revenueDeadline
 }
 
 func ForeignRevenueItems(from, to market.Date) []Item {
@@ -283,8 +309,10 @@ func endOfNextMonth(month int) market.Date {
 	return market.DateOf(time.Date(month/100, time.Month(month%100+2), 0, 0, 0, 0, 0, time.UTC))
 }
 
-func ignoreNoData(err error) error {
-	if errors.Is(err, ErrNoData) {
+func ignoreNoData(err error) error { return allowNoData(err, true) }
+
+func allowNoData(err error, allowed bool) error {
+	if allowed && errors.Is(err, ErrNoData) {
 		return nil
 	}
 	return err
@@ -298,7 +326,7 @@ func (c *Client) TradingDays(from, to market.Date) ([]market.Date, error) {
 			return nil, err
 		}
 		month, err := ParseCalendar(body)
-		if err != nil {
+		if err := allowNoData(err, item.Settled >= to); err != nil {
 			return nil, err
 		}
 		for _, day := range month {

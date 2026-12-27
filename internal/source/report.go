@@ -43,7 +43,7 @@ func ParseReportIndex(body []byte) (map[int]string, error) {
 		}
 		return paths, nil
 	}
-	return nil, errors.New("revenue report missing from index")
+	return nil, fmt.Errorf("%w: revenue report missing from index", ErrNoData)
 }
 
 func ParseRevenueReport(body []byte, month int) (rows []RevenueRow, err error) {

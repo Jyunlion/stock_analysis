@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"golang.org/x/text/encoding/traditionalchinese"
+
 	"github.com/jyunlion/stock_analysis/internal/market"
 )
 
@@ -158,5 +160,45 @@ func TestMergeSameDayCombinesDifferentEventsOnce(t *testing.T) {
 	})
 	if len(merged) != 1 || merged[0].Reference != 180 {
 		t.Fatalf("%+v", merged)
+	}
+}
+
+func TestRevenuePageStandsInUntilTheExchangePublishesItsReport(t *testing.T) {
+	files := sample()
+	page := func(companies int) string {
+		var body strings.Builder
+		for i := range companies {
+			fmt.Fprintf(&body, "<tr align=right><td align=center>%d</td><td align=left>x</td><td nowrap>7</td><td nowrap>1</td><td nowrap>5</td>", 1111+i)
+		}
+		encoded, err := traditionalchinese.Big5.NewEncoder().String("<html>營業收入" + body.String() + "</html>")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return encoded
+	}
+	files["revenue-foreign/202311"] = page(0)
+	ds := &market.Dataset{Days: []market.Date{20231208, 20231211, 20231212}, Instruments: map[string]*market.Instrument{"1111": {Code: "1111"}}}
+	add := func() []string {
+		ds.Instruments["1111"].Revenues = nil
+		missing, err := addRevenues(ds, files, 20231101, 20231212)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return missing
+	}
+	if missing := add(); !reflect.DeepEqual(missing, []string{"revenue-domestic/202311"}) {
+		t.Fatalf("missing %v", missing)
+	}
+	files["revenue-interim/202311-20231208"] = page(900)
+	if missing := add(); len(missing) != 1 {
+		t.Fatalf("a page saved before the deadline was used: %v", missing)
+	}
+	files["revenue-interim/202311-20231212"] = page(900)
+	if missing := add(); len(missing) != 0 {
+		t.Fatalf("missing %v", missing)
+	}
+	want := []market.Revenue{{Month: 202311, Amount: 7000, YearAgo: 5000, AvailableOn: 20231212}}
+	if got := ds.Instruments["1111"].Revenues; !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %+v", got)
 	}
 }

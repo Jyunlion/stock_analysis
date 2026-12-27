@@ -131,8 +131,8 @@ func TestEmptyAndBlockedResponsesAreNotAccepted(t *testing.T) {
 	if _, err := ParseQuotes(blocked); err == nil {
 		t.Fatal("blocked quote page accepted")
 	}
-	if _, err := ParseForeignRevenues(blocked); err == nil {
-		t.Fatal("blocked revenue page accepted")
+	if _, err := ParseForeignRevenues(blocked); !errors.Is(err, ErrBlocked) {
+		t.Fatalf("a refused revenue page should count as blocked: %v", err)
 	}
 }
 
