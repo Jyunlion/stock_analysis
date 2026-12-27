@@ -96,7 +96,7 @@ func TestCostsShowWhatSellingWouldStillTake(t *testing.T) {
 	result := backtest.Result{Costs: 1234, Fills: []backtest.Fill{{Code: "1111", Fees: 200}, {Code: "0050", Fees: 34}}, Holdings: []backtest.Holding{{Code: "0050", Units: 1000, Price: 100}, {Code: "1111", Units: 1000, Price: 100}}}
 	var out bytes.Buffer
 	printCosts(&out, ds, result, backtest.DefaultCosts())
-	if text := out.String(); !strings.Contains(text, "共 1234 元") || !strings.Contains(text, "費用 234 元，其餘是滑價") || !strings.Contains(text, "約 685 元") {
+	if text := out.String(); !strings.Contains(text, "共 1234 元") || !strings.Contains(text, "手續費與證交稅 234 元，其餘是滑價") || !strings.Contains(text, "約 685 元") {
 		t.Fatal(text)
 	}
 }
