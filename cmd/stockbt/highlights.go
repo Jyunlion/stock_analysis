@@ -197,5 +197,5 @@ func printCosts(out io.Writer, ds *market.Dataset, result backtest.Result, costs
 	for _, fill := range result.Fills {
 		fees += fill.Fees
 	}
-	_, _ = fmt.Fprintf(out, "\n交易成本：到目前共 %.0f 元，已從模擬資產扣除。其中成交紀錄列出的費用 %.0f 元，其餘是滑價，也就是假設成交價比開盤價差一點\n如果現在全部賣出，還要約 %.0f 元手續費與證交稅，尚未扣除\n", result.Costs, fees, exit)
+	_, _ = fmt.Fprintf(out, "\n交易成本：到目前共 %.0f 元，已從模擬資產扣除。其中手續費與交易稅 %.0f 元，其餘是滑價，也就是假設成交價比開盤價差一點\n如果現在全部賣出，還要約 %.0f 元手續費與證交稅，尚未扣除\n", result.Costs, fees, exit)
 }
