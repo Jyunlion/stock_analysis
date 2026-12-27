@@ -201,8 +201,22 @@ func ParseListings(body []byte) ([]Listing, error) {
 
 var foreignRevenueRow = regexp.MustCompile(`(?i)<td align=center>\s*(\d{4})\s*</td>\s*<td align=left>[^<]*</td>\s*<td nowrap>\s*(-?[\d,]*)\s*</td>\s*<td nowrap>\s*-?[\d,]*\s*</td>\s*<td nowrap>\s*(-?[\d,]*)\s*</td>`)
 
+func ParseInterimRevenues(body []byte) ([]RevenueRow, error) {
+	rows, err := ParseForeignRevenues(body)
+	if err != nil {
+		return nil, err
+	}
+	if len(rows) < reportMinCompanies {
+		return nil, fmt.Errorf("%w：月營收只有 %d 家，至少要有 %d 家", ErrIncomplete, len(rows), reportMinCompanies)
+	}
+	return rows, nil
+}
+
 func ParseForeignRevenues(body []byte) ([]RevenueRow, error) {
-	if !bytes.Contains(bytes.ToLower(body), []byte("</html>")) || bytes.Contains(body, []byte("SECURITY REASONS")) {
+	if bytes.Contains(body, []byte("SECURITY REASONS")) {
+		return nil, fmt.Errorf("%w: revenue page refused", ErrBlocked)
+	}
+	if !bytes.Contains(bytes.ToLower(body), []byte("</html>")) {
 		return nil, fmt.Errorf("incomplete revenue page of %d bytes", len(body))
 	}
 	decoded, err := traditionalchinese.Big5.NewDecoder().Bytes(body)

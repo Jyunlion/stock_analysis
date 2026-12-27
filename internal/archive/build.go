@@ -305,6 +305,20 @@ func addFlows(ds *market.Dataset, reader Reader) ([]string, error) {
 	return missing, nil
 }
 
+type revenuePage struct {
+	key   string
+	parse func([]byte) ([]source.RevenueRow, error)
+}
+
+func domesticRevenuePage(reader Reader, month int, to market.Date) revenuePage {
+	report := revenuePage{source.DomesticRevenueKey(month), func(body []byte) ([]source.RevenueRow, error) { return source.ParseRevenueReport(body, month) }}
+	interim := revenuePage{source.InterimRevenueKey(month, to), source.ParseInterimRevenues}
+	if !reader.Cached(report.key) && reader.Cached(interim.key) {
+		return interim
+	}
+	return report
+}
+
 func addRevenues(ds *market.Dataset, reader Reader, from, to market.Date) ([]string, error) {
 	var missing []string
 	for _, month := range source.Months(from, to) {
@@ -312,11 +326,8 @@ func addRevenues(ds *market.Dataset, reader Reader, from, to market.Date) ([]str
 		if !ok {
 			continue
 		}
-		pages := []struct {
-			key   string
-			parse func([]byte) ([]source.RevenueRow, error)
-		}{
-			{source.DomesticRevenueKey(month), func(body []byte) ([]source.RevenueRow, error) { return source.ParseRevenueReport(body, month) }},
+		pages := []revenuePage{
+			domesticRevenuePage(reader, month, to),
 			{source.ForeignRevenueKey(month), source.ParseForeignRevenues},
 		}
 		if !source.HasForeignRevenues(month) {
