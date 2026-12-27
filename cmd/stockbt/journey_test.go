@@ -122,7 +122,13 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 		t.Errorf("official record is marked as a trial:\n%s", official)
 	}
 	requireAll(t, output(t, "paper", "-from", "2026-12-30"), "從 2026-12-30 才開始的另一次試算")
-	if err := saveReport("reports", ""); err != nil {
+	if err := saveReport("reports", backupNote, 20270105); err != nil {
+		t.Fatal(err)
+	}
+	if late, err := os.ReadFile("reports/2027-01-04.txt"); err != nil || !strings.HasPrefix(string(late), backupNote+"\n注意：還沒有 2027-01-05（週二）的行情，這份報告只算到 2027-01-04") {
+		t.Errorf("the report hides that the latest day is missing: %v\n%s", err, late)
+	}
+	if err := saveReport("reports", "", 20270104); err != nil {
 		t.Fatal(err)
 	}
 	if saved, err := os.ReadFile("reports/2027-01-04.txt"); err != nil || !strings.HasSuffix(output(t, "paper"), string(saved)) {
