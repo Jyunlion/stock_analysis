@@ -16,11 +16,18 @@ type AnchoredPortfolio struct {
 	KeepRank      int
 	SwingDays     int
 	MaxSwingRatio float64
+	Insurance     ExposureFilter
 	held          map[string]bool
 }
 
 func NewAnchoredPortfolio(ranker Ranker) *AnchoredPortfolio {
 	return &AnchoredPortfolio{Ranker: ranker, IndexSize: 50, GiantShare: 0.05, Positions: 30, KeepRank: 100, SwingDays: 240, MaxSwingRatio: 0.9}
+}
+
+func NewInsuredPortfolio(ranker Ranker) *AnchoredPortfolio {
+	portfolio := NewAnchoredPortfolio(ranker)
+	portfolio.Insurance = DefaultTrendFilter()
+	return portfolio
 }
 
 func (p *AnchoredPortfolio) DecidesDaily() bool { return false }
@@ -37,6 +44,9 @@ func (p *AnchoredPortfolio) Targets(view market.View) map[string]float64 {
 		targets[code] = rest / float64(p.Positions)
 	}
 	exposure := p.exposure(view, targets)
+	if p.Insurance != nil {
+		exposure = min(exposure, p.Insurance.Multiplier(view))
+	}
 	for code := range targets {
 		targets[code] *= exposure
 	}

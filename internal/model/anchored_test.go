@@ -71,3 +71,26 @@ func TestAnchoredPortfolioSellsDownWhenItSwingsMoreThanTheIndex(t *testing.T) {
 		t.Errorf("without enough history it invests %v", got)
 	}
 }
+
+type steadyFilter float64
+
+func (f steadyFilter) Multiplier(market.View) float64 { return float64(f) }
+
+func TestInsuranceOnlyAppliesWhenItIsStricterThanTheSwingLimit(t *testing.T) {
+	invested := func(ratio float64, insurance ExposureFilter) float64 {
+		ds, portfolio := anchoredSample(ratio)
+		portfolio.Insurance = insurance
+		sum := 0.0
+		for _, weight := range portfolio.Targets(market.NewView(ds, 280)) {
+			sum += weight
+		}
+		return sum
+	}
+	if got := invested(100, steadyFilter(0.5)); math.Abs(got-0.5) > 1e-9 {
+		t.Errorf("a calm portfolio in a weak market invests %v", got)
+	}
+	limited := invested(0.2, nil)
+	if got := invested(0.2, steadyFilter(0.5)); limited >= 0.5 || math.Abs(got-limited) > 1e-9 {
+		t.Errorf("the same risk is cut twice: %v instead of %v", got, limited)
+	}
+}
