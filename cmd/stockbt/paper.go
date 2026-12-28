@@ -111,6 +111,9 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	if err := printMarketAware(out, ds, newer, config, official); err != nil {
 		return 0, err
 	}
+	if err := printAnchored(out, ds, newer, config); err != nil {
+		return 0, err
+	}
 	if err := printBreadth(out, ds, newer, config); err != nil {
 		return 0, err
 	}
