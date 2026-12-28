@@ -113,7 +113,7 @@ func (c *Client) try(ctx context.Context, key, url string, validate func([]byte)
 			return ctx.Err()
 		}
 		slog.Warn("fetch failed", "key", key, "attempt", attempt+1, "error", err)
-		if errors.Is(err, errOverQuota) {
+		if errors.Is(err, errOverQuota) || errors.Is(err, ErrNotPublished) {
 			break
 		}
 		if !errors.Is(err, ErrBlocked) {

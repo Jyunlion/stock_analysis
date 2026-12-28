@@ -78,6 +78,21 @@ func TestBuildKeepsDelistedStocksAndSkipsWarrants(t *testing.T) {
 	}
 }
 
+func TestBuildAcceptsOnlyTheLatestShareCountBeingLate(t *testing.T) {
+	page := `{"stat":"OK","fields":["證券代號","發行股數"],"data":[["1111","700"]]}`
+	files := sample()
+	files["issued/20240103"], files["issued/20240105"] = page, page
+	ds, coverage, err := Build(files, 20240103, 20240108)
+	if err != nil || len(coverage.MissingIssued) != 0 || len(ds.Instruments["1111"].Shares) != 2 {
+		t.Fatalf("late latest count refused: %+v %v", coverage, err)
+	}
+	delete(files, "issued/20240105")
+	files["issued/20240108"] = page
+	if _, coverage, err = Build(files, 20240103, 20240108); err != nil || len(coverage.MissingIssued) != 1 {
+		t.Fatalf("missing earlier count accepted: %+v %v", coverage, err)
+	}
+}
+
 func TestStockMissingFromTheLatestQuotesIsHaltedUntilItIsOnTheDelistingList(t *testing.T) {
 	files := sample()
 	files["delisting/all"] = strings.ReplaceAll(files["delisting/all"], "113/01/08", "113/01/09")

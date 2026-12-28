@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 
@@ -253,6 +254,9 @@ func addIssued(ds *market.Dataset, reader Reader) ([]string, error) {
 				in.Shares = append(in.Shares, market.ShareCount{Date: date, Issued: row.Shares})
 			}
 		}
+	}
+	if last := items[len(items)-1]; last.MayLag && slices.Equal(missing, []string{last.Key}) {
+		return nil, nil
 	}
 	return missing, nil
 }
