@@ -1,0 +1,41 @@
+package main
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/jyunlion/stock_analysis/internal/market"
+)
+
+func TestAnchoredPortfolioIsJudgedOnceAfterAYear(t *testing.T) {
+	index := versionOf(0, 100, 90, 110, 110).result
+	better, worse := versionOf(0, 100, 95, 120).result, versionOf(0, 100, 95, 105).result
+	for name, test := range map[string]struct {
+		seen observation
+		want string
+	}{
+		"passes":                {observation{better, index, better, index}, "2027-12-28 的判斷：符合全部條件"},
+		"later results ignored": {observation{versionOf(0, 100, 95, 120, 10).result, index, better, index}, "2027-12-28 的判斷：符合全部條件"},
+		"lower return":          {observation{worse, index, better, index}, "不符合，因為報酬沒有贏過 0050。"},
+		"deeper fall":           {observation{versionOf(0, 100, 85, 120).result, index, better, index}, "不符合，因為最大回撤比 0050 差。"},
+		"costs eat the gain":    {observation{better, index, worse, index}, "不符合，因為成本加倍後沒有贏過 0050。"},
+		"too early":             {observation{versionOf(0, 100, 95).result, index, better, index}, "到 2027-12-28 滿 12 個月後判斷一次"},
+	} {
+		if got := test.seen.judgementAfterYear(); !strings.Contains(got, test.want) {
+			t.Errorf("%s: %s", name, got)
+		}
+	}
+}
+
+func TestAnchoredTargetsSeparateLargeCompaniesFromPicks(t *testing.T) {
+	ds := &market.Dataset{Instruments: map[string]*market.Instrument{"2330": {Name: "台積電"}, "1101": {Name: "台泥"}, "1102": {Name: "亞泥"}}}
+	for want, targets := range map[string]map[string]float64{
+		"目標：大公司 2330 台積電 40%，其餘 2 檔各 2.5%，留現金 55%": {"2330": 0.4, "1101": 0.025, "1102": 0.025},
+		"目標：大公司 沒有，其餘 2 檔各 50.0%，留現金 0%":           {"1101": 0.5, "1102": 0.5},
+		"目前沒有可以買的股票":                               {},
+	} {
+		if got := describeAnchored(ds, targets); got != want {
+			t.Errorf("got %s, want %s", got, want)
+		}
+	}
+}

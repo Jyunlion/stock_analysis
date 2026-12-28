@@ -48,10 +48,8 @@ func printObservation(out io.Writer, ds *market.Dataset, config backtest.Config)
 	if err != nil {
 		return err
 	}
-	score, base := backtest.Measure(mine), backtest.Measure(reference)
-	write("報酬：%+.2f%%　0050 同期：%+.2f%%\n", score.TotalReturn*100, base.TotalReturn*100)
-	write("最大回撤：%.2f%%　0050 同期：%.2f%%\n", score.MaxDrawdown*100, base.MaxDrawdown*100)
-	write("兩邊成本都加倍時的報酬：%+.2f%%　0050 同期：%+.2f%%\n", backtest.Measure(mineCostly).TotalReturn*100, backtest.Measure(referenceCostly).TotalReturn*100)
+	seen := observation{mine, reference, mineCostly, referenceCostly}
+	seen.printScores(out)
 	var held []string
 	for _, holding := range mine.Holdings {
 		if holding.Code != strategy.BenchmarkCode {
@@ -62,7 +60,7 @@ func printObservation(out io.Writer, ds *market.Dataset, config backtest.Config)
 		held = []string{"沒有，錢先全部放在 0050"}
 	}
 	write("目前持有的處置股：%s\n", strings.Join(held, "、"))
-	write("%s\n", observation{mine, reference, mineCostly, referenceCostly}.judgement())
+	write("%s\n", seen.judgement())
 	return nil
 }
 
@@ -77,12 +75,24 @@ func observe(ds *market.Dataset, config backtest.Config) (mine, reference backte
 
 type observation struct{ mine, reference, mineCostly, referenceCostly backtest.Result }
 
+func (o observation) printScores(out io.Writer) {
+	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
+	score, base := backtest.Measure(o.mine), backtest.Measure(o.reference)
+	write("報酬：%+.2f%%　0050 同期：%+.2f%%\n", score.TotalReturn*100, base.TotalReturn*100)
+	write("最大回撤：%.2f%%　0050 同期：%.2f%%\n", score.MaxDrawdown*100, base.MaxDrawdown*100)
+	write("兩邊成本都加倍時的報酬：%+.2f%%　0050 同期：%+.2f%%\n", backtest.Measure(o.mineCostly).TotalReturn*100, backtest.Measure(o.referenceCostly).TotalReturn*100)
+}
+
 func (o observation) judgement() string {
 	earliest := market.DateOf(o.mine.Curve[0].Date.Time().AddDate(0, observationMonths, 0))
 	day, ready := o.judgementDay(earliest)
 	if !ready {
 		return fmt.Sprintf("已完成 %d 次交易。滿 %d 次而且到 %s 以後判斷一次，結果會寫在這裡。條件已先定好，中途不改：%s。不符合就停止觀察", completedTrades(o.mine.Fills), observationTrades, earliest, observationRule)
 	}
+	return o.outcomeOn(day)
+}
+
+func (o observation) outcomeOn(day market.Date) string {
 	mine, reference := measureUntil(o.mine, day), measureUntil(o.reference, day)
 	var reasons []string
 	if mine.TotalReturn <= reference.TotalReturn {
