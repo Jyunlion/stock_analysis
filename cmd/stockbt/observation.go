@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"io"
-	"strings"
 
 	"github.com/jyunlion/stock_analysis/internal/backtest"
 	"github.com/jyunlion/stock_analysis/internal/market"
@@ -25,7 +24,7 @@ func (o observation) printScores(out io.Writer) {
 	write("兩邊成本都加倍時的報酬：%+.2f%%　0050 同期：%+.2f%%\n", backtest.Measure(o.mineCostly).TotalReturn*100, backtest.Measure(o.referenceCostly).TotalReturn*100)
 }
 
-func (o observation) outcomeOn(day market.Date) string {
+func (o observation) failuresOn(day market.Date) []string {
 	mine, reference := measureUntil(o.mine, day), measureUntil(o.reference, day)
 	var reasons []string
 	if mine.TotalReturn <= reference.TotalReturn {
@@ -37,11 +36,7 @@ func (o observation) outcomeOn(day market.Date) string {
 	if measureUntil(o.mineCostly, day).TotalReturn <= measureUntil(o.referenceCostly, day).TotalReturn {
 		reasons = append(reasons, "成本加倍後沒有贏過 0050")
 	}
-	outcome := "符合全部條件，可以考慮採用。仍然不代表可以投入真錢"
-	if len(reasons) > 0 {
-		outcome = "不符合，因為" + strings.Join(reasons, "、") + "。不採用，停止觀察"
-	}
-	return fmt.Sprintf("%s 的判斷：%s\n條件：%s", day, outcome, observationRule)
+	return reasons
 }
 
 func measureUntil(result backtest.Result, day market.Date) backtest.Metrics {
