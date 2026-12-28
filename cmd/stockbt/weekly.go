@@ -68,12 +68,6 @@ func (s weeklySteps) run(ctx context.Context, target market.Date, folder string)
 	if err != nil {
 		return explainIncomplete(err)
 	}
-	if err := s.fetch(ctx, append([]string{"-only", "disposition"}, period...)); err != nil {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		slog.Warn("disposition notices were not updated", "error", err)
-	}
 	if err := s.build([]string{"-to", target.String()}); err != nil {
 		return err
 	}

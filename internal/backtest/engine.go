@@ -26,7 +26,6 @@ type Costs struct {
 	SlippageRate   float64
 	SlippageTicks  float64
 	OddLotRate     float64
-	StockExtraRate float64
 }
 
 const boardLot = 1000
@@ -36,17 +35,13 @@ func (c Costs) Times(factor float64) Costs {
 		CommissionRate: c.CommissionRate * factor, MinCommission: c.MinCommission * factor,
 		StockTaxRate: c.StockTaxRate * factor, ETFTaxRate: c.ETFTaxRate * factor,
 		SlippageRate: c.SlippageRate * factor, SlippageTicks: c.SlippageTicks * factor,
-		OddLotRate: c.OddLotRate * factor, StockExtraRate: c.StockExtraRate * factor,
+		OddLotRate: c.OddLotRate * factor,
 	}
 }
 
 func (c Costs) slippage(price, units float64, date market.Date, etf bool) float64 {
 	oddShare := math.Mod(units, boardLot) / units
-	extra := c.StockExtraRate
-	if etf {
-		extra = 0
-	}
-	return max(price*c.SlippageRate, c.SlippageTicks*market.TickSize(price, date, etf)) + price*c.OddLotRate*oddShare + price*extra
+	return max(price*c.SlippageRate, c.SlippageTicks*market.TickSize(price, date, etf)) + price*c.OddLotRate*oddShare
 }
 
 func (c Costs) commission(value float64) float64 {

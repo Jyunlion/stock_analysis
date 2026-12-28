@@ -11,7 +11,7 @@ If a field below is still a placeholder, infer it from the repo (package.json, M
 
 - **What it is:** CLI that downloads Taiwan stock history, trains a stock-ranking model, backtests and paper-trades strategies, and compares them with the 0050 total return.
 - **Stack:** Go (version in `go.mod`), standard library first; no database or UI.
-- **Layout:** `cmd/stockbt` (commands), `internal/{market,source,archive,backtest,strategy,disposition,gbdt,model}`, see `docs/architecture.md`; `data/` is local and git-ignored.
+- **Layout:** `cmd/stockbt` (commands), `internal/{market,source,archive,backtest,strategy,gbdt,model}`, see `docs/architecture.md`; `data/` is local and git-ignored.
 
 ### Commands
 
