@@ -80,16 +80,9 @@ func (in *Instrument) IssuedOn(date Date) float64 {
 	return in.Shares[i].Issued
 }
 
-type Notice struct {
-	Code                string
-	Announced, From, To Date
-}
-
 type Dataset struct {
-	Days           []Date
-	Instruments    map[string]*Instrument
-	Notices        []Notice
-	NoticesThrough Date
+	Days        []Date
+	Instruments map[string]*Instrument
 }
 
 func (ds *Dataset) IndexOnOrAfter(date Date) int {

@@ -17,18 +17,17 @@ func TestWeeklyUpdateChoosesTheRightDataAndNeverReportsOnBadData(t *testing.T) {
 	incomplete := fmt.Errorf("fetch flow/20261228: %w", source.ErrIncomplete)
 	broken := errors.New("broken")
 	for _, test := range []struct {
-		name                             string
-		official, notices, backup, build error
-		steps                            []string
-		note, failure                    string
+		name                    string
+		official, backup, build error
+		steps                   []string
+		note, failure           string
 	}{
-		{name: "everything arrives", steps: []string{"official", "notices", "build", "report"}},
+		{name: "everything arrives", steps: []string{"official", "build", "report"}},
 		{name: "blocked", official: blocked, steps: []string{"official", "backup", "report"}, note: backupNote},
 		{name: "blocked and the backup is late", official: blocked, backup: broken, steps: []string{"official", "backup"}, failure: "broken"},
 		{name: "incomplete", official: incomplete, steps: []string{"official"}, failure: "這次不列買賣清單"},
 		{name: "other failure", official: broken, steps: []string{"official"}, failure: "broken"},
-		{name: "notices blocked", notices: blocked, steps: []string{"official", "notices", "build", "report"}},
-		{name: "build fails", build: broken, steps: []string{"official", "notices", "build"}, failure: "broken"},
+		{name: "build fails", build: broken, steps: []string{"official", "build"}, failure: "broken"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var done []string
@@ -41,9 +40,6 @@ func TestWeeklyUpdateChoosesTheRightDataAndNeverReportsOnBadData(t *testing.T) {
 				fetch: func(_ context.Context, args []string) error {
 					if !slices.Contains(args, "2026-12-28") {
 						t.Errorf("fetch without the target day: %v", args)
-					}
-					if slices.Contains(args, "disposition") {
-						return step("notices", test.notices)
 					}
 					return step("official", test.official)
 				},
@@ -67,12 +63,9 @@ func TestWeeklyUpdateChoosesTheRightDataAndNeverReportsOnBadData(t *testing.T) {
 func TestInterruptedWeeklyUpdateStopsBeforeTheReport(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	err := weeklySteps{
-		fetch: func(_ context.Context, args []string) error {
-			if slices.Contains(args, "disposition") {
-				cancel()
-				return ctx.Err()
-			}
-			return nil
+		fetch: func(context.Context, []string) error {
+			cancel()
+			return ctx.Err()
 		},
 		build:  func([]string) error { t.Error("built after the interruption"); return nil },
 		report: func(_, _ string) error { t.Error("reported after the interruption"); return nil },
