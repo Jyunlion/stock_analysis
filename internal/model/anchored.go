@@ -26,7 +26,7 @@ func NewAnchoredPortfolio(ranker Ranker) *AnchoredPortfolio {
 
 func NewInsuredPortfolio(ranker Ranker) *AnchoredPortfolio {
 	portfolio := NewAnchoredPortfolio(ranker)
-	portfolio.Insurance = DefaultTrendFilter()
+	portfolio.Insurance = ConfirmedTrendFilter()
 	return portfolio
 }
 
