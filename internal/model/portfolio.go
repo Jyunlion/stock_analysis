@@ -182,25 +182,30 @@ type TrendFilter struct {
 	Code         string
 	AverageDays  int
 	WeakExposure float64
+	FallingDays  int
 }
 
 func DefaultTrendFilter() TrendFilter {
 	return TrendFilter{Code: "0050", AverageDays: 200, WeakExposure: 0.5}
 }
 
+func ConfirmedTrendFilter() TrendFilter {
+	filter := DefaultTrendFilter()
+	filter.FallingDays = 20
+	return filter
+}
+
 func (f TrendFilter) Multiplier(view market.View) float64 {
 	if f.AverageDays == 0 {
 		return 1
 	}
-	closes, ok := view.AdjustedCloses(f.Code, f.AverageDays)
+	closes, ok := view.AdjustedCloses(f.Code, f.AverageDays+f.FallingDays)
 	if !ok {
 		return 1
 	}
-	sum := 0.0
-	for _, price := range closes {
-		sum += price
-	}
-	if closes[len(closes)-1] < sum/float64(len(closes)) {
+	latest := average(closes[f.FallingDays:])
+	falling := f.FallingDays == 0 || latest < average(closes[:f.AverageDays])
+	if closes[len(closes)-1] < latest && falling {
 		return f.WeakExposure
 	}
 	return 1

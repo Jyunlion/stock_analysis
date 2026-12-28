@@ -94,3 +94,27 @@ func TestInsuranceOnlyAppliesWhenItIsStricterThanTheSwingLimit(t *testing.T) {
 		t.Errorf("the same risk is cut twice: %v instead of %v", got, limited)
 	}
 }
+
+func TestConfirmedFilterWaitsUntilTheAverageFalls(t *testing.T) {
+	at := func(price func(day int) float64) float64 {
+		ds := withIndex(syntheticMarket(300), 0)
+		for day := range ds.Instruments[indexCode].Bars {
+			ds.Instruments[indexCode].Bars[day].Close = price(day)
+		}
+		return ConfirmedTrendFilter().Multiplier(market.NewView(ds, 280))
+	}
+	rising := func(day int) float64 { return 100 + float64(day) }
+	for name, test := range map[string]struct {
+		price func(day int) float64
+		want  float64
+	}{
+		"rising":                      {rising, 1},
+		"sudden drop in a rising one": {func(day int) float64 { return rising(day) - 200*float64(day/279) }, 1},
+		"long decline":                {func(day int) float64 { return 500 - float64(day) }, 0.5},
+		"recovery in a long decline":  {func(day int) float64 { return 500 - float64(day) + 300*float64(day/279) }, 1},
+	} {
+		if got := at(test.price); got != test.want {
+			t.Errorf("%s: got %v, want %v", name, got, test.want)
+		}
+	}
+}
