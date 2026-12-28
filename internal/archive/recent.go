@@ -61,6 +61,9 @@ func allCached(reader Reader, items []source.Item) bool {
 
 func RecentCodes(ds *market.Dataset) []string {
 	codes := []string{benchmarkCode}
+	if fund := ds.Instruments[market.DollarFund]; fund != nil && stillListed(ds, fund) {
+		codes = append(codes, market.DollarFund)
+	}
 	for _, code := range sortedKeys(ds.Instruments) {
 		in := ds.Instruments[code]
 		if in.IsCommonStock() && stillListed(ds, in) && recentlyLiquid(in.Bars) {

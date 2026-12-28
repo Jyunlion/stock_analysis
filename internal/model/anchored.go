@@ -8,6 +8,8 @@ import (
 	"github.com/jyunlion/stock_analysis/internal/market"
 )
 
+const cashBuffer = 0.02
+
 type AnchoredPortfolio struct {
 	Ranker        Ranker
 	IndexSize     int
@@ -17,6 +19,7 @@ type AnchoredPortfolio struct {
 	SwingDays     int
 	MaxSwingRatio float64
 	Insurance     ExposureFilter
+	IdleFund      string
 	held          map[string]bool
 }
 
@@ -27,6 +30,7 @@ func NewAnchoredPortfolio(ranker Ranker) *AnchoredPortfolio {
 func NewInsuredPortfolio(ranker Ranker) *AnchoredPortfolio {
 	portfolio := NewAnchoredPortfolio(ranker)
 	portfolio.Insurance = ConfirmedTrendFilter()
+	portfolio.IdleFund = market.DollarFund
 	return portfolio
 }
 
@@ -47,10 +51,20 @@ func (p *AnchoredPortfolio) Targets(view market.View) map[string]float64 {
 	if p.Insurance != nil {
 		exposure = min(exposure, p.Insurance.Multiplier(view))
 	}
-	for code := range targets {
+	invested := 0.0
+	for _, code := range slices.Sorted(maps.Keys(targets)) {
 		targets[code] *= exposure
+		invested += targets[code]
+	}
+	if idle := 1 - invested - cashBuffer; idle > 0 && p.idleFundTrades(view) {
+		targets[p.IdleFund] = idle
 	}
 	return targets
+}
+
+func (p *AnchoredPortfolio) idleFundTrades(view market.View) bool {
+	_, ok := view.AdjustedCloses(p.IdleFund, 1)
+	return ok
 }
 
 func (p *AnchoredPortfolio) Giants(view market.View, codes []string) map[string]float64 {
