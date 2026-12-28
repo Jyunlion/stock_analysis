@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -59,6 +60,9 @@ func TestCommonMistakesAreExplained(t *testing.T) {
 		{[]string{"build", "-from", "2023/01/01"}, "2024-01-31 這種格式"},
 		{[]string{"fetch", "today"}, `看不懂 "today"`},
 		{[]string{"fetch", "-cooldown", "-1m"}, "不能是負數"},
+		{[]string{"compare"}, "請用 -models 指定"},
+		{[]string{"compare", "-base", "a.gob,b.gob", "-models", "c.gob"}, "兩邊要一樣多"},
+		{[]string{"compare", "-models", "c.gob", "-to", "2025-01-02"}, "封存"},
 	}
 	for _, c := range cases {
 		if err := run(context.Background(), c.args); err == nil || !strings.Contains(err.Error(), c.want) {
@@ -249,5 +253,48 @@ func TestTrainingOnSealedYearsNeedsAnExplicitFlag(t *testing.T) {
 	}
 	if err := train([]string{"-data", missing, "-to-year", "2026", "-unseal"}); err == nil || strings.Contains(err.Error(), "封存") {
 		t.Fatalf("got %v", err)
+	}
+}
+
+func TestSkillComparisonOnlyCallsClearGaps(t *testing.T) {
+	cases := []struct {
+		gap  skillGap
+		want string
+	}{
+		{skillGap{mean: 0.1, t: 2.1, weeks: 300}, "明顯變準"},
+		{skillGap{mean: -0.1, t: -2.1, weeks: 300}, "明顯變差"},
+		{skillGap{mean: 0.3, t: 1.9, weeks: 300}, "分不出差別"},
+		{skillGap{mean: 3, t: 9, weeks: 4}, "資料太少，無法判斷"},
+		{skillGap{}, "資料太少，無法判斷"},
+	}
+	for _, c := range cases {
+		if got := describeGap(c.gap); got != c.want {
+			t.Errorf("%+v: got %s want %s", c.gap, got, c.want)
+		}
+	}
+	if empty := (skillGap{}).String(); empty != "沒有股票" {
+		t.Errorf("an empty range shows %q", empty)
+	}
+}
+
+func TestSkillRowsAverageTheBatchesAndSplitTheYears(t *testing.T) {
+	week := func(day market.Date, usual float64) model.RankingWeek {
+		return model.RankingWeek{Decided: day, Usual: usual, HasUsual: true}
+	}
+	rows := skillRows([][]model.RankingWeek{
+		{week(20201225, 0.01), week(20210108, 0.03)},
+		{week(20201225, 0.03), week(20210108, 0.05)},
+	})
+	want := []struct {
+		name string
+		mean float64
+	}{{"全部", 3}, {"第 1 批種子", 2}, {"第 2 批種子", 4}, {"2020 年", 2}, {"2021 年", 4}}
+	if len(rows) != len(want) {
+		t.Fatalf("rows %+v", rows)
+	}
+	for i, row := range rows {
+		if row.name != want[i].name || math.Abs(row.usual.mean-want[i].mean) > 1e-9 || row.quiet.weeks != 0 {
+			t.Errorf("row %+v want %+v", row, want[i])
+		}
 	}
 }
