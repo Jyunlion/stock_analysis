@@ -20,32 +20,34 @@ const (
 	judgementPlan        = "會判斷一到兩次：依歷史推算，就算做法真的有效，一年就全部符合條件的機會也只有一半左右，所以第一年沒過會再看滿兩年"
 	anchoredTitle        = "觀察中的做法：大公司照市值比重買，其餘平均買 30 檔（用新版模型選股，不是正式紀錄，請不要照著買）"
 	anchoredMeaning      = "市值前 50 大裡占比超過 5% 的公司照比重持有，避免台積電這類大公司獨強時落後。整體漲跌幅度超過 0050 的 0.9 倍時，等比例少買"
-	insuredLabel         = "有大空頭保險（0050 跌破 200 日均線，而且均線也在下降時，最多投入一半；沒投入的錢放美元短期公債 ETF）"
-	insuredHistory       = "歷史五段都贏 0050 而且回撤較小，但規則是看過這些資料才定的，要用新資料再檢驗"
+	insuredLabel         = "有大空頭保險（0050 跌破 200 日均線，而且均線也在下降時，最多投入一半；沒投入的錢放美元短期公債 ETF，因為台股大跌時台幣多半也貶值）"
+	insuredHistory       = "2005～2024 年分成五段，每段都贏 0050 而且回撤較小。但規則是看過這些資料才定的，成績偏樂觀；2025～2026 年刻意沒有看，要用新資料再檢驗"
 	plainLabel           = "沒有保險，沒投入的錢留現金"
-	plainHistory         = "歷史五段過四段，2005～2008 年最大回撤約 58%，比 0050 的 56% 差"
+	plainHistory         = "同樣五段過四段，2005～2008 年最大回撤約 58%，比 0050 的 56% 差"
 )
 
 func anchoredLimits() backtest.Limits {
 	return backtest.Limits{MaxPositions: 50, MaxWeight: 1, MaxETFWeight: 1}
 }
 
-func printAnchored(out io.Writer, ds *market.Dataset, newer *newerRun, config backtest.Config) error {
+func printAnchored(out io.Writer, ds *market.Dataset, newer *newerRun, config backtest.Config) ([]standing, error) {
 	if newer == nil {
-		return nil
+		return nil, nil
 	}
 	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
 	write("\n%s\n%s\n", anchoredTitle, anchoredMeaning)
 	config.Limits, config.PreviewNext = anchoredLimits(), true
 	insured, err := backtest.Run(ds, model.NewInsuredPortfolio(newer.ranker), config)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	write("%s\n%s\n", describeAnchored(ds, insured.Next), judgementPlan)
+	today := market.NewView(ds, len(ds.Days)-1)
+	write("%s\n%s\n%s\n", describeAnchored(ds, insured.Next), describeInsurance(model.ConfirmedTrendFilter().Multiplier(today)), judgementPlan)
 	config.PreviewNext = false
+	var standings []standing
 	for _, variant := range []anchoredVariant{
-		{insuredLabel, insuredHistory, func() backtest.Strategy { return model.NewInsuredPortfolio(newer.ranker) }},
-		{plainLabel, plainHistory, func() backtest.Strategy { return model.NewAnchoredPortfolio(newer.ranker) }},
+		{"大公司照比重＋30 檔，有保險", insuredLabel, insuredHistory, func() backtest.Strategy { return model.NewInsuredPortfolio(newer.ranker) }},
+		{"大公司照比重＋30 檔，沒有保險", plainLabel, plainHistory, func() backtest.Strategy { return model.NewAnchoredPortfolio(newer.ranker) }},
 	} {
 		write("【%s】%s\n", variant.label, variant.history)
 		if len(insured.Curve) < 2 {
@@ -53,17 +55,18 @@ func printAnchored(out io.Writer, ds *market.Dataset, newer *newerRun, config ba
 		}
 		seen, err := variant.observe(ds, config)
 		if err != nil {
-			return err
+			return nil, err
 		}
+		standings = append(standings, standing{variant.name, seen.mine})
 		seen.printScores(out)
 		write("%s\n", seen.judgement())
 	}
-	return nil
+	return standings, nil
 }
 
 type anchoredVariant struct {
-	label, history string
-	build          func() backtest.Strategy
+	name, label, history string
+	build                func() backtest.Strategy
 }
 
 func (v anchoredVariant) observe(ds *market.Dataset, config backtest.Config) (observation, error) {
@@ -133,7 +136,14 @@ func describeAnchored(ds *market.Dataset, targets map[string]float64) string {
 	}
 	fund := ""
 	if parked > 0 {
-		fund = fmt.Sprintf("，美元短期公債 ETF（%s）%.0f%%", market.DollarFund, parked*100)
+		fund = fmt.Sprintf("，美元短期公債 ETF（%s）約 %.0f%%", market.DollarFund, parked*100)
 	}
-	return fmt.Sprintf("目標：大公司 %s，其餘 %d 檔各 %.1f%%%s，留現金 %.0f%%", strings.Join(giants, "、"), others, smallest*100, fund, max(0, 1-invested-parked)*100)
+	return fmt.Sprintf("有保險版的目標：大公司 %s，其餘 %d 檔各約 %.1f%%%s，留現金約 %.0f%%", strings.Join(giants, "、"), others, smallest*100, fund, max(0, 1-invested-parked)*100)
+}
+
+func describeInsurance(multiplier float64) string {
+	if multiplier < 1 {
+		return "大空頭保險現在有啟動：0050 跌破 200 日均線，而且均線也在下降，所以股票最多投入一半"
+	}
+	return "大空頭保險現在沒有啟動：要 0050 跌破 200 日均線、均線也在下降才啟動。正式模擬只看有沒有跌破，所以兩邊的投入比重可能不同"
 }

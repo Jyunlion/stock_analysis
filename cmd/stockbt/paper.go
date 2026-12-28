@@ -93,9 +93,9 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	}
 	orders := plannedOrders(ds, result)
 	exposure := exposureSummary(result.Next, investedShare(result), portfolio.Filter.Multiplier(market.NewView(ds, len(ds.Days)-1)) < 1)
+	var baseline backtest.Result
 	if len(result.Curve) > 1 {
-		baseline, err := runBenchmark(ds, config)
-		if err != nil {
+		if baseline, err = runBenchmark(ds, config); err != nil {
 			return 0, err
 		}
 		printHighlights(out, result, weekSummary(result, baseline), exposure, orders)
@@ -111,11 +111,17 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	if err := printMarketAware(out, ds, newer, config, official); err != nil {
 		return 0, err
 	}
-	if err := printAnchored(out, ds, newer, config); err != nil {
+	anchored, err := printAnchored(out, ds, newer, config)
+	if err != nil {
 		return 0, err
 	}
-	if err := printBreadth(out, ds, newer, config); err != nil {
+	breadth, err := printBreadth(out, ds, newer, config)
+	if err != nil {
 		return 0, err
+	}
+	if newer != nil && len(result.Curve) > 1 {
+		rows := []standing{{"現行版（正式）", result}, {"新版", newer.result}}
+		printStandings(out, append(slices.Concat(rows, anchored, breadth), standing{"0050", baseline}))
 	}
 	write("\n%s\n", unseenOutcome)
 	return latest, nil
@@ -133,6 +139,9 @@ func printTrial(out io.Writer, result, baseline backtest.Result, newer *newerRun
 		write("試跑進度：已滿 %d 個月\n", trialMonths)
 	}
 	printWeeks(out, result, baseline, newer, all)
+	if newer != nil {
+		write("\n其他觀察中的做法，在報告後面的「%s」\n", standingsTitle)
+	}
 }
 
 func printWeeks(out io.Writer, result, baseline backtest.Result, newer *newerRun, all bool) {

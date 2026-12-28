@@ -184,7 +184,7 @@ func exposureSummary(targets map[string]float64, current float64, weakMarket boo
 
 func printHighlights(out io.Writer, result backtest.Result, week, exposure string, orders []order) {
 	run := dayWithWeekday(nextRun(result.Curve[len(result.Curve)-1].Date))
-	_, _ = fmt.Fprintf(out, "\n這週重點\n- 輸贏：%s\n- 動作：%s\n- 投入比重：%s\n- 真錢：%s\n- 下次：%s晚上 %d 點後執行 bin/stockbt weekly，遇到連假或臨時休市就改成該週最後一個交易日\n\n",
+	_, _ = fmt.Fprintf(out, "\n這週重點\n- 輸贏：%s\n- 動作：%s\n- 投入比重：%s\n- 真錢：%s\n- 下次：%s晚上 %d 點後執行 bin/stockbt weekly，那是該週最後一個交易日。如果當天臨時休市，一樣在當晚執行就好\n\n",
 		week, actionSummary(result, orders), exposure, realMoneyAdvice, run, completeHour-12)
 }
 
