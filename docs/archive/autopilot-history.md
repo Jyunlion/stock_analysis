@@ -107,9 +107,13 @@ PR 編號對應 `https://github.com/Jyunlion/stock_analysis/pull/<編號>`。
 - #10 更大的最大回撤餘裕：分散、停損、減碼等做法都不採用，見 `docs/experiments.md`（PR 6）
 - #33 把文獻中有依據的策略融進模型：都不採用，見 `docs/literature-review.md`（PR 43）
 - #45 固定時點的波段：季底作帳等 4 種不採用；庫藏股公告的網站拒絕連線，停止嘗試（PR 76）
+- #105 均線減半在 1999～2008 年大盤的效果：降低回撤的保險，不改（[#135](https://github.com/Jyunlion/stock_analysis/pull/135)）
+- #106 新版在 2005～2008 年：過關（[#142](https://github.com/Jyunlion/stock_analysis/pull/142)）
+- #107 把握程度與市場廣度在 2005～2008 年再確認：前者不通過，後者通過並放進每週報告觀察（[#142](https://github.com/Jyunlion/stock_analysis/pull/142)）
+- #108 只用當時的資料從 2009 年逐年訓練：贏 0050，但沒有比新版好，不採用（[計畫](../plans/2026-12-27-forward-from-2009.md)）
 
 ## 批次紀錄
-第 1～60 批見 git 歷史（`git show ebbae16:docs/autopilot.md`），之後的最近幾批在 `docs/autopilot.md`。
+第 1～60 批見 git 歷史（`git show ebbae16:docs/autopilot.md`），第 104 批起在 `docs/autopilot.md`。
 
 | 批次 | 需求 | PR | 開始 | 開 PR | 合併 | CI 失敗次數 | 備註 |
 |------|------|----|------|-------|------|-------------|------|
@@ -149,3 +153,10 @@ PR 編號對應 `https://github.com/Jyunlion/stock_analysis/pull/<編號>`。
 | 94 | #94 | [#126](https://github.com/Jyunlion/stock_analysis/pull/126) | 12-27 15:42 | 12-27 15:43 | 12-27 15:44 | — | 檢查備援流程時發現 |
 | 95 | #95 | [#127](https://github.com/Jyunlion/stock_analysis/pull/127) | 12-27 16:28 | 12-27 16:28 | 12-27 16:28 | — | 只合併文件。下載 48 分鐘，第一關沒過就停止 |
 | 96 | #96 | [#128](https://github.com/Jyunlion/stock_analysis/pull/128) | 12-27 16:30 | 12-27 16:30 | 12-27 16:30 | — | 只合併文件。資料都在本機，第一關沒過就停止 |
+| 97 | #97 | [#130](https://github.com/Jyunlion/stock_analysis/pull/130) | 12-27 17:16 | 12-27 17:18 | 12-27 17:19 | — | 第一次模擬交易前的檢查；原始資料 18,624 個檔案都有備份 |
+| 98 | #98 | [#131](https://github.com/Jyunlion/stock_analysis/pull/131) | 12-27 18:13 | 12-27 18:20 | 12-27 18:19 | — | 月營收彙總表約 16 日才出，期限後先用公開資訊觀測站的當月頁面；1 月的空資料要等 2027-01 實際確認 |
+| 99 | #99 | [#132](https://github.com/Jyunlion/stock_analysis/pull/132) | 12-27 18:21 | 12-27 18:23 | 12-27 18:24 | — | 對照 2027 年休市日，春節前後的換股日與下次執行日正確 |
+| 100 | #100 | [#133](https://github.com/Jyunlion/stock_analysis/pull/133) | 12-27 18:26 | 12-27 18:27 | 12-27 18:27 | — | 只合併文件 |
+| 101 | #103 | [#134](https://github.com/Jyunlion/stock_analysis/pull/134) | 12-27 21:14 | 12-27 21:16 | 12-27 21:18 | — | 開 PR 時有一個測試還沒過，合併前已修正 |
+| 102 | #105 | [#135](https://github.com/Jyunlion/stock_analysis/pull/135) | 12-27 21:40 | 12-27 21:57 | 12-27 21:58 | — | 只合併文件 |
+| 103 | #106、#107 | [#142](https://github.com/Jyunlion/stock_analysis/pull/142) | 12-27 21:58 | 12-28 03:21 | 12-28 03:23 | 0 | 下載 2,872 個檔案約 5 小時，受 FinMind 每小時額度限制 |
