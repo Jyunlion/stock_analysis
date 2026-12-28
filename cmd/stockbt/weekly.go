@@ -25,7 +25,8 @@ const (
 
 	maxOutdatedShare = 0.05
 
-	backupNote = "注意：證交所這次擋下連線，最近幾天改用 FinMind 的資料，數字可能有小差異。之後會用證交所資料重算。\n"
+	partialBlockNote = "注意：證交所這次擋下部分連線，但行情與法人資料已經從證交所拿齊。缺的其他資料下次更新再補。\n"
+	backupNote       = "注意：證交所這次擋下連線，最近幾天改用 FinMind 的資料，數字可能有小差異。之後會用證交所資料重算。\n"
 )
 
 var taipei = time.FixedZone("Asia/Taipei", 8*60*60)
@@ -52,7 +53,7 @@ func weekly(ctx context.Context, args []string) error {
 type weeklySteps struct {
 	fetch  func(context.Context, []string) error
 	build  func([]string) error
-	backup func(context.Context, market.Date) error
+	backup func(context.Context, market.Date) (bool, error)
 	report func(folder, note string) error
 }
 
@@ -60,9 +61,13 @@ func (s weeklySteps) run(ctx context.Context, target market.Date, folder string)
 	period := []string{"-to", target.String(), "-interval", weeklyInterval.String(), "-cooldown", "0"}
 	err := s.fetch(ctx, period)
 	if errors.Is(err, source.ErrBlocked) {
-		fmt.Fprintln(os.Stderr, "證交所暫時擋下連線，改用 FinMind 逐檔補最近幾天，約需 3 小時，中斷後可以重新執行同一個指令")
-		if err := s.backup(ctx, target); err != nil {
+		fmt.Fprintln(os.Stderr, "證交所暫時擋下連線。行情還沒拿齊的話，會改用 FinMind 逐檔補最近幾天，約需 3 小時，中斷後可以重新執行同一個指令")
+		extended, err := s.backup(ctx, target)
+		if err != nil {
 			return err
+		}
+		if !extended {
+			return s.report(folder, partialBlockNote)
 		}
 		return s.report(folder, backupNote)
 	}
@@ -82,25 +87,25 @@ func explainIncomplete(err error) error {
 	return err
 }
 
-func updateFromBackup(ctx context.Context, target market.Date) error {
+func updateFromBackup(ctx context.Context, target market.Date) (bool, error) {
 	from, err := parseDate(firstDate)
 	if err != nil {
-		return err
+		return false, err
 	}
 	client := source.NewFinMindClient(rawFolder, 0, os.Getenv("FINMIND_TOKEN"))
 	ds, err := archive.BuildLatest(client, from, target)
 	if err != nil {
-		return fmt.Errorf("找不到官方資料完整的日期，請等證交所恢復後先執行 bin/stockbt fetch：%w", err)
+		return false, fmt.Errorf("找不到官方資料完整的日期，請等證交所恢復後先執行 bin/stockbt fetch：%w", err)
 	}
 	official := ds.Days[len(ds.Days)-1]
 	if official < target {
 		if err := extendWithBackup(ctx, client, ds, target); err != nil {
-			return err
+			return false, err
 		}
 	}
 	latest := ds.Days[len(ds.Days)-1]
 	fmt.Printf("證交所資料到 %s，FinMind 補到 %s\n", official, latest)
-	return archive.Save(defaultDataset, ds)
+	return official < latest, archive.Save(defaultDataset, ds)
 }
 
 type backup struct {

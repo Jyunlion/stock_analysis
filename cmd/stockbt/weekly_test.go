@@ -19,11 +19,13 @@ func TestWeeklyUpdateChoosesTheRightDataAndNeverReportsOnBadData(t *testing.T) {
 	for _, test := range []struct {
 		name                    string
 		official, backup, build error
+		arrived                 bool
 		steps                   []string
 		note, failure           string
 	}{
 		{name: "everything arrives", steps: []string{"official", "build", "report"}},
 		{name: "blocked", official: blocked, steps: []string{"official", "backup", "report"}, note: backupNote},
+		{name: "blocked after the prices arrived", official: blocked, arrived: true, steps: []string{"official", "backup", "report"}, note: partialBlockNote},
 		{name: "blocked and the backup is late", official: blocked, backup: broken, steps: []string{"official", "backup"}, failure: "broken"},
 		{name: "incomplete", official: incomplete, steps: []string{"official"}, failure: "這次不列買賣清單"},
 		{name: "other failure", official: broken, steps: []string{"official"}, failure: "broken"},
@@ -44,7 +46,7 @@ func TestWeeklyUpdateChoosesTheRightDataAndNeverReportsOnBadData(t *testing.T) {
 					return step("official", test.official)
 				},
 				build:  func([]string) error { return step("build", test.build) },
-				backup: func(context.Context, market.Date) error { return step("backup", test.backup) },
+				backup: func(context.Context, market.Date) (bool, error) { return !test.arrived, step("backup", test.backup) },
 				report: func(_, shown string) error {
 					note = shown
 					return step("report", nil)
