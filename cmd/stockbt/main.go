@@ -31,6 +31,7 @@ const usage = `用法：stockbt <指令> [參數]
   paper      用虛擬資金從指定日期開始模擬交易，列出持股與下一次的目標
   weekly     每週模擬交易：依序更新資料、整理、模擬，並把報告存檔
   robustness 更換種子、起始日、成本與參數，檢查結果是否穩定
+  compare    比較兩個模型的評分，看新的有沒有比較準
 
 每個指令都可以加 -h 查看參數。`
 
@@ -72,6 +73,8 @@ func run(ctx context.Context, args []string) error {
 		return weekly(ctx, args[1:])
 	case "robustness":
 		return robustness(args[1:])
+	case "compare":
+		return compare(args[1:])
 	case "-h", "--help", "help":
 		fmt.Println(usage)
 		return nil
