@@ -20,9 +20,9 @@ const (
 	reducedExposure = "減半"
 )
 
-func printBreadth(out io.Writer, ds *market.Dataset, newer *newerRun, config backtest.Config) error {
+func printBreadth(out io.Writer, ds *market.Dataset, newer *newerRun, config backtest.Config) ([]standing, error) {
 	if newer == nil {
-		return nil
+		return nil, nil
 	}
 	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
 	breadth, trend := model.DefaultBreadthFilter(), model.DefaultTrendFilter()
@@ -31,20 +31,20 @@ func printBreadth(out io.Writer, ds *market.Dataset, newer *newerRun, config bac
 	write("\n%s\n%s\n", breadthTitle, breadthMeaning)
 	write("今天站上 200 日均線的有 %d 檔，共 %d 檔。看多數股票：%s　看 0050 均線：%s\n", strong, counted, exposureName(breadth.Multiplier(today)), exposureName(trend.Multiplier(today)))
 	if len(newer.result.Curve) < 2 {
-		return nil
+		return nil, nil
 	}
 	config.PreviewNext = false
 	portfolio := model.NewPortfolio(newer.ranker)
 	portfolio.Filter = breadth
 	mine, err := backtest.Run(ds, portfolio, config)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	score, reference := backtest.Measure(mine), backtest.Measure(newer.result)
 	write("報酬：看多數股票 %+.2f%%　看 0050 均線 %+.2f%%\n", score.TotalReturn*100, reference.TotalReturn*100)
 	write("最大回撤：看多數股票 %.2f%%　看 0050 均線 %.2f%%\n", score.MaxDrawdown*100, reference.MaxDrawdown*100)
 	write("%s\n", breadthTrial{mine, newer.result, daysApart(ds, mine.Curve, breadth, trend)}.judgement())
-	return nil
+	return []standing{{"新版，看多數股票減碼", mine}}, nil
 }
 
 func exposureName(multiplier float64) string {
