@@ -15,9 +15,12 @@ import (
 
 const (
 	anchoredMonths  = 12
-	anchoredTitle   = "觀察中的做法：大公司照市值比重買，其餘平均買 30 檔（用新版模型選股，還沒通過檢驗，不是正式紀錄，請不要照著買）"
+	anchoredTitle   = "觀察中的做法：大公司照市值比重買，其餘平均買 30 檔（用新版模型選股，不是正式紀錄，請不要照著買）"
 	anchoredMeaning = "市值前 50 大裡占比超過 5% 的公司照比重持有，避免台積電這類大公司獨強時落後。整體漲跌幅度超過 0050 的 0.9 倍時，等比例少買、多留現金"
-	anchoredHistory = "歷史上還沒通過的原因：2005～2008 年最大回撤約 58%，比 0050 的 56% 差。其他四段都贏 0050 而且回撤較小"
+	insuredLabel    = "有大空頭保險（0050 跌破 200 日均線時最多投入一半）"
+	insuredHistory  = "歷史五段都贏 0050 而且回撤較小，但規則是看過這些資料才定的，要用新資料再檢驗"
+	plainLabel      = "沒有保險"
+	plainHistory    = "歷史五段過四段，2005～2008 年最大回撤約 58%，比 0050 的 56% 差"
 )
 
 func anchoredLimits() backtest.Limits {
@@ -31,42 +34,52 @@ func printAnchored(out io.Writer, ds *market.Dataset, newer *newerRun, config ba
 	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
 	write("\n%s\n%s\n", anchoredTitle, anchoredMeaning)
 	config.Limits, config.PreviewNext = anchoredLimits(), true
-	mine, err := backtest.Run(ds, model.NewAnchoredPortfolio(newer.ranker), config)
+	insured, err := backtest.Run(ds, model.NewInsuredPortfolio(newer.ranker), config)
 	if err != nil {
 		return err
 	}
-	if mine.Next != nil {
-		write("%s\n", describeAnchored(ds, mine.Next))
-	}
-	if len(mine.Curve) > 1 {
-		if err := judgeAnchored(out, ds, newer, mine, config); err != nil {
+	write("%s\n", describeAnchored(ds, insured.Next))
+	config.PreviewNext = false
+	for _, variant := range []anchoredVariant{
+		{insuredLabel, insuredHistory, func() backtest.Strategy { return model.NewInsuredPortfolio(newer.ranker) }},
+		{plainLabel, plainHistory, func() backtest.Strategy { return model.NewAnchoredPortfolio(newer.ranker) }},
+	} {
+		write("【%s】%s\n", variant.label, variant.history)
+		if len(insured.Curve) < 2 {
+			continue
+		}
+		seen, err := variant.observe(ds, config)
+		if err != nil {
 			return err
 		}
+		seen.printScores(out)
+		write("%s\n", seen.judgementAfterYear())
 	}
-	write("%s\n", anchoredHistory)
 	return nil
 }
 
-func judgeAnchored(out io.Writer, ds *market.Dataset, newer *newerRun, mine backtest.Result, config backtest.Config) error {
-	config.PreviewNext = false
+type anchoredVariant struct {
+	label, history string
+	build          func() backtest.Strategy
+}
+
+func (v anchoredVariant) observe(ds *market.Dataset, config backtest.Config) (observation, error) {
 	costly := config
 	costly.Costs = config.Costs.Times(doubleCosts)
-	mineCostly, err := backtest.Run(ds, model.NewAnchoredPortfolio(newer.ranker), costly)
+	mine, err := backtest.Run(ds, v.build(), config)
 	if err != nil {
-		return err
+		return observation{}, err
+	}
+	mineCostly, err := backtest.Run(ds, v.build(), costly)
+	if err != nil {
+		return observation{}, err
 	}
 	reference, err := runBenchmark(ds, config)
 	if err != nil {
-		return err
+		return observation{}, err
 	}
 	referenceCostly, err := runBenchmark(ds, costly)
-	if err != nil {
-		return err
-	}
-	seen := observation{mine, reference, mineCostly, referenceCostly}
-	seen.printScores(out)
-	_, err = fmt.Fprintln(out, seen.judgementAfterYear())
-	return err
+	return observation{mine, reference, mineCostly, referenceCostly}, err
 }
 
 func (o observation) judgementAfterYear() string {
