@@ -48,6 +48,7 @@ type Item struct {
 	Key      string
 	URL      string
 	Settled  market.Date
+	MayLag   bool
 	Validate func([]byte) error
 }
 
@@ -145,8 +146,9 @@ func IssuedItems(days []market.Date) []Item {
 			continue
 		}
 		items = append(items, Item{
-			Key: "issued/" + day.Compact(),
-			URL: fmt.Sprintf("%s/fund/MI_QFIIS?date=%s&selectType=ALLBUT0999&response=json", exchangeURL, day.Compact()),
+			Key:    "issued/" + day.Compact(),
+			MayLag: i > 0 && i+1 == len(days),
+			URL:    fmt.Sprintf("%s/fund/MI_QFIIS?date=%s&selectType=ALLBUT0999&response=json", exchangeURL, day.Compact()),
 			Validate: func(body []byte) error {
 				_, err := ParseIssued(body)
 				return err
@@ -272,6 +274,10 @@ func (c *Client) FetchAll(ctx context.Context, items []Item) error {
 			}
 			if errors.Is(err, ErrBlocked) {
 				return err
+			}
+			if item.MayLag && errors.Is(err, ErrNotPublished) {
+				slog.Warn("not published yet, using the previous one", "key", item.Key)
+				continue
 			}
 			failures = append(failures, err)
 			if len(failures) >= 5 {

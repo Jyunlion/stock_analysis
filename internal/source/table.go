@@ -11,8 +11,9 @@ import (
 )
 
 var (
-	ErrNoData     = errors.New("source has no data for this query")
-	ErrIncomplete = errors.New("交易所的資料還沒到齊")
+	ErrNoData       = errors.New("source has no data for this query")
+	ErrIncomplete   = errors.New("交易所的資料還沒到齊")
+	ErrNotPublished = errors.New("source has not published this date yet")
 )
 
 type table struct {
@@ -34,6 +35,9 @@ func decodeTable(body []byte, requiredField string) (table, error) {
 	}
 	if strings.Contains(parsed.Stat, "沒有符合條件") {
 		return table{}, ErrNoData
+	}
+	if strings.Contains(parsed.Stat, "大於可查詢最大日期") {
+		return table{}, ErrNotPublished
 	}
 	if !strings.EqualFold(parsed.Stat+parsed.Status, "ok") {
 		return table{}, fmt.Errorf("unexpected status %q", parsed.Stat+parsed.Status)

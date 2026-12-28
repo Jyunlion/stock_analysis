@@ -8,6 +8,8 @@ import (
 	"os"
 	"testing"
 	"time"
+
+	"github.com/jyunlion/stock_analysis/internal/market"
 )
 
 func TestFetchRetriesBlockedPageAndKeepsOnlyValidContent(t *testing.T) {
@@ -43,6 +45,29 @@ func TestFetchAllStopsWhenTheSiteKeepsBlocking(t *testing.T) {
 	err := NewClient(t.TempDir(), time.Millisecond).FetchAll(context.Background(), items)
 	if !errors.Is(err, ErrBlocked) || calls != blockedAttempts {
 		t.Fatalf("err=%v calls=%d", err, calls)
+	}
+}
+
+func TestFetchAllAcceptsOnlyTheLatestShareCountBeingLate(t *testing.T) {
+	calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		_, _ = w.Write([]byte(`{"stat":"查詢日期大於可查詢最大日期，請重新查詢!"}`))
+	}))
+	defer server.Close()
+	for _, c := range []struct {
+		days     []market.Date
+		accepted bool
+	}{{[]market.Date{20261224, 20261228}, true}, {[]market.Date{20261228}, false}} {
+		calls = 0
+		items := IssuedItems(c.days)
+		latest := items[len(items)-1]
+		latest.URL = server.URL
+		client := NewClient(t.TempDir(), time.Millisecond)
+		err := client.FetchAll(context.Background(), []Item{latest})
+		if (err == nil) != c.accepted || calls != 1 || client.Cached(latest.Key) {
+			t.Errorf("%v: err=%v calls=%d", c.days, err, calls)
+		}
 	}
 }
 
