@@ -28,11 +28,12 @@ func TestAnchoredPortfolioIsJudgedOnceAfterAYear(t *testing.T) {
 }
 
 func TestAnchoredTargetsSeparateLargeCompaniesFromPicks(t *testing.T) {
-	ds := &market.Dataset{Instruments: map[string]*market.Instrument{"2330": {Name: "台積電"}, "1101": {Name: "台泥"}, "1102": {Name: "亞泥"}}}
+	ds := &market.Dataset{Instruments: map[string]*market.Instrument{"2330": {Name: "台積電"}, "1101": {Name: "台泥"}, "1102": {Name: "亞泥"}, "00865B": {Name: "國泰US短期公債"}}}
 	for want, targets := range map[string]map[string]float64{
-		"目標：大公司 2330 台積電 40%，其餘 2 檔各 2.5%，留現金 55%": {"2330": 0.4, "1101": 0.025, "1102": 0.025},
-		"目標：大公司 沒有，其餘 2 檔各 50.0%，留現金 0%":           {"1101": 0.5, "1102": 0.5},
-		"目前沒有可以買的股票":                               {},
+		"目標：大公司 2330 台積電 40%，其餘 2 檔各 2.5%，留現金 55%":             {"2330": 0.4, "1101": 0.025, "1102": 0.025},
+		"目標：大公司 沒有，其餘 2 檔各 50.0%，留現金 0%":                       {"1101": 0.5, "1102": 0.5},
+		"目標：大公司 沒有，其餘 2 檔各 25.0%，美元短期公債 ETF（00865B）48%，留現金 2%": {"1101": 0.25, "1102": 0.25, "00865B": 0.48},
+		"目前沒有可以買的股票": {},
 	} {
 		if got := describeAnchored(ds, targets); got != want {
 			t.Errorf("got %s, want %s", got, want)

@@ -5,6 +5,8 @@ import (
 	"sort"
 )
 
+const DollarFund = "00865B"
+
 type Bar struct {
 	Open, High, Low, Close float64
 	Turnover               float64

@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/jyunlion/stock_analysis/internal/archive"
@@ -144,6 +145,7 @@ func extendWithBackup(ctx context.Context, client *source.Client, ds *market.Dat
 	official := ds.Days[len(ds.Days)-1]
 	next := market.DateOf(official.Time().AddDate(0, 0, 1))
 	codes := archive.RecentCodes(ds)
+	companies := slices.DeleteFunc(slices.Clone(codes), func(code string) bool { return !ds.Instruments[code].IsCommonStock() })
 	if err := from.download(ctx, source.OTCPrice, codes[:1], next, int(target)); err != nil {
 		return err
 	}
@@ -154,7 +156,7 @@ func extendWithBackup(ctx context.Context, client *source.Client, ds *market.Dat
 	if err := from.downloadComplete(ctx, source.OTCPrice, codes, next, int(latest)); err != nil {
 		return err
 	}
-	if err := from.downloadComplete(ctx, source.OTCFlow, codes[1:], next, int(latest)); err != nil {
+	if err := from.downloadComplete(ctx, source.OTCFlow, companies, next, int(latest)); err != nil {
 		return err
 	}
 	month, err := archive.LatestUnpublishedRevenue(ds, client, target)
@@ -162,7 +164,7 @@ func extendWithBackup(ctx context.Context, client *source.Client, ds *market.Dat
 		return err
 	}
 	if month > 0 {
-		if err := from.downloadComplete(ctx, source.OTCRevenue, codes[1:], market.DateOf(target.Time().AddDate(-1, -4, 0)), month); err != nil {
+		if err := from.downloadComplete(ctx, source.OTCRevenue, companies, market.DateOf(target.Time().AddDate(-1, -4, 0)), month); err != nil {
 			return err
 		}
 	}

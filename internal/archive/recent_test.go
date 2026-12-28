@@ -193,3 +193,15 @@ func TestNewestExpectedRowsFollowTheBenchmarkAndTheRevenueCalendar(t *testing.T)
 		t.Fatalf("got %v %v", latest, err)
 	}
 }
+
+func TestRecentCodesIncludeTheListedDollarFund(t *testing.T) {
+	ds, _ := recentSample()
+	ds.Instruments[market.DollarFund] = &market.Instrument{Code: market.DollarFund, Bars: flatBars(30, 47, 1e6)}
+	if got := RecentCodes(ds); !reflect.DeepEqual(got, []string{"0050", market.DollarFund, "1111"}) {
+		t.Fatalf("got %v", got)
+	}
+	ds.Instruments[market.DollarFund].Bars = flatBars(20, 47, 1e6)
+	if got := RecentCodes(ds); !reflect.DeepEqual(got, []string{"0050", "1111"}) {
+		t.Fatalf("a delisted fund is still downloaded: %v", got)
+	}
+}

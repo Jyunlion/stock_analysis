@@ -16,10 +16,10 @@ import (
 const (
 	anchoredMonths  = 12
 	anchoredTitle   = "觀察中的做法：大公司照市值比重買，其餘平均買 30 檔（用新版模型選股，不是正式紀錄，請不要照著買）"
-	anchoredMeaning = "市值前 50 大裡占比超過 5% 的公司照比重持有，避免台積電這類大公司獨強時落後。整體漲跌幅度超過 0050 的 0.9 倍時，等比例少買、多留現金"
-	insuredLabel    = "有大空頭保險（0050 跌破 200 日均線，而且均線也在下降時，最多投入一半）"
+	anchoredMeaning = "市值前 50 大裡占比超過 5% 的公司照比重持有，避免台積電這類大公司獨強時落後。整體漲跌幅度超過 0050 的 0.9 倍時，等比例少買"
+	insuredLabel    = "有大空頭保險（0050 跌破 200 日均線，而且均線也在下降時，最多投入一半；沒投入的錢放美元短期公債 ETF）"
 	insuredHistory  = "歷史五段都贏 0050 而且回撤較小，但規則是看過這些資料才定的，要用新資料再檢驗"
-	plainLabel      = "沒有保險"
+	plainLabel      = "沒有保險，沒投入的錢留現金"
 	plainHistory    = "歷史五段過四段，2005～2008 年最大回撤約 58%，比 0050 的 56% 差"
 )
 
@@ -91,6 +91,9 @@ func (o observation) judgementAfterYear() string {
 }
 
 func describeAnchored(ds *market.Dataset, targets map[string]float64) string {
+	parked := targets[market.DollarFund]
+	targets = maps.Clone(targets)
+	delete(targets, market.DollarFund)
 	weights := slices.Sorted(maps.Values(targets))
 	if len(weights) == 0 {
 		return "目前沒有可以買的股票"
@@ -111,5 +114,9 @@ func describeAnchored(ds *market.Dataset, targets map[string]float64) string {
 	if len(giants) == 0 {
 		giants = []string{"沒有"}
 	}
-	return fmt.Sprintf("目標：大公司 %s，其餘 %d 檔各 %.1f%%，留現金 %.0f%%", strings.Join(giants, "、"), others, smallest*100, max(0, 1-invested)*100)
+	fund := ""
+	if parked > 0 {
+		fund = fmt.Sprintf("，美元短期公債 ETF（%s）%.0f%%", market.DollarFund, parked*100)
+	}
+	return fmt.Sprintf("目標：大公司 %s，其餘 %d 檔各 %.1f%%%s，留現金 %.0f%%", strings.Join(giants, "、"), others, smallest*100, fund, max(0, 1-invested-parked)*100)
 }

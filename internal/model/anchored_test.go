@@ -118,3 +118,24 @@ func TestConfirmedFilterWaitsUntilTheAverageFalls(t *testing.T) {
 		}
 	}
 }
+
+func TestInsuredPortfolioParksIdleMoneyInTheDollarFund(t *testing.T) {
+	parked := func(insurance ExposureFilter, listed bool) map[string]float64 {
+		ds, portfolio := anchoredSample(100)
+		portfolio.Insurance, portfolio.IdleFund = insurance, market.DollarFund
+		if listed {
+			index := ds.Instruments[indexCode]
+			ds.Instruments[market.DollarFund] = &market.Instrument{Code: market.DollarFund, FirstDay: index.FirstDay, Bars: slices.Clone(index.Bars)}
+		}
+		return portfolio.Targets(market.NewView(ds, 280))
+	}
+	if got := parked(steadyFilter(0.5), true)[market.DollarFund]; math.Abs(got-0.48) > 1e-9 {
+		t.Errorf("half invested, %v in the fund", got)
+	}
+	if _, held := parked(nil, true)[market.DollarFund]; held {
+		t.Error("a fully invested portfolio still buys the fund")
+	}
+	if _, held := parked(steadyFilter(0.5), false)[market.DollarFund]; held {
+		t.Error("buys the fund before it is listed")
+	}
+}
