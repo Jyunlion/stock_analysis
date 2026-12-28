@@ -110,6 +110,10 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 	requireAll(t, output(t, "train", "-market-aware", "-from-year", "2024", "-to-year", "2025"), "存到 "+defaultMarketAwareModels)
 	requireAll(t, output(t, "backtest", "-from", "2024-01-01", "-market-aware"), "【看得到市況的新版模型】", "【選股模型（現行版）】", "【0050 含息】", "| 2024-01-01 ～ 2024-12-31 | 新版 | 現行版 | 0050 |", "| 最大回撤 | ", marketAwareOutcome)
 	requireAll(t, output(t, "robustness", "-from", "2024-01-01", "-market-aware"), marketAwareOutcome)
+	requireAll(t, output(t, "compare", "-base", "aware.gob", "-models", "aware.gob", "-from", "2024-01-01", "-to", "2024-12-31"), "| 全部 | +0.00（t 0.0） | 沒有股票 |", "| 2024 年 | ", "結論：平常範圍分不出差別，冷門股資料太少，無法判斷")
+	if err := run(context.Background(), []string{"compare", "-base", "aware.gob", "-models", "aware.gob"}); err == nil || !strings.Contains(err.Error(), "沒有涵蓋") {
+		t.Errorf("years without a model were compared: %v", err)
+	}
 	if err := run(context.Background(), []string{"paper", "-models", "aware.gob"}); err == nil || !strings.Contains(err.Error(), "-market-aware-models aware.gob") {
 		t.Errorf("the official record accepted the new model: %v", err)
 	}

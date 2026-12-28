@@ -31,6 +31,7 @@ bin/stockbt train -market-aware
 bin/stockbt backtest    # 選股模型和 0050 比較，-strategy 可換成對照規則
 bin/stockbt robustness  # 更換種子、起始日、成本與參數，檢查結果是否穩定
 bin/stockbt backtest -market-aware    # 新版模型、現行版與 0050 並列比較，robustness 也可加這個參數
+bin/stockbt compare -base 舊.gob -models 新.gob    # 比較兩個模型的評分，多批種子用逗號分隔
 bin/stockbt benchmark   # 只看 0050 含息的成績
 ```
 
