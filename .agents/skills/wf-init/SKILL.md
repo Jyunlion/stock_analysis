@@ -5,29 +5,38 @@ description: Set up a new project or a newly adopted repository - stack, skeleto
 
 # Init
 
-Goal: a runnable skeleton that follows the Tech stack in `AGENTS.md`, with commands, branches, docs and CI in place, so feature work can start right after.
+Goal: a runnable skeleton in the languages that fit this project, with commands, branches, docs and CI in place, so feature work can start right after.
 
 ## Steps
 
 1. **Understand** — From the owner's description and the repo, write down in a few lines: what the product is, who uses it, and which parts it needs (web, API, desktop, mobile, TUI, CLI, workers). If the repo already has code, follow its existing stack and skip step 4 for those parts.
-2. **Choose the stack** per `AGENTS.md`, and record the pick with a one-line reason as a major decision:
+2. **Choose the stack** by the Tech stack rules in `AGENTS.md`. For each kind of work compare two or three realistic options in one line each, pick one, and record it with its reason as a major decision and in 決策紀錄 of `docs/architecture.md`. An owner's choice always wins. These are starting points, not limits:
 
-   | Need | Stack | Layout |
-   |------|-------|--------|
-   | API / services / CLI / workers | Go by default; Rust for performance-critical, low-level, embedded or WASM work | `backend/` (or the repo root for a single CLI) |
-   | Web UI | React + TypeScript + Vite + Tailwind CSS + shadcn/ui, calling the backend over HTTP/JSON | `frontend/` |
-   | Desktop or mobile GUI | Tauri (Rust; default; also iOS/Android) or Wails (Go; desktop only; pin the latest stable major version) with the React UI above | `frontend/` + native side |
-   | Terminal UI | Bubble Tea + Lip Gloss (Go) or Ratatui (Rust) | `backend/` or root |
+   | Work | Usually efficient | When, and what else |
+   |------|-------------------|----------------|
+   | API, services, workers | Go | many concurrent requests, small and cheap deployments |
+   | | TypeScript | the web UI is TypeScript too and the backend is mostly I/O: one language, shared types |
+   | | Python | the core of the service is AI, data or scientific libraries |
+   | | Rust | CPU-heavy work, tight memory or latency limits |
+   | Data processing, AI, automation | Python | almost always, for its libraries |
+   | Low-level, embedded, WASM | Rust | default; C or C++ if the platform requires it |
+   | CLI | Go or Rust | one binary to hand to other people; internal tools may use the project's main language; follow clig.dev |
+   | Web UI | React + TypeScript + Vite + Tailwind CSS + shadcn/ui | default; a server-rendered framework (e.g. Next.js, Astro) when search ranking or mostly static content matters |
+   | Desktop | Tauri or Wails with the React UI above | default; native toolkits for deep system integration |
+   | Mobile | React Native, Flutter or Tauri | default; Swift or Kotlin when the app depends heavily on native features |
+   | Terminal UI | Bubble Tea (Go), Ratatui (Rust), Textual (Python) | match the language of the code behind it |
 
-   Tauri mobile lacks some desktop plugins; if the app depends heavily on native mobile features, record that risk.
-3. **Architecture** — run `wf-architecture` to write `docs/architecture.md`: folder tree, modules and dependency direction, database and API conventions. The scaffold follows it.
+   If speed decides between two options and you cannot tell from published facts, time a small prototype of the critical path instead of guessing.
+3. **Architecture** — run `wf-architecture` to write `docs/architecture.md`: folder tree, modules and dependency direction, how parts in different languages connect, database and API conventions. The scaffold follows it.
 4. **Scaffold** with each ecosystem's official generator, latest stable versions:
    - Go: `go mod init <module>`, `cmd/<app>/main.go`, packages under `internal/`.
    - Rust: `cargo new` (workspace if several crates).
+   - Python: `uv init --package`, code under `src/<package>/`, with `ruff`, a type checker and `pytest`.
    - Web: `npm create vite@latest frontend -- --template react-ts`, then Tailwind CSS and `npx shadcn@latest init`; the API base URL comes from an env variable (`VITE_API_URL`); typecheck with `npx tsc -b --noEmit`.
-   - Tauri: `npm create tauri-app@latest`; Wails: `wails init -t react-ts`.
+   - Every npm project: add `min-release-age=7` to its `.npmrc` and use npm 11.10 or later; older versions, such as the npm 10 bundled with Node 22, ignore it.
+   - Tauri: `npm create tauri-app@latest`; Wails: `wails init -t react-ts`; anything else: its official generator or standard layout.
    - Add a health endpoint or a minimal screen and one test per part so every command in the next step has something to run.
-5. **Fill the `AGENTS.md` Project section** — what it is, stack, layout, and every row of the Commands table (install, dev/run, test, lint, typecheck, build, audit). Add project rules only for what an agent cannot infer from the code. Keep `Involvement default` as it is.
+5. **Fill the `AGENTS.md` Project section** — what it is, stack (which language does which work), layout, and every row of the Commands table (install, dev/run, test, lint, typecheck, build, audit). Add project rules only for what an agent cannot infer from the code. Keep `Involvement default` as it is.
 6. **Branches** — make sure `develop` exists (create it from `main` and push it).
 7. **CI/CD** — run `wf-ci`.
 8. **Docs** — a zh-TW `README.md` (what it is, how to run, how to test), and entries in `docs/README.md` for any new doc. If the project has a UI, run `wf-design` to create `docs/design.md`.
@@ -35,6 +44,5 @@ Goal: a runnable skeleton that follows the Tech stack in `AGENTS.md`, with comma
 
 ## Rules
 
-- Stay within the Tech stack; React UIs are the only non-Rust/Go code. If a need has no compliant option, follow the rule-conflict line in `AGENTS.md` (proceed and record it as a major decision).
 - Commit lockfiles; do not commit generated build output.
 - No sample business features: the skeleton only proves that every command works.

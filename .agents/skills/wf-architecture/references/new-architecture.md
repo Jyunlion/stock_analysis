@@ -8,10 +8,11 @@ Read this when creating `docs/architecture.md`.
 |------|---------|
 | Go layout and style | go.dev "Organizing a Go module", Effective Go, Go Code Review Comments, Google Go Style Guide, Uber Go Style Guide |
 | Rust layout and style | Cargo Book (package layout, workspaces), Rust API Guidelines |
+| Other languages | The language's official layout and style guides (Python: Python Packaging User Guide, PEP 8) |
 | React structure | Bulletproof React (project structure), react.dev, Kent C. Dodds "Colocation" |
 | Architecture | Martin Fowler (MonolithFirst, ParallelChange), Three Dots Labs (clean architecture and repository pattern in Go), The Twelve-Factor App (12factor.net), C4 model (c4model.com) |
 | Database design | PostgreSQL docs and wiki "Don't Do This", SQL Style Guide (sqlstyle.guide), Use The Index, Luke (use-the-index-luke.com) |
-| Migrations | Strong Migrations (its PostgreSQL rules apply to any stack), docs of the chosen tool (goose, golang-migrate, Atlas, sqlx) |
+| Migrations | Strong Migrations (its PostgreSQL rules apply to any stack), docs of the chosen tool (e.g. goose, Atlas, sqlx, Alembic, Drizzle) |
 | API design | Google AIP (google.aip.dev), Zalando RESTful API Guidelines, Microsoft REST API Guidelines, RFC 9457, OpenAPI |
 | Security | OWASP ASVS 5.0, OWASP Top 10, OWASP Cheat Sheet Series |
 | Decision records | Architecture Decision Records (Michael Nygard; adr.github.io) |

@@ -19,8 +19,12 @@ if [ -f AGENTS.md ]; then
   ok "AGENTS.md 存在"
   grep -q '<!-- ai-workflow:core:start -->' AGENTS.md && ok "AGENTS.md 含共用規則區塊" \
     || err "AGENTS.md 缺少 ai-workflow:core 區塊（重新執行 bootstrap.sh）"
-  todos=$(awk '/ai-workflow:project:start/{p=1} /ai-workflow:project:end/{p=0} p' AGENTS.md | grep -c 'TODO' || true)
-  [ "$todos" -eq 0 ] && ok "Project 區塊已填寫" || warn "AGENTS.md 的 Project 區塊還有 $todos 個 TODO"
+  if grep -q '<!-- ai-workflow:project:start -->' AGENTS.md; then
+    todos=$(awk '/ai-workflow:project:start/{p=1} /ai-workflow:project:end/{p=0} p' AGENTS.md | grep -c 'TODO' || true)
+    [ "$todos" -eq 0 ] && ok "Project 區塊已填寫" || warn "AGENTS.md 的 Project 區塊還有 $todos 個 TODO"
+  else
+    warn "AGENTS.md 沒有 Project 區塊（請 AI 照 ai-workflow 的 template/AGENTS.md 補上並填寫）"
+  fi
   lines=$(wc -l < AGENTS.md | tr -d ' ')
   [ "$lines" -le 200 ] || warn "AGENTS.md 有 $lines 行，建議精簡在 200 行內（每行都會佔用 context）"
 else
