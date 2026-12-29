@@ -31,7 +31,6 @@ const usage = `用法：stockbt <指令> [參數]
   paper      用虛擬資金模擬交易，列出持股與下一次的買賣清單
   weekly     每週模擬交易：更新資料、整理、模擬，並把報告存檔
   daily      每天記錄模型評分與損益，只供觀察，不影響每週模擬交易
-  releases   每月 1～15 日存下哪些公司已公布月營收，累積實際公布日
   robustness 更換種子、起始日、成本與參數，檢查結果是否穩定
   compare    比較兩個模型的評分，看新的有沒有比較準
 
@@ -75,8 +74,6 @@ func run(ctx context.Context, args []string) error {
 		return weekly(ctx, args[1:])
 	case "daily":
 		return trackDaily(ctx, args[1:])
-	case "releases":
-		return recordReleases(ctx, args[1:])
 	case "robustness":
 		return robustness(args[1:])
 	case "compare":

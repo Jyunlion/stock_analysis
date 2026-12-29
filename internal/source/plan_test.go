@@ -141,22 +141,3 @@ func TestForeignRevenuesAreDownloadedOnlyAfterTheDeadline(t *testing.T) {
 		}
 	}
 }
-
-func TestRevenueReleasesAreSavedPerDayForBothBoards(t *testing.T) {
-	items := RevenueReleaseItems(20270104)
-	if len(items) != 2 || items[0].Key != "revenue-release/202612-sii-20270104" || items[1].Key != "revenue-release/202612-otc-20270104" {
-		t.Fatalf("got %+v", items)
-	}
-	if !strings.HasSuffix(items[1].URL, "/otc/t21sc03_115_12_0.html") {
-		t.Errorf("got %s", items[1].URL)
-	}
-	if err := items[0].Validate(fixture(t, "revenue-202401.html")); err != nil {
-		t.Errorf("a page with only the early companies was refused: %v", err)
-	}
-	if err := items[0].Validate([]byte("BECAUSE OF SECURITY REASONS")); !errors.Is(err, ErrBlocked) {
-		t.Errorf("a refusal was accepted: %v", err)
-	}
-	if late := RevenueReleaseItems(20270116); late != nil {
-		t.Errorf("a day after the window still asks for pages: %+v", late)
-	}
-}
