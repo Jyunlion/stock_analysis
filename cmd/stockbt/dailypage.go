@@ -20,6 +20,7 @@ var dailyTemplate string
 
 type pageData struct {
 	Headline, Day, Updated, Late string
+	Start                        string
 	Figures                      []figure
 	Chart                        []chartDay
 	Groups                       []groupRow
@@ -107,6 +108,10 @@ func newPageData(ds *market.Dataset, record dailyRecord, now time.Time, target m
 			{"最大回撤", fmt.Sprintf("%.2f%%", mine.MaxDrawdown*100), fmt.Sprintf("0050 %.2f%%", reference.MaxDrawdown*100), ""},
 		},
 		Cash: thousands(record.official.Cash),
+	}
+	if len(record.official.Holdings) == 0 && record.official.Cash == record.official.InitialCash {
+		data.Headline = "還沒開始買"
+		data.Start = fmt.Sprintf("%s 開盤第一次成交，那天之後才有輸贏。", nextTradingDay(curve[last].Date))
 	}
 	for day, point := range curve {
 		low, high := math.Inf(1), math.Inf(-1)

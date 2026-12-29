@@ -53,11 +53,15 @@ func TestDailyRecordsScoresBeforeTheOutcomeAndNeverChangesThem(t *testing.T) {
 		return string(body)
 	}
 
-	requireAll(t, record(20261228, 20261229, 20261228), "還沒有持股", "還沒有評分存檔", "目前和 0050 一樣")
+	requireAll(t, record(20261228, 20261229, 20261228), "還沒有持股", "還沒有評分存檔", "還沒開始買", "2026-12-29 開盤第一次成交", "你不用做任何事")
 	if _, err := os.Stat("daily/scores"); err == nil {
 		t.Error("a score was saved after the next market open")
 	}
-	requireAll(t, record(20261229, 20261229, 20261229), "算到 2026-12-29（週二）收盤", "週五換股", "2027-01-04", "已存檔 1 天的評分", "第一個結果在 2027-01-07", "測試")
+	started := record(20261229, 20261229, 20261229)
+	if strings.Contains(started, "還沒開始買") {
+		t.Error("the page still says nothing was bought after the first trade")
+	}
+	requireAll(t, started, "算到 2026-12-29（週二）收盤", "週五換股", "2027-01-04", "已存檔 1 天的評分", "第一個結果在 2027-01-07", "測試")
 	first := file("scores/2026-12-29.csv")
 	models, live, _, err := loadOfficial(defaultModels)
 	if err != nil {

@@ -108,7 +108,7 @@ func parseRange(fromText, toText string) (from, to market.Date, err error) {
 		return 0, 0, err
 	}
 	if from > to {
-		return 0, 0, fmt.Errorf("起始日期 %s 比結束日期 %s 晚，請對調", from, to)
+		return 0, 0, fmt.Errorf("起始日期 %s 比結束日期 %s 晚，請改 -from 或 -to", from, to)
 	}
 	return from, to, nil
 }
