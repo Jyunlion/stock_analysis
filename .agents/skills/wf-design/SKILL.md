@@ -10,7 +10,7 @@ Goal: every interface starts from a deliberate, project-specific direction for h
 ## Steps
 
 1. **Check existing direction.** If `docs/design.md` exists, read it. Follow it for this task (baseline UX rules it does not address still apply) and only extend it (new flows, screens, components): research just the new part, then go to step 7. Steps 2–6 in full, with the sources and template in `references/new-direction.md`, are for a project with no direction yet or no UX section. Rework it only when the owner asks or the task changes the product's audience or purpose.
-2. **Understand the content and needs.** From the request, code and docs, write down in a few lines:
+2. **Understand the content and needs.** From `docs/product.md`, the request, code and docs, write down in a few lines:
    - Product type and subject matter, target users, their main jobs, how often and under what pressure (time, stress, distraction), and context (desk, on the go, at a terminal).
    - The key tasks users come to do, as journeys from start to success.
    - Platform: web, desktop, mobile, TUI or CLI.
@@ -26,7 +26,7 @@ Goal: every interface starts from a deliberate, project-specific direction for h
    - visual hierarchy and signifiers: each screen's focal point, and how interactive elements and their states look;
    - forms and input, content and microcopy, responsive behavior, accessibility.
    Write project-specific rules where the domain needs them (e.g. checkout, booking, data entry under time pressure). Where the project deliberately departs from a baseline rule, write why.
-6. **Compare directions.** Draft two contrasting directions in one or two lines each, covering both UX (e.g. guided steps vs. one dense screen) and visuals, compare them against the users and content from step 2, and pick one. Then check the visuals against the generic traits listed in the `frontend-design` skill; revise anything that would look the same for any similar product, and say what changed.
+6. **Compare directions.** Within what the owner chose in `docs/product.md` (its wireframe shows the purpose, not the final layout), draft two contrasting directions in one or two lines each, covering both UX (e.g. guided steps vs. one dense screen) and visuals, compare them against the users and content from step 2, and pick one. Then check the visuals against the generic traits listed in the `frontend-design` skill; revise anything that would look the same for any similar product, and say what changed.
 7. **Write the direction** (zh-TW, Taiwan usage) to `docs/design.md`, using the template for a new file, and put a 3–6 line summary plus a link in the plan's 「設計方向」 section, naming the flows and screen states this task touches.
 8. **Build with it.** While implementing, follow `docs/design.md` and the `frontend-design` skill. Take new screens to a polished, finished look, not the simplest version that works. `wf-verify` and `wf-review` check the result against it.
 

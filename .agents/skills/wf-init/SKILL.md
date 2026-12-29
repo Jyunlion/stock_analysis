@@ -9,7 +9,7 @@ Goal: a runnable skeleton in the languages that fit this project, with commands,
 
 ## Steps
 
-1. **Understand** — From the owner's description and the repo, write down in a few lines: what the product is, who uses it, and which parts it needs (web, API, desktop, mobile, TUI, CLI, workers). If the repo already has code, follow its existing stack and skip step 4 for those parts.
+1. **Understand** — If the repo has no application code and no `docs/product.md` yet, run `wf-kickoff` first and wait for the owner's answers. From `docs/product.md`, or the code and docs of an existing repo, write down in a few lines which parts the product needs (web, API, desktop, mobile, TUI, CLI, workers). If the repo already has code, follow its existing stack and skip step 4 for those parts.
 2. **Choose the stack:**
 
    - **Choose for efficiency.** For each kind of work (API, background jobs, data or AI, UI, CLI, scripts), weigh the speed and resource use it really needs, how much mature libraries already solve, how quickly it can be built, tested and fixed, and what it costs to run. Pick the best overall fit, not a habit or a benchmark winner.
