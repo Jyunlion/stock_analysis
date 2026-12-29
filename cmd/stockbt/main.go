@@ -28,8 +28,8 @@ const usage = `用法：stockbt <指令> [參數]
   benchmark  計算 0050 含息報酬與最大回撤
   train      訓練選股模型，每年只用該年以前的資料
   backtest   用歷史資料回測策略，並和 0050 比較
-  paper      用虛擬資金從指定日期開始模擬交易，列出持股與下一次的目標
-  weekly     每週模擬交易：依序更新資料、整理、模擬，並把報告存檔
+  paper      用虛擬資金模擬交易，列出持股與下一次的買賣清單
+  weekly     每週模擬交易：更新資料、整理、模擬，並把報告存檔
   robustness 更換種子、起始日、成本與參數，檢查結果是否穩定
   compare    比較兩個模型的評分，看新的有沒有比較準
 
@@ -56,7 +56,7 @@ func run(ctx context.Context, args []string) error {
 	case "fetch":
 		err := fetch(ctx, args[1:])
 		if errors.Is(err, source.ErrBlocked) {
-			return fmt.Errorf("網站暫時擋下連線，已下載的資料都會保留，請過幾小時再執行同一個指令續傳：%w", err)
+			return fmt.Errorf("網站暫時擋下連線，請過幾小時再執行同一個指令續傳，已下載的資料會保留：%w", err)
 		}
 		return err
 	case "build":
@@ -87,10 +87,10 @@ func fetch(ctx context.Context, args []string) error {
 	flags := flag.NewFlagSet("fetch", flag.ContinueOnError)
 	dir := flags.String("raw", "data/raw", "原始資料資料夾")
 	fromText := flags.String("from", firstDate, "起始日期")
-	toText := flags.String("to", latestCompleteDay(time.Now()).String(), "結束日期，預設是資料已經完整的最近一天")
-	only := flags.String("only", "reference,quote,issued,flow,revenue", "要下載的資料，以逗號分隔；另有 history 與 history-shares：證交所每日行情與發行股數抓不到時，改從 FinMind 逐檔補（每小時最多 300 檔）；industry：從 FinMind 下載產業分類；otc：從 FinMind 下載上櫃股票，約 15 小時")
-	interval := flags.Duration("interval", 3*time.Second, "每次請求的最短間隔；weekly 固定用 20 秒，比較不會被擋")
-	cooldown := flags.Duration("cooldown", 45*time.Minute, "被網站擋下後先等多久再續傳，每次加倍，連續 3 次仍被擋就停止；0 表示直接停止")
+	toText := flags.String("to", latestCompleteDay(time.Now()).String(), "結束日期，預設是資料完整的最近一天")
+	only := flags.String("only", "reference,quote,issued,flow,revenue", "要下載的資料，以逗號分隔。另外可從 FinMind 下載 history（每日行情）、history-shares（發行股數）、industry（產業分類）、otc（上櫃股票，約 15 小時）")
+	interval := flags.Duration("interval", 3*time.Second, "每次請求的最短間隔，太短會被擋")
+	cooldown := flags.Duration("cooldown", 45*time.Minute, "被擋下後等多久再續傳，每次加倍，連續 3 次仍被擋就停止。0 表示直接停止")
 	if err := parseFlags(flags, args); err != nil {
 		return err
 	}

@@ -13,8 +13,8 @@ import (
 const (
 	breadthMonths   = 12
 	breadthGapDays  = 20
-	breadthTitle    = "觀察中的做法：看多數股票強弱決定減碼（用新版模型選股，不是正式紀錄，請不要照著買）"
-	breadthMeaning  = "可選股票中，站上自己 200 日均線的不到一半時，持股減半。目前正式做法是看 0050 有沒有跌破 200 日均線"
+	breadthTitle    = "觀察中的做法，不要照著買：看多數股票強弱決定減碼（用新版模型選股）"
+	breadthMeaning  = "站上自己 200 日均線的股票不到一半時，持股減半。正式做法是看 0050 有沒有跌破 200 日均線"
 	breadthRule     = "報酬贏過看 0050 均線的做法，而且最大回撤不比它差"
 	fullExposure    = "不減碼"
 	reducedExposure = "減半"
@@ -74,7 +74,7 @@ func (b breadthTrial) judgement() string {
 	earliest := market.DateOf(b.mine.Curve[0].Date.Time().AddDate(0, breadthMonths, 0))
 	last := b.mine.Curve[len(b.mine.Curve)-1].Date
 	if len(b.apart) < breadthGapDays || last < max(earliest, b.apart[breadthGapDays-1]) {
-		return fmt.Sprintf("兩種做法結論不同的日子累計 %d 天。滿 %d 天而且到 %s 以後判斷一次，結果會寫在這裡。條件已先定好，中途不改：%s。不符合就停止觀察", len(b.apart), breadthGapDays, earliest, breadthRule)
+		return fmt.Sprintf("兩種做法結論不同的日子累計 %d 天。滿 %d 天而且到 %s 以後判斷一次，條件中途不改：%s", len(b.apart), breadthGapDays, earliest, breadthRule)
 	}
 	day := b.judgementDay(max(earliest, b.apart[breadthGapDays-1]))
 	mine, reference := measureUntil(b.mine, day), measureUntil(b.reference, day)
@@ -85,7 +85,7 @@ func (b breadthTrial) judgement() string {
 	if mine.MaxDrawdown > reference.MaxDrawdown {
 		reasons = append(reasons, "最大回撤較差")
 	}
-	outcome := "符合全部條件，可以考慮放進下一版。仍然不代表可以投入真錢"
+	outcome := "符合全部條件，可以考慮放進下一版，但不代表可以投入真錢"
 	if len(reasons) > 0 {
 		outcome = "不符合，因為" + strings.Join(reasons, "、") + "。不採用，停止觀察"
 	}
