@@ -10,7 +10,12 @@ Goal: a runnable skeleton in the languages that fit this project, with commands,
 ## Steps
 
 1. **Understand** — From the owner's description and the repo, write down in a few lines: what the product is, who uses it, and which parts it needs (web, API, desktop, mobile, TUI, CLI, workers). If the repo already has code, follow its existing stack and skip step 4 for those parts.
-2. **Choose the stack** by the Tech stack rules in `AGENTS.md`. For each kind of work compare two or three realistic options in one line each, pick one, and record it with its reason as a major decision and in 決策紀錄 of `docs/architecture.md`. An owner's choice always wins. These are starting points, not limits:
+2. **Choose the stack:**
+
+   - **Choose for efficiency.** For each kind of work (API, background jobs, data or AI, UI, CLI, scripts), weigh the speed and resource use it really needs, how much mature libraries already solve, how quickly it can be built, tested and fixed, and what it costs to run. Pick the best overall fit, not a habit or a benchmark winner.
+   - **Mix languages when it pays.** One project may combine several: write a hot path, a data or AI step, or a helper tool in the language that does it best and connect it to the rest, whenever that improves performance or saves work. Count the glue, toolchain and CI as part of the cost. A new language in the product is a major decision; a helper tool only needs its command in the Commands table.
+
+   For each kind of work compare two or three realistic options in one line each, pick one, and record it with its reason as a major decision and in 決策紀錄 of `docs/architecture.md`. An owner's choice always wins. These are starting points, not limits:
 
    | Work | Usually efficient | When, and what else |
    |------|-------------------|----------------|
