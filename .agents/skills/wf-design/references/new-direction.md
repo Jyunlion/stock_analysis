@@ -7,6 +7,7 @@ Read this when creating `docs/design.md` or adding a UX section to an existing o
 | Need | Sources |
 |------|---------|
 | Principles and heuristics | NN/g 10 usability heuristics and articles (nngroup.com), Laws of UX (lawsofux.com) |
+| Intuitive use, visual hierarchy and signifiers | NN/g articles on natural mapping, direct manipulation, visual hierarchy, signifiers and clickable elements; Don Norman, The Design of Everyday Things |
 | Forms, validation, errors, question flows | GOV.UK Design System patterns and components (design-system.service.gov.uk), GOV.UK Service Manual |
 | Screen states, feedback, UX writing | Carbon patterns (carbondesignsystem.com), Atlassian Design content guidelines (atlassian.design), Shopify Polaris content (polaris.shopify.com), Material Design 3 |
 | Real product flows | Mobbin flows (mobbin.com), Refero (refero.design) |
@@ -58,7 +59,7 @@ Read this when creating `docs/design.md` or adding a UX section to an existing o
 <載入、空資料、錯誤、部分資料、成功的處理方式>
 
 ### 互動與回饋
-<回應時間、復原與確認、驗證時機、操作回饋>
+<回應時間、復原與確認、驗證時機、操作回饋；直接操作（行內編輯、拖曳）的範圍與即時回饋的方式>
 
 ### 表單與輸入
 <欄位、預設值、錯誤訊息寫法>
@@ -75,8 +76,9 @@ Read this when creating `docs/design.md` or adding a UX section to an existing o
 ## 視覺設計
 - 配色：<4–6 個具名色碼與用途，例如 `--primary #1F6FEB` 主要操作>；深色模式對應色
 - 字體：<字體家族與角色（標題、內文、數字）、字級比例>；中文字體
+- 視覺層次與 signifier：<每種畫面的焦點、強調的層級與手法；可點、可拖曳、可展開、可捲動的元素與各種狀態長什麼樣子>
 - 版面：<版面概念、對齊方式、間距節奏、資訊密度>；必要時附 ASCII 線框
-- 元件：<採用的 shadcn/ui 元件與客製方向；TUI／CLI 則為對應元件與輸出格式>
+- 元件：<採用的元件庫（預設 shadcn/ui）、元件與客製方向；TUI／CLI 則為對應元件與輸出格式>
 - 動態：<唯一的重點動態，以及回應使用者操作的動態>
 
 ## 原則

@@ -10,10 +10,10 @@ Goal: code that stays easy to find, change and run in parallel by several agents
 ## Steps
 
 1. **Check existing direction.** If `docs/architecture.md` exists, read it, follow it and only extend it (new modules, tables, routes, decisions): research just the new part, then go to step 5. Steps 2–4 in full, with the sources and template in `references/new-architecture.md`, are for a project that has no such file yet; if it already has code, first document the structure as it actually is, then note where it departs from the baseline.
-2. **Understand the needs.** From the request, code and docs, write down in a few lines: the product's parts (web, API, workers, CLI, desktop, mobile), core domain concepts and how they relate, expected scale (users, data volume, request rate), consistency needs (money, stock, bookings), integrations and external services, deployment target, and data with legal duties (personal data under Taiwan's PDPA 個資法, payments).
+2. **Understand the needs.** From `docs/product.md`, the request, code and docs, write down in a few lines: the product's parts (web, API, workers, CLI, desktop, mobile), core domain concepts and how they relate, expected scale (users, data volume, request rate), consistency needs (money, stock, bookings), integrations and external services, deployment target, and data with legal duties (personal data under Taiwan's PDPA 個資法, payments).
 3. **Research before deciding.** Consult at least one source from every row of the sources table that applies, plus the current official docs of the chosen frameworks, libraries and database. Open only the section that answers an open question, and note what applies to this project. If you cannot browse, say so, rely on your knowledge and mark those notes 「未查證」.
 4. **Define the architecture.** Start from the baseline rules, then adapt and extend them with what steps 2–3 found: the folder tree with each directory's responsibility, modules and allowed dependencies, the data model (entities, relations, owning module, key constraints), database and migration conventions, API conventions, config, errors, logging and test layout. Where the project deliberately departs from a baseline rule, write why.
-5. **Decide significant choices explicitly.** For each choice that is costly to reverse (database, module boundaries, sync vs. async processing, auth approach, a new external service), compare at least two options in one line each, pick one, and add it to 決策紀錄. Also record it as a major decision in the briefing.
+5. **Decide significant choices explicitly.** For each choice that is costly to reverse (the language of a part, database, module boundaries, sync vs. async processing, auth approach, a new external service), compare at least two options in one line each, pick one, and add it to 決策紀錄. Also record it as a major decision in the briefing.
 6. **Write** `docs/architecture.md` (zh-TW, Taiwan usage), using the template for a new file, and put a short summary plus a link in the plan's 「技術設計」 section, naming the modules, tables and routes the task touches.
 7. **Build with it.** Follow `docs/architecture.md` while implementing; `wf-review` checks the diff against it. When a task changes the structure, schema or conventions, update the file in the same PR.
 
@@ -22,21 +22,23 @@ Goal: code that stays easy to find, change and run in parallel by several agents
 ### Folder structure
 
 - Organize by feature or domain, not by technical layer: top-level folders say what the product does (`orders/`, `billing/`), not the framework (`controllers/`, `models/`).
-- Repository root: `frontend/` and `backend/` as in `AGENTS.md`, `docs/`, migrations in one place (e.g. `backend/migrations/`), deploy files where their tools expect them.
+- Repository root: one folder per part (`frontend/`, `backend/`, further services or workers named after what they do), helper tools in `tools/<name>/`, `docs/`, migrations in one place (e.g. `backend/migrations/`), deploy files where their tools expect them.
 - Go (go.dev "Organizing a Go module"): thin `cmd/<app>/main.go` that only wires dependencies; code in domain packages under `internal/`; `pkg/` only for code meant for other modules. Short, lowercase, singular package names without stutter; no `util`, `common`, `helpers` or `misc` packages. `golang-standards/project-layout` is not an official standard; do not copy it wholesale.
 - Rust (Cargo layout): logic in `src/lib.rs` and its modules, a thin `src/main.rs`, extra binaries in `src/bin/`, integration tests in `tests/`; a workspace with `crates/<name>` once there are several crates.
 - React (Bulletproof React): `src/app/` (routes, providers), `src/features/<feature>/` (that feature's components, API calls, hooks, types), `src/components/ui/` (shadcn/ui), `src/lib/` (shared code). Imports flow shared → features → app; features never import each other's internals. Colocate tests with the code they cover.
+- Other languages: the layout their official or most widely used guide recommends (Python: `src/<package>/`, Python Packaging User Guide).
 - Keep the tree shallow: add a directory when files that belong together exist, not in advance.
 - Generated code (sqlc, API clients) lives in a clearly named directory and is never edited by hand.
 
 ### Code architecture
 
-- Modular monolith first: one deployable backend with clear module boundaries; split out a service only for a concrete reason (independent scaling, separate ownership, different release cadence).
-- Dependencies point inward: domain logic never imports HTTP, database or framework packages; handlers and storage adapters depend on it. Add only the abstraction you need: in Go, small interfaces defined where they are used.
-- Each module owns its data and exposes a small API; no module reads another module's tables or internals.
+- Modular monolith first: one deployable backend with clear module boundaries; split out a service only for a concrete reason (independent scaling, separate ownership, different release cadence, work that needs another language).
+- Dependencies point inward (the Dependency Rule of Clean Architecture): domain logic never imports HTTP, database or framework packages; handlers and storage adapters depend on it. Add only the abstraction you need: in Go, small interfaces defined where they are used.
+- Modules are encapsulated: each owns its data and exposes a small API; no module reads another module's tables or internals.
+- Parts in different languages meet only at an explicit contract, never through shared tables. Use the simplest link that is fast enough: a CLI with JSON or files for tools and batch steps, an HTTP API with OpenAPI or a queue for services, and an in-process link (WASM, native extension) only when a measured hot path cannot afford the call. Generate types from the contract instead of writing them twice, and test the link itself.
 - Request path: transport (parse, validate, map errors) → service (use cases, transactions) → domain rules → storage. Business rules never live in handlers or only in SQL.
 - Config from environment variables, validated at startup, failing fast; no secrets in code or the repository (Twelve-Factor).
-- Dependencies are passed explicitly through constructors from `main`; no global mutable state, no hidden side effects at import time.
+- Constructor injection, wired in `main`; no global mutable state, no hidden side effects at import time.
 - Errors carry context as they bubble up and become user-facing messages only at the edge; internals never leak to clients.
 - Structured logs to stdout with a request ID (`log/slog` in Go, `tracing` in Rust); never log secrets or personal data.
 - Every external call has a timeout; pass cancellation (`context.Context` in Go) through all I/O.
@@ -55,7 +57,7 @@ Goal: code that stays easy to find, change and run in parallel by several agents
 
 ### Migrations
 
-- Every schema change is a versioned migration file applied by a tool (Go: goose, golang-migrate or Atlas; Rust: sqlx or refinery); never change a shared database by hand. Code generators such as sqlc read the migrations as the schema.
+- Every schema change is a versioned migration file applied by a tool (Go: goose, golang-migrate or Atlas; Rust: sqlx or refinery; Python: Alembic; TypeScript: Drizzle or Prisma); never change a shared database by hand. Code generators such as sqlc read the migrations as the schema.
 - A merged migration is never edited; fix it with a new one.
 - Stay compatible with the version still running: breaking changes go expand → migrate → contract across releases (Parallel Change); never rename or drop a column in use in one step.
 - Safe on large PostgreSQL tables: build indexes `CONCURRENTLY`; add NOT NULL through a `NOT VALID` CHECK constraint validated later; add nullable columns or constant defaults; backfill data in batches, separate from schema changes.
@@ -72,7 +74,7 @@ Goal: code that stays easy to find, change and run in parallel by several agents
 
 ### Tests
 
-- Unit tests next to the code (`_test.go`, `#[cfg(test)]`, colocated React tests); integration tests against a real database (local or containerized), not mocked SQL.
+- Unit tests next to the code or where the language's convention puts them (`_test.go`, `#[cfg(test)]`, colocated React tests, `tests/` for pytest); integration tests against a real database (local or containerized), not mocked SQL.
 
 ## Rules
 

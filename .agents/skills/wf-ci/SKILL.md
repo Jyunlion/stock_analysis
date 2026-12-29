@@ -22,7 +22,7 @@ Every workflow sets `concurrency` with `cancel-in-progress: true`, per the owner
 ## Steps
 
 1. Read the existing workflows in `.github/workflows/` and the Commands table in `AGENTS.md`.
-2. Write or adjust `ci.yml` from the template below, keeping only the jobs for parts the project has (`backend/` in Go or Rust, `frontend/`, `Dockerfile`). Use the latest major version of each action.
+2. Write or adjust `ci.yml` from the template below, with one job per part the project has, in that part's folder and language. Use the latest major version of each action.
 3. Write the deploy workflows for the project's hosting. Deploy credentials are an always-ask item: write the workflow referencing `secrets.<NAME>`, and list each secret the owner must add (name, where to get it) under 「需要你執行或核准」.
 4. Validate the YAML (`actionlint` if available) and ship with `wf-ship`. Workflows only run on GitHub, so say which parts could not be run locally.
 
@@ -107,7 +107,9 @@ jobs:
           push: false
 ```
 
-Keep `-b` in the typecheck: Vite's root `tsconfig.json` only references other configs, so plain `tsc --noEmit` checks nothing and always passes. Keep only one of `backend-go` / `backend-rust`. Drop `docker` when there is no `Dockerfile`.
+Keep `-b` in the typecheck: Vite's root `tsconfig.json` only references other configs, so plain `tsc --noEmit` checks nothing and always passes. Drop the jobs the project does not need, and `docker` when there is no `Dockerfile`.
+
+For a language without a job above, write one with the same parts: its official setup action with caching, install from the lockfile, lint, typecheck where the language has one, tests, build, and a dependency audit only on PRs into `main`. A TypeScript backend copies the `frontend` job; Python uses `astral-sh/setup-uv`, `uv sync --locked`, `uv run ruff check`, the type checker, `uv run pytest` and `uv run --with pip-audit pip-audit` (plain `uvx pip-audit` checks its own environment, not the project, and always passes).
 
 ## Deploy workflow shape
 

@@ -1,0 +1,48 @@
+package archive
+
+import (
+	"bufio"
+	"encoding/gob"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/jyunlion/stock_analysis/internal/market"
+)
+
+func Save(path string, ds *market.Dataset) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	temporary := path + ".tmp"
+	file, err := os.Create(temporary)
+	if err != nil {
+		return err
+	}
+	writer := bufio.NewWriterSize(file, 1<<20)
+	if err := gob.NewEncoder(writer).Encode(ds); err != nil {
+		_ = file.Close()
+		return fmt.Errorf("encode dataset: %w", err)
+	}
+	if err := writer.Flush(); err != nil {
+		_ = file.Close()
+		return err
+	}
+	if err := file.Close(); err != nil {
+		return err
+	}
+	return os.Rename(temporary, path)
+}
+
+func Load(path string) (*market.Dataset, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = file.Close() }()
+	var ds market.Dataset
+	if err := gob.NewDecoder(bufio.NewReaderSize(file, 1<<20)).Decode(&ds); err != nil {
+		return nil, fmt.Errorf("decode dataset: %w", err)
+	}
+	return &ds, ds.Validate()
+}

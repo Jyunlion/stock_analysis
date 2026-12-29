@@ -36,5 +36,6 @@ The owner's request covers the whole update, including the merge into `develop`,
 
 ## Special cases
 
-- **First install** (no `ai-workflow:core` block in `AGENTS.md`): skip steps 2, 3's comparison and 5. After step 4, fill in the Project block from the code, and move shared rules from an existing `CLAUDE.md` into `AGENTS.md`.
+- **First install** (no `ai-workflow:core` block in `AGENTS.md`): skip steps 2, 3's comparison and 5. After step 4, fill in the Project block from the code and the existing `AGENTS.md` without repeating what that file already says, and move shared rules from an existing `CLAUDE.md` into `AGENTS.md`.
+- **`doctor.sh` warns that the Project block is missing:** copy it from the kit's `template/AGENTS.md`, place it above the core block, and fill it in the same way.
 - **`.agents/.ai-workflow-version` is missing, `unknown` or not in the kit's history:** compare against the current `template/` instead, and treat any difference you cannot explain as a local edit.

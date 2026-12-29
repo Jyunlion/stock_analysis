@@ -9,10 +9,10 @@ Goal: agree on *what* and *how* before writing code, so the owner reviews a shor
 
 ## Steps
 
-1. **Clarify** — Restate the request in one or two sentences. Involved mode: if a decision only the owner can make is unclear (scope, UX, trade-off), ask now — at most 3 concise questions. Otherwise ask nothing; follow your recommendation for every open point, including major decisions, and record them. Only the always-ask items in `AGENTS.md` are never decided by you. Either way, list defaults as assumptions.
+1. **Clarify** — Restate the request in one or two sentences. Involved mode: if a decision only the owner can make is unclear (scope, UX, trade-off), ask now — at most 3 concise questions. Otherwise ask nothing; follow `docs/product.md` if it exists, and your recommendation for every other open point, including major decisions, and record them. Only the always-ask items in `AGENTS.md` are never decided by you. Either way, list defaults as assumptions.
 2. **Explore** — Read the code paths, tests and docs involved. Note existing patterns to follow. Do not modify code yet.
 3. **Tidy docs** — If `wf-docs` mode A has not run for this task yet, run it now. Docs-only edits are allowed here; record them in the plan's 「文件整理」 section.
-4. **Design and architecture** — If the task adds or reshapes any user interface (web, desktop, mobile, TUI, CLI output), run `wf-design`. If it adds a module or top-level directory, a table or schema change, an API surface or external service, or changes how parts depend on each other, run `wf-architecture`. Skip what does not apply.
+4. **Design and architecture** — If the task adds or reshapes any user interface (web, desktop, mobile, TUI, CLI output), run `wf-design`. If it adds a module, a top-level directory or a language, a table or schema change, an API surface or external service, or changes how parts depend on each other, run `wf-architecture`. Skip what does not apply.
 5. **Write the plan** to `docs/plans/YYYY-MM-DD-<short-kebab-slug>.md` in **Traditional Chinese (zh-TW, Taiwan usage)** using the template below. Keep file paths, identifiers and commands in their original form.
 6. **Involved mode — stop.** Summarize the plan in chat (zh-TW) and wait for explicit approval. Do not start implementing in the same turn.
    **Otherwise — continue.** Post a 3–5 line summary of the plan in chat, then start implementing.
