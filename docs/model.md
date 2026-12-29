@@ -105,3 +105,4 @@
 2. 台灣時間晚上 8 點後執行 `stockbt daily`。證交所擋下時約 2 小時後再試一次，最晚要在下一個交易日 9 點前完成；還是不行就讓那天的評分空著，不補。
 3. 備份：把 `data/paper/daily/` 複製到專案檔案的 `paper/daily/`，`scores/` 裡已經有的日期檔不覆蓋。新下載的原始資料存成 `data/stockbt-raw-YYYYMMDD.tar`。
 4. 把 `data/paper/daily/index.html` 發布到同一個私人網頁。正常時不通知擁有者。
+5. 每月 1～15 日再執行 `stockbt releases`，存下哪些公司已公布月營收（[原因](plans/2026-12-29-revenue-release-days.md)）。週五做完每週模擬交易後也要執行。頁面偶爾會拒絕連線，隔 30 分鐘再試一次，還是不行就空著。存在 `data/raw/revenue-release/`，複製到專案檔案的 `data/revenue-release/`。
