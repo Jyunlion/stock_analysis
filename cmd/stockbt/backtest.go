@@ -44,7 +44,7 @@ func periodFlags(flags *flag.FlagSet, start, end string) period {
 		start:   flags.String("from", start, "回測起始日期，例如 2023-01-01"),
 		end:     flags.String("to", end, "回測結束日期，例如 2023-12-31"),
 		cash:    cashFlag(flags, "起始資金（元）。資金越少，買零股的比例越高"),
-		oddLot:  flags.Float64("odd-lot-cost", 0, "零股比整張多付的價差比例，0.002 表示買賣各 0.2%。只算不足 1,000 股的部分"),
+		oddLot:  flags.Float64("odd-lot-cost", 0, "零股比整張多付的價差比例，0.002 表示買賣各 0.2%"),
 	}
 }
 
@@ -112,13 +112,13 @@ func runBacktest(args []string) error {
 	modelFile := flags.String("models", defaultModels, "模型檔")
 	marketAware := flags.Bool("market-aware", false, marketAwareUsage+"，並和 -models 的現行版比較")
 	selection := modelSelection{file: modelFile}
-	selection.year = flags.Int("model-year", 0, "進階：整段期間都用這一年的模型，0 表示每年用各自的模型。用來檢驗訓練資料以外的年份")
+	selection.year = flags.Int("model-year", 0, "進階：整段期間都用這一年的模型，0 表示每年用各自的模型")
 	selection.seedGroup = flags.Int("seed-group", 0, "進階：只用第幾組種子（每組 5 個），0 表示全部")
-	exposure := flags.Float64("exposure", 0.8, "買進模型選股的資金比重，大於 0 且不超過 1，0.8 表示 80%（只用於 model 與 rule）")
+	exposure := flags.Float64("exposure", 0.8, "買進模型選股的資金比重，0.8 表示 80%（只用於 model 與 rule）")
 	core := flags.Float64("core", 0.2, "用閒置現金持有 0050 的比重上限，0 表示保留現金（只用於 model 與 rule）")
 	trendFilter := flags.Bool("trend-filter", true, "0050 跌破 200 日均線時持股減半（只用於 model 與 rule）")
 	industryCap := flags.Int("industry-cap", 0, "進階：新買進時同一產業最多持有幾檔，0 表示不限（只用於 model 與 rule）")
-	tranches := flags.Int("tranches", 1, "進階：把資金分成幾份輪流換股，1 表示每週一次全部換，5 表示每天換五分之一（只用於 model 與 rule）")
+	tranches := flags.Int("tranches", 1, "進階：把資金分成幾份輪流換股，5 表示每天換五分之一（只用於 model 與 rule）")
 	unseal := flags.Bool("unseal", false, "解除封存期間。已在 2026-12-26 用過一次，不要再用來調整策略")
 	if err := parseFlags(flags, args); err != nil {
 		return err

@@ -16,12 +16,12 @@ import (
 const (
 	firstJudgementMonths = 12
 	finalJudgementMonths = 24
-	passedOutcome        = "符合全部條件，可以考慮採用。仍然不代表可以投入真錢"
-	judgementPlan        = "會判斷一到兩次：依歷史推算，就算做法真的有效，一年就全部符合條件的機會也只有一半左右，所以第一年沒過會再看滿兩年"
-	anchoredTitle        = "觀察中的做法：大公司照市值比重買，其餘平均買 30 檔（用新版模型選股，不是正式紀錄，請不要照著買）"
+	passedOutcome        = "符合全部條件，可以考慮採用，但不代表可以投入真錢"
+	judgementPlan        = "第一年沒過會再看滿兩年，因為做法就算真的有效，一年就全部符合條件的機會也只有一半左右"
+	anchoredTitle        = "觀察中的做法，不要照著買：大公司照市值比重買，其餘平均買 30 檔（用新版模型選股）"
 	anchoredMeaning      = "市值前 50 大裡占比超過 5% 的公司照比重持有，避免台積電這類大公司獨強時落後。整體漲跌幅度超過 0050 的 0.9 倍時，等比例少買"
-	insuredLabel         = "有大空頭保險（0050 跌破 200 日均線，而且均線也在下降時，最多投入一半；沒投入的錢放美元短期公債 ETF，因為台股大跌時台幣多半也貶值）"
-	insuredHistory       = "2005～2024 年分成五段，每段都贏 0050 而且回撤較小。但規則是看過這些資料才定的，成績偏樂觀；2025～2026 年刻意沒有看，要用新資料再檢驗"
+	insuredLabel         = "有大空頭保險：最多投入一半，沒投入的錢放美元短期公債 ETF，因為台股大跌時台幣多半也貶值"
+	insuredHistory       = "2005～2024 年分成五段，每段都贏 0050 而且回撤較小。但規則是看過這些資料才定的，偏樂觀；2025～2026 年刻意沒有看"
 	plainLabel           = "沒有保險，沒投入的錢留現金"
 	plainHistory         = "同樣五段過四段，2005～2008 年最大回撤約 58%，比 0050 的 56% 差"
 )
@@ -94,7 +94,7 @@ func (o observation) judgement() string {
 	final := market.DateOf(start.AddDate(0, finalJudgementMonths, 0))
 	conditions := "條件：" + observationRule
 	if today < first {
-		return fmt.Sprintf("到 %s 滿 %d 個月後判斷，沒過再到 %s 判斷最後一次，結果會寫在這裡。條件已先定好，中途不改：%s", first, firstJudgementMonths, final, observationRule)
+		return fmt.Sprintf("到 %s 滿 %d 個月後判斷，沒過再到 %s 判斷最後一次，條件中途不改：%s", first, firstJudgementMonths, final, observationRule)
 	}
 	reasons := o.failuresOn(first)
 	if len(reasons) == 0 {
@@ -143,7 +143,7 @@ func describeAnchored(ds *market.Dataset, targets map[string]float64) string {
 
 func describeInsurance(multiplier float64) string {
 	if multiplier < 1 {
-		return "大空頭保險現在有啟動：0050 跌破 200 日均線，而且均線也在下降，所以股票最多投入一半"
+		return "大空頭保險現在有啟動：0050 跌破 200 日均線，均線也在下降，所以股票最多投入一半"
 	}
-	return "大空頭保險現在沒有啟動：要 0050 跌破 200 日均線、均線也在下降才啟動。正式模擬只看有沒有跌破，所以兩邊的投入比重可能不同"
+	return "大空頭保險現在沒有啟動：要 0050 跌破 200 日均線、均線也在下降才啟動。正式模擬只看有沒有跌破，所以投入比重可能不同"
 }

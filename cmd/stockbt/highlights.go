@@ -79,7 +79,7 @@ func weekSummary(result, baseline backtest.Result) string {
 	if total.MaxDrawdown > referenceTotal.MaxDrawdown {
 		fall = "比 0050 差"
 	} else if cash := 1 - investedShare(result); cash >= cashHeavyShare {
-		fall += fmt.Sprintf("。但模擬現在有 %.0f%% 是現金，本來就跌得較少，不代表選的股票比較穩", cash*100)
+		fall += fmt.Sprintf("。但模擬有 %.0f%% 是現金，本來就跌得較少，不代表選股比較穩", cash*100)
 	}
 	return fmt.Sprintf("開始到現在%s\n- 這週：%s\n- 正常嗎：%s\n- 最大回撤（從最高點跌下來的幅度）：模擬 %.2f%%，0050 %.2f%%，%s",
 		versus(total.TotalReturn, referenceTotal.TotalReturn), versus(mine, reference), usualSummary(result, baseline), total.MaxDrawdown*100, referenceTotal.MaxDrawdown*100, fall)
@@ -108,7 +108,7 @@ func usualSummary(result, baseline backtest.Result) string {
 	outcome := "在常見範圍內，照常模擬就好"
 	switch {
 	case gap < usual.low:
-		outcome = "比常見範圍差，歷史上約十次才有一次。模擬不花錢，可以繼續觀察"
+		outcome = "比常見範圍差，歷史上約十次才有一次，可以繼續觀察"
 	case gap > usual.high:
 		outcome = "比常見範圍好，多半是運氣，不代表之後也會這樣"
 	}
@@ -143,11 +143,11 @@ func orderTitle(result backtest.Result, orders []order) string {
 func orderTiming(result backtest.Result) string {
 	switch {
 	case len(result.Curve) == 1:
-		return "今天是模擬交易第一天，下一個交易日就會照這份清單買進"
+		return "模擬交易第一天，下一個交易日會照這份清單買進"
 	case weekUnfinished(result.Curve[len(result.Curve)-1].Date):
-		return "這週還沒結束，先不成交；如果臨時休市到週末，才會照這份成交"
+		return "這週還沒結束，先不成交，除非臨時休市到週末"
 	}
-	return "今天是這週最後一個交易日，下一個交易日會照這份清單成交"
+	return "下一個交易日會照這份清單成交"
 }
 
 func actionSummary(result backtest.Result, orders []order) string {
@@ -164,7 +164,7 @@ func actionSummary(result backtest.Result, orders []order) string {
 			sells++
 		}
 	}
-	return fmt.Sprintf("下一個交易日模擬賣出 %d 檔、買進 %d 檔，請看下面的「買賣清單」。程式會自動記帳，下次執行前不用做任何事", sells, len(orders)-sells)
+	return fmt.Sprintf("下一個交易日模擬賣出 %d 檔、買進 %d 檔，見下面的「買賣清單」。程式會自動記帳，不用做任何事", sells, len(orders)-sells)
 }
 
 func investedShare(result backtest.Result) float64 {
@@ -177,14 +177,14 @@ func exposureSummary(targets map[string]float64, current float64, weakMarket boo
 		invested += weight
 	}
 	if weakMarket {
-		return fmt.Sprintf("目標約 %.0f%%，目前 %.0f%%，其餘留現金。0050 低於 200 日均線，代表大盤轉弱，所以自動減半；站回均線後，換股日會加回來", invested*100, current*100)
+		return fmt.Sprintf("目標約 %.0f%%，目前 %.0f%%，其餘留現金。0050 低於 200 日均線（大盤轉弱），所以自動減半，站回後的換股日會加回來", invested*100, current*100)
 	}
-	return fmt.Sprintf("目標約 %.0f%%，目前 %.0f%%。0050 在 200 日均線之上，不減碼；跌破時會自動減半", invested*100, current*100)
+	return fmt.Sprintf("目標約 %.0f%%，目前 %.0f%%。0050 在 200 日均線之上，不減碼", invested*100, current*100)
 }
 
 func printHighlights(out io.Writer, result backtest.Result, week, exposure string, orders []order) {
 	run := dayWithWeekday(nextRun(result.Curve[len(result.Curve)-1].Date))
-	_, _ = fmt.Fprintf(out, "\n這週重點\n- 輸贏：%s\n- 動作：%s\n- 投入比重：%s\n- 真錢：%s\n- 下次：%s晚上 %d 點後執行 bin/stockbt weekly，那是該週最後一個交易日。如果當天臨時休市，一樣在當晚執行就好\n\n",
+	_, _ = fmt.Fprintf(out, "\n這週重點\n- 輸贏：%s\n- 動作：%s\n- 投入比重：%s\n- 真錢：%s\n- 下次：%s晚上 %d 點後執行 bin/stockbt weekly（該週最後一個交易日，臨時休市也照樣執行）\n\n",
 		week, actionSummary(result, orders), exposure, realMoneyAdvice, run, completeHour-12)
 }
 
@@ -197,5 +197,5 @@ func printCosts(out io.Writer, ds *market.Dataset, result backtest.Result, costs
 	for _, fill := range result.Fills {
 		fees += fill.Fees
 	}
-	_, _ = fmt.Fprintf(out, "\n交易成本：到目前共 %.0f 元，已從模擬資產扣除。其中手續費與證交稅 %.0f 元，其餘是滑價，也就是假設成交價比開盤價差一點\n如果現在全部賣出，還要約 %.0f 元手續費與證交稅，尚未扣除\n", result.Costs, fees, exit)
+	_, _ = fmt.Fprintf(out, "\n交易成本：到目前共 %.0f 元，已扣除。其中手續費與證交稅 %.0f 元，其餘是滑價（成交價比開盤價差的部分）\n如果現在全部賣出，還要約 %.0f 元手續費與證交稅，尚未扣除\n", result.Costs, fees, exit)
 }

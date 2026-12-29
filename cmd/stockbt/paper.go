@@ -39,9 +39,9 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	flags := flag.NewFlagSet("paper", flag.ContinueOnError)
 	dataset := flags.String("data", defaultDataset, "資料檔")
 	modelFile := flags.String("models", defaultModels, "模型檔")
-	marketAwareFile := flags.String("market-aware-models", defaultMarketAwareModels, "看得到市況的新版模型檔，只用來並列觀察")
+	marketAwareFile := flags.String("market-aware-models", defaultMarketAwareModels, "新版模型檔，只用來並列觀察")
 	startText := flags.String("from", paperFrom.String(), "模擬交易的起始日期")
-	all := flags.Bool("all", false, "列出開始以來每一週的對照與每一筆成交，不只最近的")
+	all := flags.Bool("all", false, "列出每一週的對照與每一筆成交，不只最近的")
 	if err := parseFlags(flags, args); err != nil {
 		return 0, err
 	}
@@ -85,7 +85,7 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	config.PreviewNext = false
 	write("模擬交易 %s ～ %s，模型只用 %d 年以前的資料訓練\n", start, latest, year)
 	if start != paperFrom {
-		write("注意：這是從 %s 才開始的另一次試算，不是 %s 起的正式紀錄，請不要用來挑成績好看的起始日\n", start, paperFrom)
+		write("注意：這是從 %s 才開始的另一次試算，不是 %s 起的正式紀錄\n", start, paperFrom)
 	}
 	newer, err := runNewer(ds, *marketAwareFile, config)
 	if err != nil {
@@ -134,13 +134,13 @@ func printTrial(out io.Writer, result, baseline backtest.Result, newer *newerRun
 	write("模擬資產：%.0f 元（%+.2f%%）　0050 同期：%+.2f%%\n", last.Equity, mine.TotalReturn*100, reference.TotalReturn*100)
 	write("最大回撤：%.2f%%　0050 同期：%.2f%%\n", mine.MaxDrawdown*100, reference.MaxDrawdown*100)
 	if end := market.DateOf(first.Time().AddDate(0, trialMonths, 0)); last.Date < end {
-		write("試跑進度：至少要到 %s 才滿 %d 個月。主要用來確認流程與成交是否正常，輸贏多半是運氣\n", end, trialMonths)
+		write("試跑進度：至少要到 %s 才滿 %d 個月，只用來確認流程與成交是否正常，輸贏多半是運氣\n", end, trialMonths)
 	} else {
 		write("試跑進度：已滿 %d 個月\n", trialMonths)
 	}
 	printWeeks(out, result, baseline, newer, all)
 	if newer != nil {
-		write("\n其他觀察中的做法，在報告後面的「%s」\n", standingsTitle)
+		write("\n觀察中的做法見後面的「%s」\n", standingsTitle)
 	}
 }
 

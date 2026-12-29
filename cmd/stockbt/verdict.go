@@ -20,7 +20,7 @@ const (
 	marketAwareOutcome = "重要：新版模型只在歷史資料上過關，還沒有用新資料驗證，所以不建議投入真錢\n" +
 		"- 2009-01～2012-04：過關，年化約 26.3%，0050 是 16.7%；最大回撤約 22.7%，0050 是 23.0%，只差一點（換股日錯開 5 種的平均）\n" +
 		"- 2022～2024 年沒看過的上櫃股票：沒過關，年化 8.3%，0050 是 13.6%（只當旁證，實際只買上市股票）\n" +
-		"- 2025 年以後：刻意不看。看過再調整就不能當檢驗，所以改用 2026-12-28 起的每週報告判斷"
+		"- 2025 年以後：刻意不看，改用 2026-12-28 起的每週報告判斷"
 )
 
 func unseenNote(models *model.WalkForward) string {
@@ -90,7 +90,7 @@ func printVerdict(out io.Writer, result, baseline backtest.Result) {
 		write("- 只贏不到 1 個百分點，幾乎打平，換個起始日就可能反過來\n")
 	}
 	if mine.Sharpe < reference.Sharpe {
-		write("- 每承受一單位波動換到的報酬（Sharpe）是 %.2f，低於 0050 的 %.2f，以承受的波動來看並不划算\n", mine.Sharpe, reference.Sharpe)
+		write("- 每承受一單位波動換到的報酬（Sharpe）是 %.2f，低於 0050 的 %.2f\n", mine.Sharpe, reference.Sharpe)
 	}
 	if len(lost) > 0 {
 		write("- %d 個年度中有 %d 個輸給 0050：%s\n", len(years), len(lost), strings.Join(lost, "、"))
@@ -99,7 +99,7 @@ func printVerdict(out io.Writer, result, baseline backtest.Result) {
 		write("- 只看最後 %d 年：年化 %.1f%%，0050 是 %.1f%%，%s\n", recentYears, a.CAGR*100, b.CAGR*100, verdictOf(a, b))
 	}
 	if !recentKnown {
-		write("- 這次從 %s 才開始買進，持股和更早開始的回測不同，所以同一段期間的數字會有出入\n", result.Curve[0].Date)
+		write("- 這次從 %s 才開始買進，和更早開始的回測在同一段期間的數字會有出入\n", result.Curve[0].Date)
 	}
 	oneYear, known := backtest.OddsOfBeating(result, baseline, 1)
 	if known {

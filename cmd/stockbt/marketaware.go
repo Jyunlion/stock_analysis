@@ -19,15 +19,15 @@ import (
 
 const (
 	marketAwareMonths = 12
-	marketAwareTitle  = "觀察中的做法：看得到市況的新版模型（和現行版並列比較，不是正式紀錄，請不要照著買）"
+	marketAwareTitle  = "觀察中的做法，不要照著買：看得到市況的新版模型"
 	marketAwareRule   = "選股能力要大於 0 而且高於現行版，報酬也要贏過現行版"
-	realMoneyRule     = "回撤不在換版條件裡，因為兩版投入多少比重的規則相同。換版不代表可以投入真錢。投入真錢仍要另外達到過關標準：報酬贏過 0050，而且最大回撤不比 0050 差"
+	realMoneyRule     = "兩版投入多少比重的規則相同，所以條件不看回撤。換版不代表可以投入真錢，那仍要報酬贏過 0050，而且最大回撤不比 0050 差"
 	earlyWeeks        = 26
 	failingWeeks      = 50
 	statePicks        = 10
 	noticeableShift   = 0.05
 	shownTraits       = 3
-	failingNotice     = "累計約一年仍小於 0。歷史上幾乎沒發生過，模型可能已經失效"
+	failingNotice     = "累計約一年仍小於 0，歷史上幾乎沒發生過，模型可能已經失效"
 	marketAwareUsage  = "改用看得到市況的新版模型（" + defaultMarketAwareModels + "）"
 )
 
@@ -83,7 +83,7 @@ func printMarketAware(out io.Writer, ds *market.Dataset, newer *newerRun, config
 	}
 	if mine.Next != nil {
 		write("新版的目標持股：%s\n", compareTargets(ds, mine.Next, current.Next))
-		write("市況只影響挑哪些股票。買多少和現行版一樣，只在 0050 跌破 200 日均線時減半\n")
+		write("市況只影響挑哪些股票，買多少的規則和現行版一樣\n")
 	}
 	write("%s\n%s\n", judgement(newer.version, official), realMoneyRule)
 	return nil
@@ -114,7 +114,7 @@ func (v version) averageSkill() float64 {
 
 func printSkill(out io.Writer, official version, newer *version) {
 	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
-	write("選股能力：每週前 %d 名在之後 %d 個交易日，平均比全部候選股票多賺多少。比較不受只買 10 檔的運氣影響\n", model.SelectionDepth, model.SelectionDays)
+	write("選股能力：每週前 %d 名在之後 %d 個交易日，平均比全部候選股票多賺多少\n", model.SelectionDepth, model.SelectionDays)
 	if len(official.skill) == 0 {
 		write("  還沒有結果，要等第一個換股日之後 %d 個交易日\n", model.SelectionDays+1)
 		return
@@ -125,7 +125,7 @@ func printSkill(out io.Writer, official version, newer *version) {
 	}
 	write("（2012～2024 年是現行版 +0.95%%、新版 +1.4%%）\n")
 	if len(official.skill) < earlyWeeks {
-		write("  只累計 %d 週，正負多半是運氣，還不能判斷模型好壞，也看不出哪一版較好\n", len(official.skill))
+		write("  只累計 %d 週，正負多半是運氣，還不能判斷\n", len(official.skill))
 	}
 	if len(official.skill) >= failingWeeks {
 		if official.averageSkill() < 0 {
@@ -140,7 +140,7 @@ func printSkill(out io.Writer, official version, newer *version) {
 func judgement(newer, official version) string {
 	day := market.DateOf(newer.result.Curve[0].Date.Time().AddDate(0, marketAwareMonths, 0))
 	if newer.result.Curve[len(newer.result.Curve)-1].Date < day {
-		return fmt.Sprintf("到 %s 滿 %d 個月後判斷一次，結果會寫在這裡。換成新版的條件已先定好，中途不改：%s。不符合就維持現行版", day, marketAwareMonths, marketAwareRule)
+		return fmt.Sprintf("到 %s 滿 %d 個月後判斷一次要不要換成新版，條件中途不改：%s", day, marketAwareMonths, marketAwareRule)
 	}
 	newer, official = newer.until(day), official.until(day)
 	var reasons []string
@@ -251,7 +251,7 @@ func describeEffect(effect model.StateEffect) string {
 			names = append(names, name[1])
 		}
 	}
-	text := "市況的影響（新版自己比，和現行版無關）：如果把市況當成普通，新版評分的前 " + fmt.Sprint(effect.Picks) + " 名"
+	text := "市況的影響（新版自己比）：如果把市況當成普通，新版評分的前 " + fmt.Sprint(effect.Picks) + " 名"
 	if effect.Changed == 0 {
 		text += "還是一樣"
 	} else {

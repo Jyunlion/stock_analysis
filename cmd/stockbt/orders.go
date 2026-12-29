@@ -89,7 +89,7 @@ func printOrders(out io.Writer, ds *market.Dataset, orders []order, keepRank int
 		units := math.Abs(item.units)
 		write("  %s %s %s　約 %.0f 股　參考價 %.2f　約 %.0f 元%s\n", side, item.code, ds.Instruments[item.code].Name, units, item.price, units*item.price, haltedMark(ds, item.code))
 	}
-	write("  和目標差不到資產 %.0f%% 的股票不調整。實際成交時現金不夠，會少買幾股\n", minTradeRate*100)
+	write("  和目標差不到資產 %.0f%% 的股票不調整。現金不夠時會少買幾股\n", minTradeRate*100)
 }
 
 func printUnfilled(out io.Writer, ds *market.Dataset, result backtest.Result) {
@@ -111,5 +111,5 @@ func printUnfilled(out io.Writer, ds *market.Dataset, result backtest.Result) {
 		}
 		write("  %s %s %s %s　%s\n", item.Date, side, item.Code, ds.Instruments[item.Code].Name, reason)
 	}
-	write("  沒買到的錢先留著，下次換股日再依最新名次決定。要全部賣出的，之後每個交易日開盤都會再試\n")
+	write("  沒買到的下次換股日再依最新名次決定；要全部賣出的，每個交易日開盤都會再試\n")
 }

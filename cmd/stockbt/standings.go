@@ -10,7 +10,7 @@ import (
 
 const (
 	standingsTitle = "全部做法比較"
-	standingsNote  = "只有現行版是正式紀錄，其他都在觀察，不要照報酬最高的買：時間還短，名次多半是運氣。投入股票的比重越低，回撤通常越小，所以回撤要和比重一起看"
+	standingsNote  = "只有現行版是正式紀錄。不要照報酬最高的買：時間還短，名次多半是運氣。投入比重越低，回撤通常越小，兩者要一起看"
 )
 
 type standing struct {
