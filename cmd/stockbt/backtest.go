@@ -49,6 +49,9 @@ func periodFlags(flags *flag.FlagSet, start, end string) period {
 }
 
 func (p period) checkSeal(unseal bool) error {
+	if start, err := parseDate(*p.start); err == nil && checkSeal(start, unseal) != nil {
+		return checkSeal(start, unseal)
+	}
 	_, end, err := parseRange(*p.start, *p.end)
 	if err != nil {
 		return err
@@ -289,7 +292,7 @@ func covering(models *model.WalkForward, config backtest.Config) (*model.WalkFor
 
 func checkSeal(end market.Date, unseal bool) error {
 	if end >= sealedFrom && !unseal {
-		return fmt.Errorf("%s 起的資料封存中，已檢驗過一次（沒有過關），不再用來測試，請把 -to 改成更早的日期", sealedFrom)
+		return fmt.Errorf("%s 起的資料封存中，已檢驗過一次（沒有過關），不再用來測試，請改成更早的日期", sealedFrom)
 	}
 	return nil
 }

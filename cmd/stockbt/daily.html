@@ -45,6 +45,7 @@ tfoot td{font-weight:700}
 <header>
 <h1>{{.Headline}}</h1>
 <p>算到 {{.Day}}收盤，{{.Updated}} 更新。虛擬資金，沒有真的下單。</p>
+{{if .Start}}<p>{{.Start}}</p>{{end}}
 {{if .Late}}<p class="late">{{.Late}}</p>{{end}}
 <dl>{{range .Figures}}<div><dt>{{.Label}}</dt><dd class="big {{.Sign}}">{{.Value}}</dd><dd>{{.Detail}}</dd></div>{{end}}</dl>
 </header>
@@ -56,8 +57,8 @@ tfoot td{font-weight:700}
 </section>
 <section>
 <h2>換股日的運氣有多大</h2>
-<p>規則、資金和正式模擬相同，只差每週哪一天換股。五組差很多，代表成績受換股日影響大。</p>
-<table><thead><tr><th>做法</th><th>報酬</th><th>最大回撤</th><th>下次換股</th></tr></thead>
+<p>規則、資金和正式模擬相同，只差每週哪一天換股。五組差很多，代表成績受換股日影響大。程式自動模擬，你不用做任何事。</p>
+<table><thead><tr><th>做法</th><th>報酬</th><th>最大回撤</th><th>下次成交</th></tr></thead>
 <tbody>{{range .Groups}}<tr><td>{{.Name}}</td><td class="{{.Sign}}">{{.Return}}</td><td>{{.Drawdown}}</td><td>{{.Next}}</td></tr>{{end}}</tbody>
 <tfoot><tr><td>{{.Average.Name}}</td><td class="{{.Average.Sign}}">{{.Average.Return}}</td><td>{{.Average.Drawdown}}</td><td></td></tr></tfoot></table>
 </section>

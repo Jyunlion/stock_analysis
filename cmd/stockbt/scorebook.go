@@ -48,8 +48,12 @@ type scoreSource struct {
 	year       int
 }
 
+func nextTradingDay(day market.Date) market.Date {
+	return market.DateOf(nearestTradingDay(market.DateOf(day.Time().AddDate(0, 0, 1)), 1))
+}
+
 func nextOpen(day market.Date) time.Time {
-	next := nearestTradingDay(market.DateOf(day.Time().AddDate(0, 0, 1)), 1)
+	next := nextTradingDay(day).Time()
 	return time.Date(next.Year(), next.Month(), next.Day(), marketOpenHour, 0, 0, 0, taipei)
 }
 
@@ -68,7 +72,7 @@ func (b scorebook) save(ds *market.Dataset, sources []scoreSource, now time.Time
 		return fmt.Sprintf("%s 的評分之前已存檔，不覆蓋", day), nil
 	}
 	if !now.Before(nextOpen(day)) {
-		return fmt.Sprintf("%s 的評分沒有存檔：下一個交易日已經開盤，事後補的不算事前評分", day), nil
+		return fmt.Sprintf("%s 的評分沒有存檔：下一個交易日已經開盤，事後補的不算事前評分。不用補救，每天晚上 8 點後執行就會存", day), nil
 	}
 	rows, candidates := [][]string{scoreHeader}, 0
 	fingerprints := map[string]string{}

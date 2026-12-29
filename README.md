@@ -63,7 +63,7 @@ bin/stockbt daily -no-update   # 剛執行過 weekly 時用，不重新下載
 bin/stockbt releases           # 每月 1～15 日執行，存下當天已公布月營收的公司
 ```
 
-用瀏覽器打開 `data/paper/daily/index.html`，就能看到目前損益、週一到週五五種換股日的對照，以及模型評分準不準。正式成績仍以每週報告為準，`daily` 不會改到它。
+用瀏覽器打開 `data/paper/daily/index.html`，就能看到目前損益、週一到週五五種換股日的對照，以及模型評分準不準。正式成績仍以每週報告為準；`daily` 不會改到它，不執行也沒關係。
 
 每次也會把模型對全部候選股票的評分存進 `data/paper/daily/scores/`。評分只能在下一個交易日 9 點開盤前存，過了就不補，存過的不覆蓋；檔案被改過時程式會停下來。證交所擋下連線時不改用 FinMind，晚點再執行一次即可。
 
