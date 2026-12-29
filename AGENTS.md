@@ -34,6 +34,7 @@ If a field below is still a placeholder, infer it from the repo (package.json, M
 - "Do not retest seen history" limits tuning and picking winners; it never means stop researching. Where `wf-autopilot` and the round definition in `docs/autopilot.md` differ, the latter wins.
 - Judge changes over several seeds (`stockbt robustness`, `train -seed`), never on one lucky run.
 - Pass rule: after costs, beat the 0050 total return with a max drawdown no worse than 0050. Never loosen it.
+- Write each research result once: one row in `docs/experiments.md`, full conditions and numbers in its plan. List a plan in `docs/plans/README.md` only if `experiments.md` does not link to it.
 - Exchange sites block fast clients: keep the default `fetch` interval and never run several downloads against one site.
 - Involvement default: autonomous <!-- autonomous | involved -->
 <!-- ai-workflow:project:end -->
