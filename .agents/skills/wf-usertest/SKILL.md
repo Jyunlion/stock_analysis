@@ -21,7 +21,7 @@ Two roles:
 
 ## Steps
 
-1. **Personas.** Read `docs/user-feedback.md`. If it has no personas, derive 2–4 from the product vision (`docs/autopilot.md` 產品願景 or `README.md`): role-based name (e.g. 「第一次使用的小店老闆」), goals, tech comfort, context (device, time pressure, environment), what frustrates them. Always include one first-time, low-tech user. Pick the persona least recently used.
+1. **Personas.** Read `docs/user-feedback.md`. If it has no personas, derive 2–4 from `docs/product.md` (or `README.md` if it is missing): role-based name (e.g. 「第一次使用的小店老闆」), goals, tech comfort, context (device, time pressure, environment), what frustrates them. Always include one first-time, low-tech user. Pick the persona least recently used.
 2. **Start the app** from the latest `develop` (or use staging) with test data. Never production, real payments, real emails or messages, or real credentials (always-ask items in `AGENTS.md`).
 3. **User session.** The User picks 2–4 realistic goals for this persona (things they would want to get done, not a feature checklist) and pursues each end to end:
    - web and desktop UI: drive a real browser (e.g. Playwright) and look at screenshots; check a phone-size viewport too;
@@ -32,10 +32,11 @@ Two roles:
 4. **Feedback.** The User returns findings, each with: type (錯誤／卡住／困惑／想要／喜歡), where, what happened in first person, severity (阻擋／嚴重／輕微), and steps to reproduce.
 5. **Discussion.** The product owner answers every finding, checking it against the UX rules in `docs/design.md` (a finding that contradicts a rule means the build or the rule must change; record which):
    - 採納 — becomes a requirement (Autopilot: add it to the requirement list with a category; otherwise list it for the owner or plan it). Anything that blocks a core goal, or lets a first-time user finish it in a graphical UI only by reading help, is always accepted. For 困惑 findings, the requirement changes the hierarchy, signifiers, naming, layout or flow first; added explanatory text is the last resort.
-   - 不採納 — with the reason (outside the vision, conflicts with another persona, cost too high).
+   - 提案 — worthwhile but outside `docs/product.md`: in Autopilot, add it under 「提案（未實作）」 in `docs/autopilot.md`; otherwise list it for the owner. Never reject a finding just because it does not fit the direction.
+   - 不採納 — with the reason (conflicts with another persona, too little value for its cost).
    - 需要釐清 — ask the User a follow-up question.
    If `develop` has moved since the tested commit, re-check a finding on the latest `develop` before deciding; drop it if it is already fixed.
-   The User may answer each reply once: agree, or push back with a concrete scenario. The product owner then decides. At most two exchanges per finding. The User may also propose ideas; the product owner treats them like any other finding.
+   The User may answer each reply once: agree, or push back with a concrete scenario. The product owner then decides. At most two exchanges per finding. The User may also propose ideas, including a very different product; the product owner treats them like any other finding.
 6. **Record** a new round at the top of `docs/user-feedback.md` (template below). Ship it: in Autopilot, the coordinating session commits it directly to `develop` with its bookkeeping; otherwise `wf-ship` on branch `docs/user-test-feedback`. Do not commit screenshots.
 7. **Report** in 3–5 zh-TW lines: persona, the most important findings, and what was accepted.
 
@@ -57,7 +58,7 @@ Two roles:
 
 | # | 類型 | 位置 | 使用者說 | 嚴重度 | 結論 | 需求／PR |
 |---|------|------|---------|--------|------|----------|
-| 1 | 卡住 | 結帳頁 | 「我找不到…」 | 嚴重 | 採納 | #12 |
+| 1 | 卡住 | 結帳頁 | 「我找不到…」 | 嚴重 | 採納／提案／不採納 | #12 |
 
 ### 討論
 - #2：產品負責人：不採納，因為…；使用者：「如果…」；結論：…

@@ -44,7 +44,9 @@ Single source of truth for all AI coding agents; `CLAUDE.md` and `.gemini/settin
 
 Default is **Autonomous (全授權)**. Do not ask the owner which mode to use.
 
-- **Autonomous:** develop, open PRs and merge into `develop` on your own judgment. Never ask except for the items below. Follow your own recommendation on every other decision; record major ones (business rules with several valid readings, scope changes, breaking public contracts, new dependencies of note) under 「重大決策（已照建議處理）」 in the briefing and PR.
+**Kickoff:** every new project (no application code and no `docs/product.md` yet) starts by asking the owner about its direction, once and in every mode, before any design or code (`wf-kickoff`). The answers are in `docs/product.md`; follow them and do not ask about direction again unless the owner brings it up.
+
+- **Autonomous:** develop, open PRs and merge into `develop` on your own judgment. After the kickoff, never ask except for the items below. Follow your own recommendation on every other decision; record major ones (business rules with several valid readings, scope changes, breaking public contracts, new dependencies of note) under 「重大決策（已照建議處理）」 in the briefing and PR.
 - **Involved (參與):** only when the owner asks (e.g. 「我要看計畫」「參與模式」) or the Project section sets `Involvement default: involved`. Stop for approval after the plan and after the briefing, and ask about major decisions all at once, each with your recommended answer.
 - **Autopilot (自主開發):** starts only when the owner says 「開始自主開發」, optionally with a priority direction, and runs until they ask to stop. You invent requirements and ship continuously. Use the `wf-autopilot` skill.
 
@@ -60,7 +62,7 @@ Everything else needs no approval. When rules conflict with a need, prefer a com
 
 ## Workflow
 
-Default loop for any non-trivial change: **Explore → Tidy docs → Plan → Implement → Verify → Review → Sync docs → Explain → Ship**. A typo-sized fix skips Tidy docs, Plan, Review and Explain, but never the Sync docs assessment. Run each step's skill (`.agents/skills/<name>/SKILL.md`) without being asked.
+Default loop for any non-trivial change: **Explore → Tidy docs → Plan → Implement → Verify → Review → Sync docs → Explain → Ship**. A typo-sized fix skips Tidy docs, Plan, Review and Explain, but never the Sync docs assessment. Run each step's skill without being asked; if your tool does not load it, read `.agents/skills/<name>/SKILL.md`.
 
 1. **Explore** — read the relevant code, tests and docs first. Do not guess at APIs; open the file.
 2. **Tidy docs** — `wf-docs` mode A: verify and condense the docs the task relies on.

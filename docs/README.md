@@ -5,6 +5,7 @@
 | 文件 | 用途 |
 |------|------|
 | [status.md](status.md) | 目前進度、結論、檢驗規則、各工作該讀的文件 |
+| [product.md](product.md) | 擁有者確認過的產品方向：目標、範圍、不要做的事 |
 | [autopilot.md](autopilot.md) | 自主開發的規則、待研究清單、排程、重大決策 |
 | [experiments.md](experiments.md) | 試過的做法，一列一種，用搜尋 |
 | [model.md](model.md) | 選股模型的做法、成績、可信度與模擬交易步驟 |
