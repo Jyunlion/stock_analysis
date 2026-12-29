@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>模擬交易每日損益</title>
+<meta name="claude:search" content="台股模型模擬交易的每日損益頁面。上方是模擬資產、報酬與最大回撤，並和 0050 比較，下面有走勢圖、週一到週五五組換股日的對照、目前持股賺賠，以及模型評分準不準。每個交易日晚上更新，全部是虛擬資金。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700&family=Outfit:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#e8f0f8);--soft:light-dark(#4d5f75,#a3b4c7);--line:light-dark(#d5e0ea,#26384d);--band:light-dark(#4fb3e8,#14507a);--on:light-dark(#10223a,#fff);--index:light-dark(#c24e00,#ff9a4d);--range:light-dark(#bfe3f7,#1d4566);--up:light-dark(#c8141e,#ff7b7b);--down:light-dark(#0a7a3d,#58cf8b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+header,main>section,footer{padding:28px max(5vw,16px)}
+header{background:var(--band);color:var(--on)}
+header>*,section>*,footer>*{max-width:1080px;margin-inline:auto}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.2;text-wrap:balance;word-break:auto-phrase;margin-block:0 4px}
+h2{font-size:22px;line-height:1.3;margin-block:0 4px}
+p{margin-block:0 12px;max-width:1080px}
+section p,footer{color:var(--soft)}
+section+section{border-top:1px solid var(--line)}
+.late{font-weight:700}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-block:20px 0}
+dt{font-size:14px}dd{margin:0}
+.big{font:600 28px/1.3 Outfit,"Noto Sans TC",sans-serif;white-space:nowrap}
+.up{color:var(--up)}.down{color:var(--down)}
+header .up,header .down{color:inherit}
+svg{display:block;width:100%;height:300px}
+svg text{font-size:13px;fill:var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px}
+.key i{display:inline-block;width:20px;height:4px;margin-right:6px;vertical-align:middle;background:var(--c)}
+.key .area{height:12px}
+table+p{margin-top:16px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:10px 6px;text-align:right;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}
+.wrap td:last-child{white-space:normal}
+th{font-size:14px;font-weight:400;color:var(--soft)}
+th:first-child,td:first-child{text-align:left}
+td small{display:block;color:var(--soft);font-size:13px}
+tfoot td{font-weight:700}
+@media(max-width:600px){table{font-size:14px}th,td{padding:9px 4px}}
+</style>
+</head>
+<body>
+<header>
+<h1>{{.Headline}}</h1>
+<p>算到 {{.Day}}收盤，{{.Updated}} 更新。虛擬資金，沒有真的下單。</p>
+{{if .Late}}<p class="late">{{.Late}}</p>{{end}}
+<dl>{{range .Figures}}<div><dt>{{.Label}}</dt><dd class="big {{.Sign}}">{{.Value}}</dd><dd>{{.Detail}}</dd></div>{{end}}</dl>
+</header>
+<main>
+<section>
+<h2>開始到現在的報酬</h2>
+<div class="key"><span><i style="--c:var(--ink)"></i>正式模擬</span><span><i style="--c:var(--index)"></i>0050</span><span><i class="area" style="--c:var(--range)"></i>五組換股日的範圍</span></div>
+<svg id="chart" role="img" aria-label="正式模擬、0050 與五組換股日的累計報酬走勢"></svg>
+</section>
+<section>
+<h2>換股日的運氣有多大</h2>
+<p>規則、資金和正式模擬相同，只差每週哪一天換股。五組差很多，代表成績受換股日影響大。</p>
+<table><thead><tr><th>做法</th><th>報酬</th><th>最大回撤</th><th>下次換股</th></tr></thead>
+<tbody>{{range .Groups}}<tr><td>{{.Name}}</td><td class="{{.Sign}}">{{.Return}}</td><td>{{.Drawdown}}</td><td>{{.Next}}</td></tr>{{end}}</tbody>
+<tfoot><tr><td>{{.Average.Name}}</td><td class="{{.Average.Sign}}">{{.Average.Return}}</td><td>{{.Average.Drawdown}}</td><td></td></tr></tfoot></table>
+</section>
+<section>
+<h2>正式模擬目前的持股</h2>
+{{if .Holdings}}<table><thead><tr><th>股票</th><th>收盤</th><th>最近一天</th><th>賺賠</th></tr></thead>
+<tbody>{{range .Holdings}}<tr><td>{{.Name}}<small>{{.Code}}</small></td><td>{{.Price}}</td><td class="{{.TodaySign}}">{{.Today}}</td><td class="{{.ProfitSign}}">{{.Profit}}</td></tr>{{end}}</tbody></table>
+<p>另有現金 {{.Cash}} 元。賺賠含配息，已扣買進費用，還沒扣賣出費用。</p>{{else}}<p>還沒有持股，現金 {{.Cash}} 元。</p>{{end}}
+</section>
+<section>
+<h2>模型的評分準不準</h2>
+<p>每天評分前 60 名的股票，之後平均比全部候選股票多賺多少。大於 0 才代表會選股。</p>
+<table class="wrap"><thead><tr><th>期間</th><th>現行版</th><th>新版</th><th>累計</th></tr></thead>
+<tbody>{{range .Skills}}<tr><td>{{.Label}}</td><td>{{.Current}}</td><td>{{.Newer}}</td><td>{{.Days}}</td></tr>{{end}}</tbody></table>
+{{if .SavedDays}}<p>已存檔 {{.SavedDays}} 天的評分，最近一次有 {{.Candidates}} 檔候選股票，在 {{.SavedAt}} 存檔。都在下一個交易日開盤前存檔，之後不修改；漏掉的日子不補。</p>{{end}}
+</section>
+</main>
+<footer><p>這一頁只供觀察，不要照著買。正式成績以每週報告為準。不到幾個月，輸贏多半是運氣。</p></footer>
+<script>
+{
+const days = {{.Chart}};
+const svg = document.getElementById('chart');
+const node = (name, attributes, text) => {
+  const element = document.createElementNS('http://www.w3.org/2000/svg', name);
+  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+  if (text !== undefined) element.textContent = text;
+  svg.append(element);
+};
+const label = value => (value > 0 ? '+' : '') + (value * 100).toFixed(1) + '%';
+const draw = () => {
+  svg.replaceChildren();
+  const width = svg.clientWidth, height = svg.clientHeight, left = 52, right = 14, top = 16, bottom = 30;
+  const values = days.flatMap(day => [day.official, day.index, day.low, day.high, 0]);
+  const padding = Math.max(0.002, (Math.max(...values) - Math.min(...values)) * 0.08);
+  const low = Math.min(...values) - padding, high = Math.max(...values) + padding;
+  const x = index => left + (width - left - right) * (days.length > 1 ? index / (days.length - 1) : 0.5);
+  const y = value => top + (height - top - bottom) * (high - value) / (high - low);
+  const span = high - low, step = [0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5].find(size => span / size <= 6) || 1;
+  for (let tick = Math.ceil(low / step); tick * step <= high; tick++) {
+    const at = y(tick * step);
+    node('line', {x1: left, x2: width - right, y1: at, y2: at, style: 'stroke:var(--line)', 'stroke-width': tick === 0 ? 2 : 1});
+    node('text', {x: left - 8, y: at + 4, 'text-anchor': 'end'}, label(tick * step));
+  }
+  const path = key => days.map((day, index) => x(index) + ',' + y(day[key])).join(' ');
+  const lower = days.map((day, index) => x(index) + ',' + y(day.low)).reverse().join(' ');
+  node('polygon', {points: path('high') + ' ' + lower, style: 'fill:var(--range)'});
+  for (const [key, color] of [['index', '--index'], ['official', '--ink']]) {
+    node('polyline', {points: path(key), style: 'fill:none;stroke:var(' + color + ')', 'stroke-width': 2.5, 'stroke-linejoin': 'round'});
+    node('circle', {cx: x(days.length - 1), cy: y(days[days.length - 1][key]), r: 4, style: 'fill:var(' + color + ')'});
+  }
+  const count = Math.min(days.length, width < 500 ? 3 : 6);
+  const shown = new Set(Array.from({length: count}, (_, index) => count > 1 ? Math.round(index * (days.length - 1) / (count - 1)) : 0));
+  for (const index of shown) {
+    const anchor = days.length === 1 ? 'middle' : index === 0 ? 'start' : index === days.length - 1 ? 'end' : 'middle';
+    node('text', {x: x(index), y: height - 8, 'text-anchor': anchor}, days[index].day.slice(5));
+  }
+};
+const observer = new ResizeObserver(draw);
+observer.observe(svg);
+}
+</script>
+</body>
+</html>

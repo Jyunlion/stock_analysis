@@ -96,3 +96,12 @@
 1. 還原：沒有 `data/raw` 時，先解開專案檔案 `data/` 裡的 `stockbt-raw.tar`，再**依檔名順序**解開 `stockbt-raw-*.tar`（順序顛倒會用舊檔蓋掉新檔）；沒有 `data/models.gob` 時，複製 `data/models-before-2025.gob`；沒有 `data/models-market-aware.gob` 時，複製 `data/models-market-aware-before-2025.gob`。
 2. 台灣時間晚上 8 點後執行 `stockbt weekly`。
 3. 備份：把 `data/paper/YYYY-MM-DD.txt` 複製到專案檔案的 `paper/`，開頭註明 commit。當週新下載的原始資料另存成 `data/stockbt-raw-YYYYMMDD.tar`。
+4. 接著執行 `stockbt daily -no-update`，再做下面每天步驟的第 3、4 步。
+
+### AI 每天代跑的步驟
+週一到週四收盤後執行，規則與理由見[計畫](plans/2026-12-29-daily-paper-tracking.md)。
+
+1. 還原：同上面第 1 步；沒有 `data/paper/daily/` 時，從專案檔案的 `paper/daily/` 複製回來。**一定要先還原再執行**，否則程式會以為那天還沒存檔。
+2. 台灣時間晚上 8 點後執行 `stockbt daily`。證交所擋下時約 2 小時後再試一次，最晚要在下一個交易日 9 點前完成；還是不行就讓那天的評分空著，不補。
+3. 備份：把 `data/paper/daily/` 複製到專案檔案的 `paper/daily/`，`scores/` 裡已經有的日期檔不覆蓋。新下載的原始資料存成 `data/stockbt-raw-YYYYMMDD.tar`。
+4. 把 `data/paper/daily/index.html` 發布到同一個私人網頁。正常時不通知擁有者。

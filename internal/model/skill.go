@@ -18,16 +18,30 @@ func SelectionSkill(ds *market.Dataset, ranker Ranker, from market.Date) []Selec
 		if ds.Days[day].SameWeek(ds.Days[day+1]) {
 			continue
 		}
-		entry, exit := day+1, day+1+SelectionDays
-		var returns []float64
-		for _, code := range ranker.Rank(market.NewView(ds, day)) {
-			if value, ok := forwardReturn(ds, code, entry, exit); ok {
-				returns = append(returns, value)
-			}
-		}
-		if depth := min(SelectionDepth, len(returns)/2); depth > 0 {
-			weeks = append(weeks, SelectionWeek{Decided: ds.Days[day], Known: ds.Days[exit], Excess: average(returns[:depth]) - average(returns)})
+		if excess, ok := TopExcess(ds, ranker.Rank(market.NewView(ds, day)), day, SelectionDays); ok {
+			weeks = append(weeks, SelectionWeek{Decided: ds.Days[day], Known: ds.Days[day+1+SelectionDays], Excess: excess})
 		}
 	}
 	return weeks
+}
+
+func TopExcess(ds *market.Dataset, ranked []string, day, horizon int) (float64, bool) {
+	entry, exit := day+1, day+1+horizon
+	if exit >= len(ds.Days) {
+		return 0, false
+	}
+	var returns []float64
+	for _, code := range ranked {
+		if ds.Instruments[code] == nil {
+			continue
+		}
+		if value, ok := forwardReturn(ds, code, entry, exit); ok {
+			returns = append(returns, value)
+		}
+	}
+	depth := min(SelectionDepth, len(returns)/2)
+	if depth == 0 {
+		return 0, false
+	}
+	return average(returns[:depth]) - average(returns), true
 }

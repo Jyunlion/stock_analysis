@@ -93,6 +93,25 @@ func (w *WalkForward) rankWith(view market.View, year int) []string {
 	return rankedCodes(section.Codes, w.scores(section.Rows, year))
 }
 
+type Score struct {
+	Code  string
+	Value float64
+}
+
+func (w *WalkForward) ScoresOf(view market.View, year int) []Score {
+	section := extract(view, w.Universe, w.Features)
+	values := w.scores(section.Rows, year)
+	byCode := map[string]float64{}
+	for i, code := range section.Codes {
+		byCode[code] = values[i]
+	}
+	var scores []Score
+	for _, code := range rankedCodes(section.Codes, values) {
+		scores = append(scores, Score{code, byCode[code]})
+	}
+	return scores
+}
+
 func (w *WalkForward) scores(rows [][]float32, year int) []float64 {
 	scores := make([]float64, len(rows))
 	members := w.Members[year]

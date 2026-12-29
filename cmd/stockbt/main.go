@@ -30,6 +30,7 @@ const usage = `用法：stockbt <指令> [參數]
   backtest   用歷史資料回測策略，並和 0050 比較
   paper      用虛擬資金模擬交易，列出持股與下一次的買賣清單
   weekly     每週模擬交易：更新資料、整理、模擬，並把報告存檔
+  daily      每天記錄模型評分與損益，只供觀察，不影響每週模擬交易
   robustness 更換種子、起始日、成本與參數，檢查結果是否穩定
   compare    比較兩個模型的評分，看新的有沒有比較準
 
@@ -71,6 +72,8 @@ func run(ctx context.Context, args []string) error {
 		return paper(args[1:])
 	case "weekly":
 		return weekly(ctx, args[1:])
+	case "daily":
+		return trackDaily(ctx, args[1:])
 	case "robustness":
 		return robustness(args[1:])
 	case "compare":

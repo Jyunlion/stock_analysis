@@ -4,6 +4,7 @@ import (
 	"math"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/jyunlion/stock_analysis/internal/market"
 )
@@ -334,5 +335,39 @@ func TestDailyStrategyDecidesAfterEveryClose(t *testing.T) {
 	run(t, dataset(&market.Instrument{Code: "1111", Bars: bars(flat(10, len(days))...)}), strategy, config(Costs{}))
 	if strategy.calls != len(days) {
 		t.Fatalf("decided %d times in %d days", strategy.calls, len(days))
+	}
+}
+
+type decisionLog struct{ days *[]market.Date }
+
+func (d decisionLog) Targets(view market.View) map[string]float64 {
+	*d.days = append(*d.days, view.Date())
+	return map[string]float64{}
+}
+
+func TestTradeWeekdayChoosesWhichDayOfTheWeekToTrade(t *testing.T) {
+	for weekday, want := range map[time.Weekday][]market.Date{
+		firstTradingDayOfWeek: {20240104, 20240105, 20240112},
+		time.Monday:           {20240104, 20240105, 20240112},
+		time.Tuesday:          {20240104, 20240108, 20240115},
+		time.Wednesday:        {20240104, 20240109},
+		time.Friday:           {20240104, 20240111},
+	} {
+		c := config(Costs{})
+		c.TradeWeekday = weekday
+		var decided []market.Date
+		run(t, dataset(), decisionLog{&decided}, c)
+		if !reflect.DeepEqual(decided, want) {
+			t.Errorf("%s: decided on %v, want %v", weekday, decided, want)
+		}
+	}
+	ds := dataset()
+	ds.Days = []market.Date{20240104, 20240105, 20240109, 20240110}
+	c := config(Costs{})
+	c.TradeWeekday = time.Monday
+	var decided []market.Date
+	run(t, ds, decisionLog{&decided}, c)
+	if want := []market.Date{20240104, 20240105}; !reflect.DeepEqual(decided, want) {
+		t.Errorf("a closed Monday should trade on the next open day: decided on %v, want %v", decided, want)
 	}
 }
