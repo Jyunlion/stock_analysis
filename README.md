@@ -60,7 +60,6 @@ $env:FINMIND_TOKEN = "你的 token"      # Windows PowerShell
 ```bash
 bin/stockbt daily              # 晚上 8 點後執行，約 5 分鐘
 bin/stockbt daily -no-update   # 剛執行過 weekly 時用，不重新下載
-bin/stockbt releases           # 每月 1～15 日執行，存下當天已公布月營收的公司
 ```
 
 用瀏覽器打開 `data/paper/daily/index.html`，就能看到目前損益、週一到週五五種換股日的對照，以及模型評分準不準。正式成績仍以每週報告為準；`daily` 不會改到它，不執行也沒關係。
