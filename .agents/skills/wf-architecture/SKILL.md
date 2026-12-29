@@ -33,12 +33,12 @@ Goal: code that stays easy to find, change and run in parallel by several agents
 ### Code architecture
 
 - Modular monolith first: one deployable backend with clear module boundaries; split out a service only for a concrete reason (independent scaling, separate ownership, different release cadence, work that needs another language).
-- Dependencies point inward: domain logic never imports HTTP, database or framework packages; handlers and storage adapters depend on it. Add only the abstraction you need: in Go, small interfaces defined where they are used.
-- Each module owns its data and exposes a small API; no module reads another module's tables or internals.
+- Dependencies point inward (the Dependency Rule of Clean Architecture): domain logic never imports HTTP, database or framework packages; handlers and storage adapters depend on it. Add only the abstraction you need: in Go, small interfaces defined where they are used.
+- Modules are encapsulated: each owns its data and exposes a small API; no module reads another module's tables or internals.
 - Parts in different languages meet only at an explicit contract, never through shared tables. Use the simplest link that is fast enough: a CLI with JSON or files for tools and batch steps, an HTTP API with OpenAPI or a queue for services, and an in-process link (WASM, native extension) only when a measured hot path cannot afford the call. Generate types from the contract instead of writing them twice, and test the link itself.
 - Request path: transport (parse, validate, map errors) → service (use cases, transactions) → domain rules → storage. Business rules never live in handlers or only in SQL.
 - Config from environment variables, validated at startup, failing fast; no secrets in code or the repository (Twelve-Factor).
-- Dependencies are passed explicitly through constructors from `main`; no global mutable state, no hidden side effects at import time.
+- Constructor injection, wired in `main`; no global mutable state, no hidden side effects at import time.
 - Errors carry context as they bubble up and become user-facing messages only at the edge; internals never leak to clients.
 - Structured logs to stdout with a request ID (`log/slog` in Go, `tracing` in Rust); never log secrets or personal data.
 - Every external call has a timeout; pass cancellation (`context.Context` in Go) through all I/O.

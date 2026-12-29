@@ -15,7 +15,7 @@ Goal: evidence, not claims. Nothing is "done" until the checks have actually run
 3. **Fix failures caused by your change.** Do not weaken, skip or delete tests to make them pass; when the requirement itself changes the expected behavior, update the test and list it with the reason in the report. If a failure is pre-existing and unrelated, confirm that (e.g. it also fails on the base branch) and report it instead of fixing it silently.
 4. **Exercise the change** where practical: run the CLI, hit the endpoint, or render the page — not just unit tests. For UI changes, walk the touched flows from `docs/design.md` in the running app (with screenshots if your environment allows) and check:
    - each screen's states, keyboard use and phone-width layout;
-   - the focal point and the primary action stand out first, interactive elements look interactive, and the screen makes sense without its helper text;
+   - the focal point and the primary action stand out first, signifiers are clear, and the screen makes sense without its helper text;
    - anything revealed on hover is also reachable by keyboard and on a touch viewport.
 5. **Report** in zh-TW:
 

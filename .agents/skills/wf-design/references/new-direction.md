@@ -7,7 +7,7 @@ Read this when creating `docs/design.md` or adding a UX section to an existing o
 | Need | Sources |
 |------|---------|
 | Principles and heuristics | NN/g 10 usability heuristics and articles (nngroup.com), Laws of UX (lawsofux.com) |
-| Visual hierarchy and signifiers | NN/g articles on visual hierarchy, signifiers and clickable elements; Don Norman, The Design of Everyday Things |
+| Intuitive use, visual hierarchy and signifiers | NN/g articles on natural mapping, direct manipulation, visual hierarchy, signifiers and clickable elements; Don Norman, The Design of Everyday Things |
 | Forms, validation, errors, question flows | GOV.UK Design System patterns and components (design-system.service.gov.uk), GOV.UK Service Manual |
 | Screen states, feedback, UX writing | Carbon patterns (carbondesignsystem.com), Atlassian Design content guidelines (atlassian.design), Shopify Polaris content (polaris.shopify.com), Material Design 3 |
 | Real product flows | Mobbin flows (mobbin.com), Refero (refero.design) |
@@ -59,7 +59,7 @@ Read this when creating `docs/design.md` or adding a UX section to an existing o
 <載入、空資料、錯誤、部分資料、成功的處理方式>
 
 ### 互動與回饋
-<回應時間、復原與確認、驗證時機、操作回饋>
+<回應時間、復原與確認、驗證時機、操作回饋；直接操作（行內編輯、拖曳）的範圍與即時回饋的方式>
 
 ### 表單與輸入
 <欄位、預設值、錯誤訊息寫法>

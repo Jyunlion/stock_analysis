@@ -27,10 +27,11 @@ Two roles:
    - web and desktop UI: drive a real browser (e.g. Playwright) and look at screenshots; check a phone-size viewport too;
    - CLI or TUI: run the commands as a user would, starting from `--help`;
    - API-only products: act as an integrating developer working only from the public docs.
+   In a graphical UI, the User first tries each goal without opening any help or docs, and reports whether it was done unaided, only after reading help, or not at all. For a CLI or API, `--help` and the public docs are part of the product, so only report whether the goal was done.
    The User describes the experience in first person, notes where they hesitated, got lost, waited, made an error or gave up, and also what worked well. It re-checks findings it reported earlier that are marked as fixed.
 4. **Feedback.** The User returns findings, each with: type (錯誤／卡住／困惑／想要／喜歡), where, what happened in first person, severity (阻擋／嚴重／輕微), and steps to reproduce.
 5. **Discussion.** The product owner answers every finding, checking it against the UX rules in `docs/design.md` (a finding that contradicts a rule means the build or the rule must change; record which):
-   - 採納 — becomes a requirement (Autopilot: add it to the requirement list with a category; otherwise list it for the owner or plan it). Anything that blocks a core goal is always accepted. For 困惑 findings, the requirement changes the hierarchy, signifiers, naming, layout or flow first; added explanatory text is the last resort.
+   - 採納 — becomes a requirement (Autopilot: add it to the requirement list with a category; otherwise list it for the owner or plan it). Anything that blocks a core goal, or lets a first-time user finish it in a graphical UI only by reading help, is always accepted. For 困惑 findings, the requirement changes the hierarchy, signifiers, naming, layout or flow first; added explanatory text is the last resort.
    - 不採納 — with the reason (outside the vision, conflicts with another persona, cost too high).
    - 需要釐清 — ask the User a follow-up question.
    If `develop` has moved since the tested commit, re-check a finding on the latest `develop` before deciding; drop it if it is already fixed.
@@ -52,7 +53,7 @@ Two roles:
 
 ## YYYY-MM-DD 第 N 輪：<角色名稱>
 - 測試版本：develop <commit>
-- 嘗試的目標：<目標一>、<目標二>
+- 嘗試的目標：<目標一>（不看說明就完成／看說明才完成／未完成；CLI 與 API 只寫完成／未完成）、<目標二>（…）
 
 | # | 類型 | 位置 | 使用者說 | 嚴重度 | 結論 | 需求／PR |
 |---|------|------|---------|--------|------|----------|
