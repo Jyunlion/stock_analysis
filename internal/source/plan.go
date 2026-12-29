@@ -14,7 +14,8 @@ import (
 const (
 	exchangeRoot = "https://www.twse.com.tw"
 	exchangeURL  = exchangeRoot + "/rwd/zh"
-	revenueURL   = "https://mopsov.twse.com.tw/nas/t21/sii"
+	revenueRoot  = "https://mopsov.twse.com.tw/nas/t21"
+	revenueURL   = revenueRoot + "/sii"
 )
 
 const (
@@ -233,6 +234,27 @@ func interimRevenueItem(month int, to market.Date) Item {
 			return err
 		},
 	}
+}
+
+const ReleaseWindow = 15
+
+func RevenueReleaseItems(today market.Date) []Item {
+	if int(today)%100 > ReleaseWindow {
+		return nil
+	}
+	month := previousMonth(today)
+	var items []Item
+	for _, board := range []string{"sii", "otc"} {
+		items = append(items, Item{
+			Key: fmt.Sprintf("revenue-release/%d-%s-%s", month, board, today.Compact()),
+			URL: fmt.Sprintf("%s/%s/t21sc03_%d_%d_0.html", revenueRoot, board, month/100-1911, month%100),
+			Validate: func(body []byte) error {
+				_, err := ParseForeignRevenues(body)
+				return err
+			},
+		})
+	}
+	return items
 }
 
 func revenueDue(month int, to market.Date) bool {
