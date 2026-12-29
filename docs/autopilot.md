@@ -66,6 +66,7 @@
 已完成的 #1～#211 見[歷史紀錄](archive/autopilot-history.md)。新完成的需求先記在這裡，累積約 10 項再搬過去。
 
 ### 已完成（最近）
+- #218 挑股票時扣掉產業成分：風險與報酬等比例減少，不採用（[計畫](plans/2026-12-29-industry-neutral-picks.md)）
 - #217 MSCI 調整日被硬賣的股票：隔天就沒有便宜可撿，不採用（[計畫](plans/2026-12-29-msci-forced-selling.md)）
 - #216 台積電 ADR 溢價提示台積電強弱：完全沒有關係，不採用（[計畫](plans/2026-12-29-adr-premium.md)）
 - #215 模型會不會一直看錯同一檔股票：個股誤差主要是運氣，不採用（[計畫](plans/2026-12-29-repeated-errors.md)）
