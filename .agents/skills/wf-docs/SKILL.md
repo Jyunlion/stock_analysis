@@ -40,7 +40,7 @@ Run after `wf-review`, before `wf-ship`, for every finished item, however small.
 
 1. List what the change affects: new or changed commands, config, env vars, API routes, directories, dependencies, user-visible behavior.
 2. Find the related docs: go through `docs/README.md` and the docs it lists, plus `README.md`, the `AGENTS.md` Project section (commands, layout, rules), `docs/design.md` (new screens or components), `docs/architecture.md` (new directories, modules, tables or conventions) and API docs.
-3. Assess each related doc: is it now wrong or missing something (update), duplicated or stale (tidy), or longer than it needs to be (condense)? If none applies, leave it alone. Leave unrelated docs alone.
+3. Assess each related doc: is it now wrong or missing something (update), duplicated or stale (tidy), or longer than it needs to be, such as a description an established term can replace (condense)? If none applies, leave it alone. Leave unrelated docs alone.
 4. Make the changes the assessment found (see Rules). Add docs only where a reader would otherwise be stuck; prefer editing existing sections over new files. Keep `docs/README.md` in sync with any doc added, renamed or removed.
 5. Update the plan in `docs/plans/`, if any: set 狀態 to 完成, tick finished steps (`wf-ship` adds the PR link), and record deviations from the original plan in one or two lines. Remove exploratory notes that no longer matter; keep decisions and their reasons.
 6. Include the doc changes in the same commit as the code they describe. In the briefing, list them, or say in one line that no doc needed changes.
@@ -49,6 +49,7 @@ Run after `wf-review`, before `wf-ship`, for every finished item, however small.
 
 - **One source of truth.** Each fact lives in one place; elsewhere, link to it. AI-facing rules belong in `AGENTS.md`; human-facing explanations in `README.md` / `docs/`.
 - **Short beats complete.** Delete what a reader can learn faster from the code, the CLI `--help`, or a linked page. Prefer tables and lists over prose. No filler, no marketing tone, no restating headings.
+- **Use the established term.** When a passage describes something that has an exact, widely used technical name, rewrite it with that name instead of spelling the idea out: 「重複送出也只會處理一次」 → 「冪等（idempotent）」, 「合併前先確認能啟動、主要功能正常」 → 「smoke test」. Use it only when the meaning matches exactly, keep the project's own conditions, numbers and exceptions, and use one term for one concept across all docs. In human-facing docs, gloss an uncommon term in a few words at its first use. Never invent a term, and leave product UI text and the business rules in `wf-explain` briefings in the readers' own words.
 - **`AGENTS.md` only holds what an agent cannot infer** from the repo. Keep it well under 200 lines.
 - **Accuracy first.** Never document behavior you did not verify. When unsure whether something is still true, do not delete it: in Involved mode ask; otherwise keep it, and list it under 待確認 in the plan and briefing (no need to stop).
 - **Respect the owner's words.** Never delete owner-written rules, decisions or warnings: in Involved mode ask first; otherwise keep them and list the suggestion under 待確認. Condensing wording is fine if the meaning is unchanged.

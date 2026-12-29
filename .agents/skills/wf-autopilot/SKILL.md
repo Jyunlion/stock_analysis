@@ -30,7 +30,7 @@ On 「繼續自主開發」 (from the owner or a scheduled task), read `docs/aut
 
 - File missing, or 狀態 is 已結束: reply in one zh-TW line that no autopilot run is active and do nothing else. A scheduled resume must never restart a finished run.
 - 狀態 is 等待上線: check the release PR. If it is merged, finish `wf-release` step 7, then end the run (see Stop). If not, and `wf-release` step 6 lets you merge it, do that and finish; otherwise reply in one line that you are waiting for the owner to merge it, with its link, and do nothing else.
-- 狀態 is 執行中: run Start steps 3 and 5, check the integration branch, the open batch PR and the branch of every 「進行中」 and 「待整合」 item, and continue the work loop. If the run was interrupted (none of your agents is still running), first build the latest `develop` and walk one core journey in the running app; fix a break before any other work.
+- 狀態 is 執行中: run Start steps 3 and 5, check the integration branch, the open batch PR and the branch of every 「進行中」 and 「待整合」 item, and continue the work loop. If the run was interrupted (none of your agents is still running), first smoke-test the latest `develop` (build it and walk one core journey in the running app); fix a break before any other work.
 - A new 「開始自主開發」 after 已結束 starts a new run: set 狀態 back to 執行中.
 
 ## Ideate (whenever fewer than 3 items are waiting, or a category has none waiting)
@@ -52,7 +52,7 @@ Ideation runs alongside development: keep building while you refill the list. Ne
 
 ## Work loop
 
-Items flow continuously: each category works on one item at a time, and finished items are collected into a **batch**, one integration branch that becomes one PR. Never wait for instructions, for the slowest item, or in a long foreground command. When something needs you, handle it in this order: a broken `develop`, an owner message, a red batch PR, a finished item, a new item.
+Items flow continuously: each category has a WIP limit of one item, and finished items are collected into a **batch**, one integration branch that becomes one PR. Never wait for instructions, for the slowest item, or in a long foreground command. When something needs you, handle it in this order: a broken `develop`, an owner message, a red batch PR, a finished item, a new item.
 
 1. **Pick items** — the top waiting item of each category that has none in progress. Size agents to the work: group several small items (copy text, hints, small UI tweaks) into one agent and one branch; give each large feature its own agent. Split a feature too big for one reviewable commit into several items. Do a single small item yourself when nothing else is waiting: starting an agent costs more than the work.
 2. **Brief each agent concisely** — only what the item must do (requirement and acceptance criteria), the pitfalls it must know, and its base commit: the tip of the current integration branch, or the latest `develop` if there is none. Never paste `README.md` or docs into a brief; the agent reads what it needs itself. Ask it to return only the branch, each acceptance criterion with its evidence (the test that asserts it, command output or a screenshot), existing tests it changed or removed and why, check results, major decisions, what changed that shared docs must reflect, and anything for the owner.
