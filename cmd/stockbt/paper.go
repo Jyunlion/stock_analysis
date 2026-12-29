@@ -60,21 +60,11 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	if latest < start {
 		return 0, notStarted{latest, start}
 	}
-	models, err := model.Load(*modelFile)
+	models, ranker, year, err := loadOfficial(*modelFile)
 	if err != nil {
-		return 0, unreadable("模型檔", "bin/stockbt train", err)
+		return 0, err
 	}
-	if models.SeesMarket() {
-		return 0, fmt.Errorf("正式的模擬交易固定用現行版模型，新版只並列觀察。請拿掉 -models，改用 -market-aware-models %s", *modelFile)
-	}
-	ranker, year, err := models.Frozen()
-	if err != nil {
-		return 0, fmt.Errorf("模型檔沒有內容：%w", err)
-	}
-	config := backtest.Config{
-		Start: start, End: latest, Cash: initialCash, Costs: backtest.DefaultCosts(),
-		MinTradeRate: minTradeRate, Limits: backtest.StockLimits(), PreviewNext: true,
-	}
+	config := paperConfig(start, latest)
 	ranker = model.Memoize(ranker)
 	portfolio := model.NewPortfolio(ranker)
 	result, err := backtest.Run(ds, portfolio, config)
@@ -125,6 +115,28 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	}
 	write("\n%s\n", unseenOutcome)
 	return latest, nil
+}
+
+func loadOfficial(file string) (*model.WalkForward, model.Ranker, int, error) {
+	models, err := model.Load(file)
+	if err != nil {
+		return nil, nil, 0, unreadable("模型檔", "bin/stockbt train", err)
+	}
+	if models.SeesMarket() {
+		return nil, nil, 0, fmt.Errorf("正式的模擬交易固定用現行版模型，新版只並列觀察。請拿掉 -models，改用 -market-aware-models %s", file)
+	}
+	ranker, year, err := models.Frozen()
+	if err != nil {
+		return nil, nil, 0, fmt.Errorf("模型檔沒有內容：%w", err)
+	}
+	return models, ranker, year, nil
+}
+
+func paperConfig(start, end market.Date) backtest.Config {
+	return backtest.Config{
+		Start: start, End: end, Cash: initialCash, Costs: backtest.DefaultCosts(),
+		MinTradeRate: minTradeRate, Limits: backtest.StockLimits(), PreviewNext: true,
+	}
 }
 
 func printTrial(out io.Writer, result, baseline backtest.Result, newer *newerRun, all bool) {

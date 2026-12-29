@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"time"
 
 	"github.com/jyunlion/stock_analysis/internal/market"
 )
@@ -29,6 +30,8 @@ type Costs struct {
 }
 
 const boardLot = 1000
+
+const firstTradingDayOfWeek time.Weekday = 0
 
 func (c Costs) Times(factor float64) Costs {
 	return Costs{
@@ -92,6 +95,7 @@ type Config struct {
 	Limits       Limits
 	MinTradeRate float64
 	PreviewNext  bool
+	TradeWeekday time.Weekday
 }
 
 type Point struct {
@@ -183,7 +187,7 @@ func Run(ds *market.Dataset, strategy Strategy, config Config) (Result, error) {
 		targets = nil
 		s.markToClose(day)
 		s.record(day)
-		if everyDay || s.isLastTradingDayOfWeek(day) {
+		if everyDay || s.tradesNextDay(day) {
 			if targets, err = s.decide(strategy, day); err != nil {
 				return Result{}, err
 			}
@@ -201,8 +205,20 @@ func Run(ds *market.Dataset, strategy Strategy, config Config) (Result, error) {
 	return s.result, nil
 }
 
-func (s *simulation) isLastTradingDayOfWeek(day int) bool {
-	return day+1 < len(s.dataset.Days) && !s.dataset.Days[day].SameWeek(s.dataset.Days[day+1])
+func (s *simulation) tradesNextDay(day int) bool {
+	if day+1 >= len(s.dataset.Days) {
+		return false
+	}
+	today, next := s.dataset.Days[day], s.dataset.Days[day+1]
+	if s.config.TradeWeekday == firstTradingDayOfWeek {
+		return !today.SameWeek(next)
+	}
+	for date := today.Time().AddDate(0, 0, 1); market.DateOf(date) <= next; date = date.AddDate(0, 0, 1) {
+		if date.Weekday() == s.config.TradeWeekday {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *simulation) decide(strategy Strategy, day int) (map[string]float64, error) {

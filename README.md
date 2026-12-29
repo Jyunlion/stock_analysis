@@ -55,6 +55,17 @@ export FINMIND_TOKEN="你的 token"      # macOS、Linux
 $env:FINMIND_TOKEN = "你的 token"      # Windows PowerShell
 ```
 
+### 每天看損益（只供觀察）
+
+```bash
+bin/stockbt daily              # 晚上 8 點後執行，約 5 分鐘
+bin/stockbt daily -no-update   # 剛執行過 weekly 時用，不重新下載
+```
+
+用瀏覽器打開 `data/paper/daily/index.html`，就能看到目前損益、週一到週五五種換股日的對照，以及模型評分準不準。正式成績仍以每週報告為準，`daily` 不會改到它。
+
+每次也會把模型對全部候選股票的評分存進 `data/paper/daily/scores/`。評分只能在下一個交易日 9 點開盤前存，過了就不補，存過的不覆蓋；檔案被改過時程式會停下來。證交所擋下連線時不改用 FinMind，晚點再執行一次即可。
+
 ### 報告內容
 
 - **這週重點**：輸贏、正不正常、要不要買賣、投入比重、能不能放真錢、下次哪天執行。看這段就夠。
