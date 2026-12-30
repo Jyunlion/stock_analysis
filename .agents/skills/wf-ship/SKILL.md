@@ -9,6 +9,11 @@ Goal: clean, traceable history and a `develop` branch (staging) that always work
 
 In Autopilot, an item agent does only steps 1, 2 and 4, pushes its branch and reports it; the coordinating session does the rest once per batch, as described in `wf-autopilot`.
 
+**Several owner tasks in parallel:** each subagent does only steps 1, 2 and 4, like an item agent, and updates no doc except its own plan. You then:
+- make each task's doc changes on its branch from the subagent's report (`wf-docs` mode B), and open one PR per task (tiny ones share one) so their CI runs overlap;
+- merge one at a time. After a merge, a remaining PR that touches the same files or depends on the merged change repeats steps 3–6; the others merge as they are;
+- report all tasks together, one section each. In Involved mode, write all plans before starting the subagents and get them approved together, and ask for approval of all briefings together.
+
 ## Steps
 
 1. **Pre-flight**
@@ -41,12 +46,12 @@ In Autopilot, an item agent does only steps 1, 2 and 4, pushes its branch and re
    ```
 
    Omit the first two sections when empty. Link the plan in `docs/plans/` and add this PR's link to the plan (for an Autopilot batch, `docs/autopilot.md` holds the link instead, which saves a CI run). If the work is blocked by an item the owner must handle first, open the PR as a draft, leave it unmerged, and stop here.
-6. **Merge into `develop` once CI passes** — no approval needed in any mode. Wait with one blocking command (`gh pr checks <number> --watch`), never by repeated polling. If CI fails, fix, push and wait again. If the PR conflicts with `develop`, repeat step 3 and push. Docs-only PRs have no CI: merge right away.
+6. **Merge into `develop` once CI passes** — no approval needed in any mode. Wait with one command (`gh pr checks <number> --watch`), never by repeated polling. Run it in the background if your tool tells you when it ends, and start the next independent task meanwhile; block on it only when nothing else is left to do. If CI fails, fix, push and wait again. If the PR conflicts with `develop`, repeat step 3 and push. Docs-only PRs have no CI: merge right away.
    - With `gh`: `gh pr merge --squash --delete-branch`.
    - An Autopilot batch PR is merged with `--rebase` (REST: `merge_method=rebase`) to keep one commit per item. If the repository does not allow rebase merging, squash it and list the items in the commit body. If it conflicts with `develop` after it was pushed, rebase it under a new branch name and open a replacement PR.
    - If `gh pr` commands fail but the GitHub REST API works (e.g. GraphQL is blocked), do every PR step through `gh api`: create `repos/{owner}/{repo}/pulls` (`-f title= -f head= -f base= -F body=@file`), check `repos/{owner}/{repo}/commits/{sha}/check-runs`, merge with `-X PUT repos/{owner}/{repo}/pulls/{number}/merge -f merge_method=squash`.
    - Without any PR access: `git switch develop && git pull`, `git merge --squash <branch>`, commit with the same message, `git push`. For an Autopilot batch use `git merge --ff-only <integration branch>` instead, to keep one commit per item; if it refuses because `develop` moved, rebase the integration branch onto `develop` and run the full checks again first.
-7. **Delete the branch** — after confirming the merge landed on `develop`, delete it locally (`git branch -D <branch>`) and on the remote (`git push origin --delete <branch>`) if it still exists, then `git fetch --prune`. Only delete branches you created.
+7. **Delete the branch** — after confirming the merge landed on `develop`, remove its worktree if it has one (`git worktree remove <path>`; git refuses to delete a branch a worktree still uses), then delete it locally (`git branch -D <branch>`) and on the remote (`git push origin --delete <branch>`) if it still exists, then `git fetch --prune`. Only delete branches you created.
 8. **Report** to the owner in zh-TW: the merged PR link, that staging updates automatically (docs-only changes do not deploy), and that saying 「上線」 starts a release.
 
 ## Rules

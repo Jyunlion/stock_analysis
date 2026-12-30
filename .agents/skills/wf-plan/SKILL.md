@@ -16,7 +16,7 @@ Goal: agree on *what* and *how* before writing code, so the owner reviews a shor
 5. **Write the plan** to `docs/plans/YYYY-MM-DD-<short-kebab-slug>.md` in **Traditional Chinese (zh-TW, Taiwan usage)** using the template below. Keep file paths, identifiers and commands in their original form.
 6. **Involved mode — stop.** Summarize the plan in chat (zh-TW) and wait for explicit approval. Do not start implementing in the same turn.
    **Otherwise — continue.** Post a 3–5 line summary of the plan in chat, then start implementing.
-7. **Implement** step by step on a branch from the latest `develop` (see Git in `AGENTS.md`). If reality diverges from the plan, update the plan file and say so.
+7. **Implement** the steps in order, independent ones in parallel, on a branch from the latest `develop` (see Git in `AGENTS.md`). If reality diverges from the plan, update the plan file and say so.
 
 ## Plan template
 
@@ -47,7 +47,7 @@ Goal: agree on *what* and *how* before writing code, so the owner reviews a shor
 <依 `docs/architecture.md`：這次涉及的模組、資料表與 API 路由；做法、關鍵決策與考慮過的替代方案>
 
 ## 步驟
-1. [ ] <小步驟，每步都能獨立驗證> — 影響檔案：`path/to/file`
+1. [ ] <小步驟，每步都能獨立驗證；可以同時進行的標「可並行」> — 影響檔案：`path/to/file`
 2. [ ] ...
 
 ## 驗證方式
