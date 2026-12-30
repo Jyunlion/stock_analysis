@@ -36,7 +36,7 @@ If nothing needs changing, say so in one line and move on.
 
 ## Mode B: before shipping
 
-Run after `wf-review`, before `wf-ship`, for every finished item, however small. Never skip the assessment; change docs only where it finds a need. In Autopilot, item agents update only their own plan and report the rest; the coordinating session runs this mode once per batch, as its own commit in the batch PR.
+Run after `wf-review`, before `wf-ship`, for every finished item, however small. Never skip the assessment; change docs only where it finds a need. In Autopilot, item agents update only their own plan and report the rest; the coordinating session runs this mode once per batch, as its own commit in the batch PR. Subagents working on parallel owner tasks do the same, and the main session runs this mode per task.
 
 1. List what the change affects: new or changed commands, config, env vars, API routes, directories, dependencies, user-visible behavior.
 2. Find the related docs: go through `docs/README.md` and the docs it lists, plus `README.md`, the `AGENTS.md` Project section (commands, layout, rules), `docs/product.md` (only when the owner changed the direction), `docs/design.md` (new screens or components), `docs/architecture.md` (new directories, modules, tables or conventions) and API docs.
