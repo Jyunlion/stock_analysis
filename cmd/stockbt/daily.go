@@ -162,7 +162,7 @@ func simulateDaily(ds *market.Dataset, live model.Ranker, saved []savedDay, deci
 			return record, err
 		}
 	}
-	ranker := newArchivedRanker(saved, live)
+	ranker := newArchivedRanker(saved, currentModel, live)
 	for _, weekday := range groupWeekdays {
 		config.TradeWeekday = weekday
 		result, err := backtest.Run(ds, model.NewPortfolio(ranker), config)

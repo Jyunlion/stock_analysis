@@ -6,6 +6,7 @@ import (
 	"io"
 	"maps"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -65,8 +66,12 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 		return 0, err
 	}
 	record := &decisionRecord{}
+	var saved []savedDay
 	if start == paperFrom && *modelFile == defaultModels && *marketAwareFile == defaultMarketAwareModels {
 		if record, err = (decisionBook{decisionFolder}).load(); err != nil {
+			return 0, err
+		}
+		if saved, err = (scorebook{filepath.Join(dailyFolder, scoresFolder)}).load(); err != nil {
 			return 0, err
 		}
 	}
@@ -83,7 +88,7 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	if start != paperFrom {
 		write("注意：這是從 %s 才開始的另一次試算，不是 %s 起的正式紀錄\n", start, paperFrom)
 	}
-	newer, err := runNewer(ds, *marketAwareFile, config, record)
+	newer, err := runNewer(ds, *marketAwareFile, config, record, saved)
 	if err != nil {
 		return 0, err
 	}
@@ -103,11 +108,11 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	printCosts(out, ds, result, config.Costs)
 	write("\n%s：\n", orderTitle(result, orders))
 	printOrders(out, ds, orders, portfolio.KeepRank)
-	official := version{result: result, skill: model.SelectionSkill(ds, ranker, start)}
+	official := version{result: result, skill: model.SelectionSkill(ds, newArchivedRanker(saved, currentModel, ranker), start)}
 	if err := printMarketAware(out, ds, newer, config, official); err != nil {
 		return 0, err
 	}
-	anchored, err := printAnchored(out, ds, newer, config, record)
+	candidate, originals, err := printAnchored(out, ds, newer, config, record)
 	if err != nil {
 		return 0, err
 	}
@@ -117,9 +122,10 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	}
 	if newer != nil && len(result.Curve) > 1 {
 		rows := []standing{{"現行版（正式）", result}, {"新版", newer.result}}
-		printStandings(out, append(slices.Concat(rows, anchored, breadth), standing{"0050", baseline}))
+		printStandings(out, append(slices.Concat(rows, originals, breadth), standing{"0050", baseline}), candidate)
 	}
 	record.print(out)
+	write("選股能力：有評分存檔的 %d 天用當時的評分計算，其他日子用模型重算\n", len(saved))
 	write("\n%s\n", unseenOutcome)
 	return latest, nil
 }

@@ -100,3 +100,17 @@ func TestStateEffectNamesOnlyNoticeableShifts(t *testing.T) {
 		}
 	}
 }
+
+func TestSkillUsesTheScoresSavedThatDay(t *testing.T) {
+	ds := syntheticMarket(20261201, 20270201, 20261225, 20270101)
+	good, bad := fixedRanker{"1101", "1102"}, fixedRanker{"1102", "1101"}
+	from := market.Date(20261231)
+	saved := []savedDay{{day: from, ranked: map[string][]string{currentModel: bad, newerModel: good}}}
+	want := model.SelectionSkill(ds, good, from)[0].Excess
+	if want == 0 {
+		t.Fatal("both orders earn the same")
+	}
+	if got := model.SelectionSkill(ds, newArchivedRanker(saved, newerModel, bad), from)[0].Excess; got != want {
+		t.Errorf("got %v want %v from the saved scores", got, want)
+	}
+}

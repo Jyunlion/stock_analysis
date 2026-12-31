@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jyunlion/stock_analysis/internal/archive"
 	"github.com/jyunlion/stock_analysis/internal/backtest"
 	"github.com/jyunlion/stock_analysis/internal/market"
 	"github.com/jyunlion/stock_analysis/internal/model"
@@ -45,6 +46,7 @@ type decision struct {
 	Orders   []sealedOrder      `json:"orders"`
 	Holdings []sealedHolding    `json:"holdings"`
 	Cash     float64            `json:"cash"`
+	Held     []string           `json:"held"`
 }
 
 type sealedOrder struct {
@@ -124,7 +126,13 @@ func (b decisionBook) save(day market.Date, decisions []decision, record *decisi
 	if err != nil {
 		return err
 	}
-	return errors.Join(os.MkdirAll(b.folder, 0o755), os.WriteFile(b.path(day), body, 0o644), appendText(filepath.Join(b.folder, decisionLedger), text))
+	if err := os.MkdirAll(b.folder, 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(b.path(day), body, 0o644); err != nil {
+		return err
+	}
+	return appendText(filepath.Join(b.folder, decisionLedger), text)
 }
 
 type paperPlan struct {
@@ -175,13 +183,14 @@ func sealDecisions(ds *market.Dataset, folder string, now time.Time) (string, er
 	}
 	var decisions []decision
 	for _, plan := range paperPlans(latest, model.Memoize(official), newer.memoized()) {
-		result, err := backtest.Run(ds, record.follow(plan.name, plan.build()), plan.config)
+		strategy := plan.build()
+		result, err := backtest.Run(ds, record.follow(plan.name, strategy), plan.config)
 		if err != nil {
 			return "", err
 		}
-		decisions = append(decisions, decisionOf(ds, plan, result))
+		decisions = append(decisions, decisionOf(ds, plan, result, strategy))
 	}
-	fingerprints, err := inputFingerprints(newer != nil)
+	fingerprints, err := inputFingerprints(ds, newer != nil)
 	if err != nil {
 		return "", err
 	}
@@ -191,22 +200,25 @@ func sealDecisions(ds *market.Dataset, folder string, now time.Time) (string, er
 	return fmt.Sprintf("%s 的決策已封存，共 %d 種做法", latest, len(decisions)), nil
 }
 
-func inputFingerprints(hasNewer bool) ([]string, error) {
-	files := []string{defaultDataset, defaultModels, defaultMarketAwareModels}
-	if !hasNewer {
-		files = files[:2]
+func inputFingerprints(ds *market.Dataset, hasNewer bool) ([]string, error) {
+	content, err := archive.Fingerprint(ds)
+	if err != nil {
+		return nil, err
 	}
-	values := make([]string, 3)
+	files := []string{defaultModels, defaultMarketAwareModels}
+	if !hasNewer {
+		files = files[:1]
+	}
+	values := []string{content[:fingerprintSize], "", ""}
 	for i, file := range files {
-		var err error
-		if values[i], err = fileFingerprint(file); err != nil {
+		if values[i+1], err = fileFingerprint(file); err != nil {
 			return nil, err
 		}
 	}
 	return append(values, programVersion()), nil
 }
 
-func decisionOf(ds *market.Dataset, plan paperPlan, result backtest.Result) decision {
+func decisionOf(ds *market.Dataset, plan paperPlan, result backtest.Result, strategy backtest.Strategy) decision {
 	made := decision{Strategy: plan.name, Targets: result.Next, Cash: result.Cash}
 	for _, item := range plannedOrders(ds, result, plan.config) {
 		made.Orders = append(made.Orders, sealedOrder{item.code, item.units, item.price})
@@ -214,7 +226,15 @@ func decisionOf(ds *market.Dataset, plan paperPlan, result backtest.Result) deci
 	for _, held := range result.Holdings {
 		made.Holdings = append(made.Holdings, sealedHolding{held.Code, held.Units, held.Price})
 	}
+	if keeper, ok := strategy.(holdingKeeper); ok {
+		made.Held = keeper.Held()
+	}
 	return made
+}
+
+type holdingKeeper interface {
+	Held() []string
+	Hold(codes []string)
 }
 
 type sealedStrategy struct {
@@ -235,6 +255,9 @@ func (s sealedStrategy) Targets(view market.View) map[string]float64 {
 	}
 	if change := describeRevision(sealed.Targets, recomputed); change != "" {
 		s.record.revisions[view.Date().String()+" "+strategyNames[s.name]] = change
+	}
+	if keeper, ok := s.inner.(holdingKeeper); ok && sealed.Held != nil {
+		keeper.Hold(sealed.Held)
 	}
 	return sealed.Targets
 }

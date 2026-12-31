@@ -103,7 +103,7 @@
 ### AI 每天代跑的步驟
 週一到週四收盤後執行，規則與理由見[計畫](plans/2026-12-29-daily-paper-tracking.md)。
 
-1. 還原：同上面第 1 步；沒有 `data/paper/daily/` 時，從專案檔案的 `paper/daily/` 複製回來。**一定要先還原再執行**，否則程式會以為那天還沒存檔。`data/paper/decisions/` 也一樣，從 `paper/decisions/` 複製回來；**每週代跑也要先做這一步**。
+1. 還原：同上面第 1 步；沒有 `data/paper/daily/` 時，從專案檔案的 `paper/daily/` 複製回來。**一定要先還原再執行**，否則程式會以為那天還沒存檔。`data/paper/decisions/` 也一樣，從 `paper/decisions/` 複製回來；**每週代跑也要先做這一步，兩個資料夾都要還原**，否則選股能力會改用重算的評分。
 2. 台灣時間晚上 8 點後執行 `stockbt daily`。證交所擋下時約 2 小時後再試一次，最晚要在下一個交易日 9 點前完成；還是不行就讓那天的評分空著，不補。
 3. 備份：把 `data/paper/daily/` 複製到專案檔案的 `paper/daily/`，`scores/` 裡已經有的日期檔不覆蓋。新下載的原始資料存成 `data/stockbt-raw-YYYYMMDD.tar`。
 4. 備份 `data/paper/decisions/`，做法同每週的第 4 步。
