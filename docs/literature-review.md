@@ -68,3 +68,5 @@
 | [四因子選股](https://finlab.finance/blog/multi-factor-stock-selection-beat-0050)（FinLab） | 年化 29%，自己註明沒做樣本外 | 不做：營收、動能、低波動、獲利都已測過 |
 
 沒能讀到：股價操縱偵測（[2026](https://link.springer.com/article/10.1007/s11156-026-01553-2)）、散戶成本的論文（[草稿](https://chingtsechen.com/papers/JMP_draft.pdf)）、現金減資（[2024](https://www.researchgate.net/publication/378425527_Exploring_cash_refund_capital_reduction_in_Taiwan_Empirical_insights_from_bull_and_bear_markets)），以及國圖要輸入驗證碼的碩博士論文。多數只讀到摘要。
+
+第三輪之後又拿學術界整理的約 200 種訊號[逐項對照](plans/2026-12-31-published-signals.md)，補測 28 種，都不採用。
