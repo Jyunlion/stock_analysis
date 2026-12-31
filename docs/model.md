@@ -59,7 +59,7 @@
 - [安慰劑檢定](plans/2026-12-27-market-state-placebo.md)：把市況配到錯誤日期重訓 19 次，沒有一次比得上正確市況。
 - [只買沒看過的上櫃股票](plans/2026-12-27-otc-portfolio.md)：2013-07～2021 年大贏，2022～2024 年 8.3% 輸 0050 的 13.6%，主要是 2024 年大型股獨強。所以期待要打折。
 
-**新投組：大公司照市值比重買，其餘平均買 30 檔**（[計畫](plans/2026-12-28-megacap-core.md)）：加上[大空頭保險](plans/2026-12-28-insured-core.md)（[均線也在下降才減碼](plans/2026-12-28-confirmed-insurance.md)）後，五段歷史（2005～2024 年）都贏 0050 而且回撤較小；沒有保險的版本只差 2005～2008 年的回撤。[只從上櫃股票挑](plans/2026-12-28-insured-core-otc.md)時 2022～2024 年輸 0050。
+**新投組：大公司照市值比重買，其餘平均買 30 檔**（[計畫](plans/2026-12-28-megacap-core.md)）：加上[大空頭保險](plans/2026-12-28-insured-core.md)（[均線也在下降才減碼](plans/2026-12-28-confirmed-insurance.md)）後，五段歷史（2005～2024 年）都贏 0050 而且回撤較小；沒有保險的版本只差 2005～2008 年的回撤。[只從上櫃股票挑](plans/2026-12-28-insured-core-otc.md)時 2022～2024 年輸 0050。2026-12-31 起[改用新的成交方式並成為唯一的主要候選](plans/2026-12-31-review-fixes.md)，原本兩個版本只供對照。
 
 **市場廣度減碼**（[計畫](plans/2026-12-27-near-misses-2005-2008.md)）：2005～2008 年比看 0050 均線好，2022～2024 年較差。
 
@@ -67,7 +67,7 @@
 
 ## 模擬交易
 
-`stockbt paper` 用 100 萬元虛擬資金，從 2026-12-25 起依相同規則模擬。每次都從起始日重新計算，相同的資料與模型會得到相同的帳戶。
+`stockbt paper` 用 100 萬元虛擬資金，從 2026-12-25 起依相同規則模擬。每次都從起始日重新計算，但有[封存的換股日](plans/2026-12-31-review-fixes.md#決策封存)一律用封存的目標，資料後來修正也不會改掉當時的決定。
 
 - 模型固定用模型檔中最後一年的版本，只用 2025 年以前的資料訓練。隔兩年不更新[仍保有約 84% 的選股能力](plans/2026-12-27-model-staleness.md)。
 - 不能指定更早的起始日，避免挑成績好看的起始日。
@@ -96,12 +96,27 @@
 1. 還原：沒有 `data/raw` 時，先解開專案檔案 `data/` 裡的 `stockbt-raw.tar`，再**依檔名順序**解開 `stockbt-raw-*.tar`（順序顛倒會用舊檔蓋掉新檔）；沒有 `data/models.gob` 時，複製 `data/models-before-2025.gob`；沒有 `data/models-market-aware.gob` 時，複製 `data/models-market-aware-before-2025.gob`。
 2. 台灣時間晚上 8 點後執行 `stockbt weekly`。
 3. 備份：把 `data/paper/YYYY-MM-DD.txt` 複製到專案檔案的 `paper/`，開頭註明 commit。當週新下載的原始資料另存成 `data/stockbt-raw-YYYYMMDD.tar`。
-4. 接著執行 `stockbt daily -no-update`，再做下面每天步驟的第 3、4 步。
+4. 把 `data/paper/decisions/` 複製到專案檔案的 `paper/decisions/`（已有的日期檔不覆蓋），再推到 GitHub，見下面的「決策封存的備份」。
+5. 接著執行 `stockbt daily -no-update`，再做下面每天步驟的第 3、4 步。
 
 ### AI 每天代跑的步驟
 週一到週四收盤後執行，規則與理由見[計畫](plans/2026-12-29-daily-paper-tracking.md)。
 
-1. 還原：同上面第 1 步；沒有 `data/paper/daily/` 時，從專案檔案的 `paper/daily/` 複製回來。**一定要先還原再執行**，否則程式會以為那天還沒存檔。
+1. 還原：同上面第 1 步；沒有 `data/paper/daily/` 時，從專案檔案的 `paper/daily/` 複製回來。**一定要先還原再執行**，否則程式會以為那天還沒存檔。`data/paper/decisions/` 也一樣，從 `paper/decisions/` 複製回來；**每週代跑也要先做這一步**。
 2. 台灣時間晚上 8 點後執行 `stockbt daily`。證交所擋下時約 2 小時後再試一次，最晚要在下一個交易日 9 點前完成；還是不行就讓那天的評分空著，不補。
 3. 備份：把 `data/paper/daily/` 複製到專案檔案的 `paper/daily/`，`scores/` 裡已經有的日期檔不覆蓋。新下載的原始資料存成 `data/stockbt-raw-YYYYMMDD.tar`。
-4. 把 `data/paper/daily/index.html` 發布到同一個私人網頁。正常時不通知擁有者。
+4. 備份 `data/paper/decisions/`，做法同每週的第 4 步。
+5. 把 `data/paper/daily/index.html` 發布到同一個私人網頁。正常時不通知擁有者。
+
+### 決策封存的備份
+推到 `data/decision-ledger` 分支，GitHub 的推送時間就是第三方證明，所以要在下一個交易日開盤前完成。這個分支只放封存檔，不合併、不刪除、不強制推送。
+
+```bash
+git fetch origin data/decision-ledger
+git worktree add /tmp/ledger -B data/decision-ledger origin/data/decision-ledger
+cp -n data/paper/decisions/*.json /tmp/ledger/ && cp data/paper/decisions/index.csv /tmp/ledger/
+git -C /tmp/ledger add -A && git -C /tmp/ledger commit -m "chore(paper): 封存 YYYY-MM-DD 的決策" && git -C /tmp/ledger push origin data/decision-ledger
+git worktree remove /tmp/ledger
+```
+
+推送前看 `git -C /tmp/ledger diff --cached`：`index.csv` 只能多一列，不能改到舊的。原始資料照第 3 步依日期另存，等於保留每天第一次取得的版本。
