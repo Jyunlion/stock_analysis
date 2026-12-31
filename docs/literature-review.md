@@ -82,3 +82,8 @@
 | 專利：[同技術公司的領先](https://alphaarchitect.com/2019/09/technological-links-and-predictable-returns/)（美國）、[創新效率](https://ir.lib.ncu.edu.tw/handle/987654321/92804)（台灣電子業） | 美國每月 0.7～1.2%（未扣成本） | 先不做：資料網站連不到、要登入；[中國的類似效果](https://www.nsd.pku.edu.cn/pub/chnsd/docs/2026-05/e33303fe754647f08528e3e233bcfe9c.pdf)逐年縮小，同類公司的訊號在台股也多次無效 |
 | [政府標案](https://ideas.repec.org/a/eee/ecolet/v252y2025ics0165176525001727.html)（2025） | 得標公司之後較好，主要是大公司 | 先不做：連不到，而且只影響少數公司 |
 | [零股成交量](https://ir.lib.ncu.edu.tw/bitstream/987654321/92139/1/index.html)（中央，4 檔 ETF） | 散戶零股買得多時，之後較差 | 不做：2020-10 有盤中零股後習慣改變，抓資料也太慢，理由在[盤後零股](plans/2026-12-31-after-hours-execution.md) |
+| 公募基金持股：[反推經理人看好的股票](https://thesis.lib.nccu.edu.tw/detail/2efb2103aca5ffe1769c428efce21da8/)（政大 2026） | 最好的一成年化 19.7%，0050 是 12.2% | 用投信累積買超先試，[不採用](plans/2026-12-31-fund-holdings.md) |
+| [集團股的動能](https://sciedupress.com/journal/index.php/ijfr/article/view/9793)（台灣，2016） | 集團與非集團公司沒有差別 | 不做 |
+| [公開異常報酬的時機](https://thesis.lib.ncku.edu.tw/thesis/detail/3140b03264087d4832650eb1e57e8152)（成大 2025） | 財報因子在公布後約兩個月再換股較好 | 不做：財報訊號已測過，加進評分後一年最多約 0.3 個百分點 |
+| [散戶反著做的異常報酬撐得比較久](https://www.aeaweb.org/conference/2024/program/paper/YeBbitSk)（美國，2023） | 前後兩年仍有超額報酬 | 不做：要散戶逐筆資料；預測 60～240 天也已測過 |
+| [供應鏈上下游的領先](https://www.nber.org/system/files/working_papers/w25201/w25201.pdf)（美國） | 有關聯的公司之間股價會慢慢傳過去 | 不做：台灣的供應鏈資料要付費；走勢最像的 15 檔與產業特徵都測過，沒有用 |
