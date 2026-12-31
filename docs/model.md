@@ -117,7 +117,7 @@ cp "$S/shadow-linux-amd64" /tmp/shadow-score && chmod +x /tmp/shadow-score
 /tmp/shadow-score -dataset data/dataset.gob -models "$S/models" -statements "$S/raw/2026Q3" -out "$S/scores"
 ```
 
-- 財報用最新一季的資料夾。每季期限（3-31、5-15、8-14、11-14）過後三週內重抓一次到新資料夾，約 3 小時，可分段執行，抓過的會跳過：先用 `-universe /tmp/universe.txt` 列出股票，再執行 `FINMIND_TOKEN=placeholder python3 "$S/fetch.py" /tmp/universe.txt "$S/raw/YYYYQn" <三年多以前的 1 月 1 日> <最多幾秒>`。
+- 財報用最新一季的資料夾。每季期限（3-31、5-15、8-14、11-14）過後三週內重抓一次到新資料夾，可分段執行，抓過的會跳過（免費額度實測每小時約 300 次，用完會自動等，所以要約 6 小時）：先用 `-universe /tmp/universe.txt` 列出股票，再執行 `FINMIND_TOKEN=placeholder python3 "$S/fetch.py" /tmp/universe.txt "$S/raw/YYYYQn" <三年多以前的 1 月 1 日> <最多幾秒>`。
 - 開始日至少要早於最新一季 13 季。新一季還沒抓完前，繼續用舊資料夾。
 - 只確認有存檔，**不看成績**，到 2028-12-31 才判斷。
 
