@@ -5,7 +5,7 @@ description: Self-review the current diff for bugs, security issues, missing tes
 
 # Review
 
-Goal: catch what the author (you) missed. One pass over the final diff in the main session, against what this project requires; no reviewer agent, and no second pass after small fixes.
+Goal: catch what the author (you) missed. One pass over the final diff by the agent that wrote it, against what this project requires; no reviewer agent, and no second pass after small fixes.
 
 ## Steps
 

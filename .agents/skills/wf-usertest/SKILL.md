@@ -21,13 +21,14 @@ Two roles:
 
 ## Steps
 
-1. **Personas.** Read `docs/user-feedback.md`. If it has no personas, derive 2–4 from `docs/product.md` (or `README.md` if it is missing): role-based name (e.g. 「第一次使用的小店老闆」), goals, tech comfort, context (device, time pressure, environment), what frustrates them. Always include one first-time, low-tech user. Pick the persona least recently used.
-2. **Start the app** from the latest `develop` (or use staging) with test data. Never production, real payments, real emails or messages, or real credentials (always-ask items in `AGENTS.md`).
+1. **Personas.** Read `docs/user-feedback.md`. If it has no personas, derive 2–4 from `docs/product.md` (or `README.md` if it is missing) and any real user comments in `docs/research-updates.md`: role-based name (e.g. 「第一次使用的小店老闆」), goals, tech comfort, context (device, time pressure, environment), what frustrates them. Always include one first-time, low-tech user (for an API or developer tool, a developer new to it). Pick the persona least recently used.
+2. **Start the app** from the latest `develop` (or use staging) with test data that fits the persona: a first-time user gets no prepared account or data and starts at sign-up or an empty install; a returning one gets months of plausible use (long lists, long names, every status). Never production, real payments, real emails or messages, or real credentials (always-ask items in `AGENTS.md`).
 3. **User session.** The User picks 2–4 realistic goals for this persona (things they would want to get done, not a feature checklist) and pursues each end to end:
    - web and desktop UI: drive a real browser (e.g. Playwright) and look at screenshots; check a phone-size viewport too;
    - CLI or TUI: run the commands as a user would, starting from `--help`;
    - API-only products: act as an integrating developer working only from the public docs.
    In a graphical UI, the User first tries each goal without opening any help or docs, and reports whether it was done unaided, only after reading help, or not at all. For a CLI or API, `--help` and the public docs are part of the product, so only report whether the goal was done.
+   A goal counts as done only when the User has seen the result itself (reopened or reloaded it, or found it where it is used next), not just a success message.
    The User describes the experience in first person, notes where they hesitated, got lost, waited, made an error or gave up, and also what worked well. It re-checks findings it reported earlier that are marked as fixed.
 4. **Feedback.** The User returns findings, each with: type (錯誤／卡住／困惑／想要／喜歡), where, what happened in first person, severity (阻擋／嚴重／輕微), and steps to reproduce.
 5. **Discussion.** The product owner answers every finding, checking it against the UX rules in `docs/design.md` (a finding that contradicts a rule means the build or the rule must change; record which):
@@ -71,4 +72,5 @@ Two roles:
 
 - The User speaks as a real user, never as an engineer: no code suggestions, no implementation details.
 - Findings must come from actually using the app, with steps to reproduce.
+- A simulated round shows what is broken or confusing, never that real people want or would pay for something: treat 想要 and 喜歡 as ideas, and several personas agreeing as one opinion.
 - The product owner decides; the User advises. Record every decision and its reason.
