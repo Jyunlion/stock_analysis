@@ -7,7 +7,7 @@ description: Ship a finished change into develop - commit in zh-TW, open a PR, m
 
 Goal: clean, traceable history and a `develop` branch (staging) that always works. CI on the PR runs the full checks; locally you run only the checks related to the change.
 
-In Autopilot, an item agent does only steps 1, 2 and 4, pushes its branch and reports it; the coordinating session does the rest once per batch, as described in `wf-autopilot`.
+In Autopilot, an item agent does only steps 1, 2 and 4 and reports its branch and last commit without pushing; the coordinating session does the rest once per batch, as described in `wf-autopilot`.
 
 **Several owner tasks in parallel:** each subagent does only steps 1, 2 and 4, like an item agent, and updates no doc except its own plan. You then:
 - make each task's doc changes on its branch from the subagent's report (`wf-docs` mode B), and open one PR per task (tiny ones share one) so their CI runs overlap;
