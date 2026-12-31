@@ -87,3 +87,4 @@
 | [公開異常報酬的時機](https://thesis.lib.ncku.edu.tw/thesis/detail/3140b03264087d4832650eb1e57e8152)（成大 2025） | 財報因子在公布後約兩個月再換股較好 | 不做：財報訊號已測過，加進評分後一年最多約 0.3 個百分點 |
 | [散戶反著做的異常報酬撐得比較久](https://www.aeaweb.org/conference/2024/program/paper/YeBbitSk)（美國，2023） | 前後兩年仍有超額報酬 | 不做：要散戶逐筆資料；預測 60～240 天也已測過 |
 | [供應鏈上下游的領先](https://www.nber.org/system/files/working_papers/w25201/w25201.pdf)（美國） | 有關聯的公司之間股價會慢慢傳過去 | 不做：台灣的供應鏈資料要付費；走勢最像的 15 檔與產業特徵都測過，沒有用 |
+| [零股開盤和整股的價差](https://tdr.lib.ntu.edu.tw/handle/123456789/89899)（臺大 2023，2020～2022 年） | 整股開高時零股折價，開低時溢價，散戶逆勢交易 | **檢驗中**：[零股開盤掛限價單](plans/2027-01-01-odd-lot-limit-open.md) |
