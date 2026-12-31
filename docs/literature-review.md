@@ -49,7 +49,7 @@
 
 | 來源 | 內容 | 判斷 |
 |---|---|---|
-| [0056 換股](https://thesis.lib.nycu.edu.tw/items/747f27e4-5e08-4b6d-ac1d-e22b725f1a3e)（陽明交大 2024） | 新增的 145 檔，公布隔天到生效前平均多漲約 3.4%，生效後回吐 | **值得做**，見[計畫](plans/2026-12-31-high-dividend-index-adds.md)。第二輪說「歷史太短」是錯的，2008 年就有 |
+| [0056 換股](https://thesis.lib.nycu.edu.tw/items/747f27e4-5e08-4b6d-ac1d-e22b725f1a3e)（陽明交大 2024） | 新增的 145 檔，公布隔天到生效前平均多漲約 3.4%，生效後回吐 | 已檢驗，2021 年以前有效、2022 年起反轉，[不採用](plans/2026-12-31-high-dividend-index-adds.md)。第二輪說「歷史太短」是錯的，2008 年就有 |
 | [同月份的盤中報酬](https://www.impactio.com/publication-attachments/2075/832163694.pdf)（2025） | 每月差 0.83%，扣完整手續費後不顯著 | 已檢驗，[不採用](plans/2026-12-31-intraday-signals.md) |
 | [開高走低的次數](https://ideas.repec.org/a/eee/jfinec/v145y2022i3p850-875.html)（2022，美國） | 次數變多的之後較好 | 已檢驗，台股相反 |
 | [過去 12 個月的盤中報酬](https://www.sciencedirect.com/science/article/abs/pii/S0927538X23002226)（2023，台股） | 高減低每月 0.91%，未扣成本 | 做過：[隔夜報酬](plans/2026-12-27-overnight-returns.md)與[弱訊號平均](plans/2026-12-29-weak-signal-average.md)已包含 |
