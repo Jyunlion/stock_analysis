@@ -27,7 +27,8 @@ Single source of truth for all AI coding agents; `CLAUDE.md` and `.gemini/settin
 - Strategies read data only through `market.View`; never expose data before the date it was publicly known.
 - 2025-01-01 to 2026-12-24 is the sealed test period. It was already opened once and failed. Never use `--unseal` again without the owner's agreement, and never choose or tune anything on that data.
 - Write the hypothesis and pass conditions before seeing results. Tune only on 2016-2021 and use 2022-2024 only to confirm; both have been seen many times, so prefer periods or markets nobody has looked at. Record every look that changes a decision in `docs/model-evidence.md`.
-- "Do not retest seen history" limits tuning and picking winners; it never means stop researching. Where `wf-autopilot` and the round definition in `docs/autopilot.md` differ, the latter wins.
+- "Do not retest seen history" limits tuning and picking winners; it never means stop researching. Where `wf-autopilot` and the rules in `docs/autopilot.md` differ, the latter wins, including moving to a new thread after each batch.
+- Cloud sessions keep no local logs: for `wf-usage`, measure as `docs/ai-usage.md` describes.
 - Pass rule: after costs, beat the 0050 total return with a max drawdown no worse than 0050. Never loosen it. Judgement conditions already written down and the frozen paper-trading candidate also stay unchanged until their judgement date; "Early choices are starting points" does not apply to them.
 - Exchange sites block fast clients: keep the default `fetch` interval and never run several downloads against one site.
 - Involvement default: autonomous <!-- autonomous | involved -->
