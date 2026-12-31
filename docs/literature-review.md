@@ -70,3 +70,15 @@
 沒能讀到：股價操縱偵測（[2026](https://link.springer.com/article/10.1007/s11156-026-01553-2)）、散戶成本的論文（[草稿](https://chingtsechen.com/papers/JMP_draft.pdf)）、現金減資（[2024](https://www.researchgate.net/publication/378425527_Exploring_cash_refund_capital_reduction_in_Taiwan_Empirical_insights_from_bull_and_bear_markets)），以及國圖要輸入驗證碼的碩博士論文。多數只讀到摘要。
 
 第三輪之後又拿學術界整理的約 200 種訊號[逐項對照](plans/2026-12-31-published-signals.md)，補測 28 種，都不採用。
+
+### 補充（2026-12-31 晚上，重新開始自主開發後）
+又搜尋 10 多次，找前面沒碰過的方向。只讀到摘要。
+
+| 來源 | 內容 | 判斷 |
+|---|---|---|
+| [董監改選](https://tdr.lib.ntu.edu.tw/handle/123456789/16731)（臺大，2011～2013 年） | 最後過戶日前 45 個交易日有正的異常報酬，小公司較明顯（[成大](https://thesis.lib.ncku.edu.tw/thesis/detail/45a3afc84e253ff4d8a2448dc7e822f7)也是） | 不做：各公司哪年改選只有公開資訊觀測站有，網站拒絕連線；一年只有一次，就算每檔多 2%，扣掉換股成本也不到 1 個百分點 |
+| [訊息面暫停交易](https://nccur.lib.nccu.edu.tw/handle/140.119/119282)（政大，2016～2017 年） | 恢復交易後 2 天內就反應完 | 不做：太短，而且 2016 年才有這個制度 |
+| [鎖漲停後的隔日沖](https://tdr.lib.ntu.edu.tw/retrieve/641179a0-5bd4-498d-b692-b713a33ab599/ntu-114-1.pdf)（臺大 2026，2024 年資料） | 漲停後第 1～5 天常回跌 | 不做：可以用來晚幾天買，但決策日剛好漲停的入選股估計只有幾個百分點，一年省不到 0.5 個百分點 |
+| 專利：[同技術公司的領先](https://alphaarchitect.com/2019/09/technological-links-and-predictable-returns/)（美國）、[創新效率](https://ir.lib.ncu.edu.tw/handle/987654321/92804)（台灣電子業） | 美國每月 0.7～1.2%（未扣成本） | 先不做：資料網站連不到、要登入；[中國的類似效果](https://www.nsd.pku.edu.cn/pub/chnsd/docs/2026-05/e33303fe754647f08528e3e233bcfe9c.pdf)逐年縮小，同類公司的訊號在台股也多次無效 |
+| [政府標案](https://ideas.repec.org/a/eee/ecolet/v252y2025ics0165176525001727.html)（2025） | 得標公司之後較好，主要是大公司 | 先不做：連不到，而且只影響少數公司 |
+| [零股成交量](https://ir.lib.ncu.edu.tw/bitstream/987654321/92139/1/index.html)（中央，4 檔 ETF） | 散戶零股買得多時，之後較差 | 排在[盤後零股](plans/2026-12-31-after-hours-execution.md)之後，用同一份資料 |
