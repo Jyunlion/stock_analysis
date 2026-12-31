@@ -98,6 +98,7 @@
 3. 備份：把 `data/paper/YYYY-MM-DD.txt` 複製到專案檔案的 `paper/`，開頭註明 commit。當週新下載的原始資料另存成 `data/stockbt-raw-YYYYMMDD.tar`。
 4. 把 `data/paper/decisions/` 複製到專案檔案的 `paper/decisions/`（已有的日期檔不覆蓋），再推到 GitHub，見下面的「決策封存的備份」。
 5. 接著執行 `stockbt daily -no-update`，再做下面每天步驟的第 3、4 步。
+6. 做[財報影子評分](#財報影子評分)，同樣要在下一個交易日開盤前完成。
 
 ### AI 每天代跑的步驟
 週一到週四收盤後執行，規則與理由見[計畫](plans/2026-12-29-daily-paper-tracking.md)。
@@ -107,6 +108,18 @@
 3. 備份：把 `data/paper/daily/` 複製到專案檔案的 `paper/daily/`，`scores/` 裡已經有的日期檔不覆蓋。新下載的原始資料存成 `data/stockbt-raw-YYYYMMDD.tar`。
 4. 備份 `data/paper/decisions/`，做法同每週的第 4 步。
 5. 把 `data/paper/daily/index.html` 發布到同一個私人網頁。正常時不通知擁有者。
+
+### 財報影子評分
+只存評分，不影響買賣，條件見[計畫](plans/2026-12-31-statement-shadow.md)。程式與模型在專案檔案的 `data/experiments/statement-shadow/`（下面用 `$S`），不改。
+
+```bash
+cp "$S/shadow-linux-amd64" /tmp/shadow-score && chmod +x /tmp/shadow-score
+/tmp/shadow-score -dataset data/dataset.gob -models "$S/models" -statements "$S/raw/2026Q3" -out "$S/scores"
+```
+
+- 財報用最新一季的資料夾。每季期限（3-31、5-15、8-14、11-14）過後三週內重抓一次到新資料夾，約 3 小時，可分段執行，抓過的會跳過：先用 `-universe /tmp/universe.txt` 列出股票，再執行 `FINMIND_TOKEN=placeholder python3 "$S/fetch.py" /tmp/universe.txt "$S/raw/YYYYQn" <三年多以前的 1 月 1 日> <最多幾秒>`。
+- 開始日至少要早於最新一季 13 季。新一季還沒抓完前，繼續用舊資料夾。
+- 只確認有存檔，**不看成績**，到 2028-12-31 才判斷。
 
 ### 決策封存的備份
 推到 `data/decision-ledger` 分支，GitHub 的推送時間就是第三方證明，所以要在下一個交易日開盤前完成。這個分支只放封存檔，不合併、不刪除、不強制推送。
