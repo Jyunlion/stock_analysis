@@ -274,6 +274,31 @@ func (p *Portfolio) Targets(view market.View) map[string]float64 {
 	return targets
 }
 
+func (p *Portfolio) Held() []string {
+	if p.tranches == nil {
+		return []string{}
+	}
+	return codesIn(p.latestTranche().held)
+}
+
+func (p *Portfolio) Hold(codes []string) { p.latestTranche().held = setOf(codes) }
+
+func (p *Portfolio) latestTranche() *tranche {
+	return &p.tranches[(p.next+len(p.tranches)-1)%len(p.tranches)]
+}
+
+func codesIn(held map[string]bool) []string {
+	return append([]string{}, slices.Sorted(maps.Keys(held))...)
+}
+
+func setOf(codes []string) map[string]bool {
+	set := make(map[string]bool, len(codes))
+	for _, code := range codes {
+		set[code] = true
+	}
+	return set
+}
+
 func (p *Portfolio) DecidesDaily() bool { return p.Tranches > 1 }
 
 func (p *Portfolio) refresh(view market.View) {

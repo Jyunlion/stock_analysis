@@ -35,6 +35,7 @@ type newerRun struct {
 	version
 	models *model.WalkForward
 	ranker model.Ranker
+	scored model.Ranker
 	year   int
 }
 
@@ -66,7 +67,7 @@ func (f *frozenModel) memoized() model.Ranker {
 	return f.ranker
 }
 
-func runNewer(ds *market.Dataset, file string, config backtest.Config, record *decisionRecord) (*newerRun, error) {
+func runNewer(ds *market.Dataset, file string, config backtest.Config, record *decisionRecord, saved []savedDay) (*newerRun, error) {
 	newer, err := loadNewer(file)
 	if newer == nil || err != nil {
 		return nil, err
@@ -76,7 +77,8 @@ func runNewer(ds *market.Dataset, file string, config backtest.Config, record *d
 	if err != nil {
 		return nil, err
 	}
-	return &newerRun{version{result: result, skill: model.SelectionSkill(ds, newer.ranker, config.Start)}, newer.models, newer.ranker, newer.year}, nil
+	scored := newArchivedRanker(saved, newerModel, newer.ranker)
+	return &newerRun{version{result: result, skill: model.SelectionSkill(ds, scored, config.Start)}, newer.models, newer.ranker, scored, newer.year}, nil
 }
 
 func printMarketAware(out io.Writer, ds *market.Dataset, newer *newerRun, config backtest.Config, official version) error {

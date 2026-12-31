@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/jyunlion/stock_analysis/internal/archive"
+	"github.com/jyunlion/stock_analysis/internal/backtest"
 	"github.com/jyunlion/stock_analysis/internal/market"
 	"github.com/jyunlion/stock_analysis/internal/model"
 )
@@ -128,5 +129,78 @@ func TestCandidateMustAlsoBeatTheMatchedIndexAndShowSkill(t *testing.T) {
 		if got := judgeTwice(better, candidateRule, test.trial.failuresOn); !strings.Contains(got, test.want) {
 			t.Errorf("%s: %s", name, got)
 		}
+	}
+}
+
+func TestNextDecisionStartsFromTheSealedHoldings(t *testing.T) {
+	ds := syntheticMarket(20261201, 20270108, 20261225, 20270101)
+	first, last := ds.IndexOnOrAfter(20261231), len(ds.Days)-1
+	revised := fixedRanker{"1102", "1101", "1103"}
+	for name, build := range map[string]func() backtest.Strategy{
+		"official": func() backtest.Strategy {
+			return &model.Portfolio{Ranker: revised, Positions: 1, KeepRank: 3, Exposure: 0.8}
+		},
+		"candidate": func() backtest.Strategy {
+			return &model.AnchoredPortfolio{Ranker: revised, IndexSize: 50, GiantShare: 1, Positions: 1, KeepRank: 3, SwingDays: 5, MaxSwingRatio: 0.9}
+		},
+	} {
+		record := &decisionRecord{
+			days:      map[market.Date]map[string]decision{20261231: {officialStrategy: {Targets: map[string]float64{"1101": 0.5}, Held: []string{"1101"}}}},
+			revisions: map[string]string{},
+		}
+		strategy := record.follow(officialStrategy, build())
+		strategy.Targets(market.NewView(ds, first))
+		if got := strategy.Targets(market.NewView(ds, last)); got["1101"] == 0 || got["1102"] != 0 {
+			t.Errorf("%s: a holding still ranked high enough was replaced: %v", name, got)
+		}
+	}
+}
+
+func TestSealedDecisionKeepsTheHeldPicks(t *testing.T) {
+	dataUntil := sealingWorkspace(t)
+	seal(t, dataUntil(20261231), 20270101)
+	record, err := (decisionBook{decisionFolder}).load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, made := range record.days[20261231] {
+		if len(made.Held) == 0 {
+			t.Errorf("%s was sealed without its picks", name)
+		}
+		for _, code := range made.Held {
+			if made.Targets[code] == 0 {
+				t.Errorf("%s holds %s without a target", name, code)
+			}
+		}
+	}
+}
+
+func TestFailedDecisionLeavesTheLedgerReadable(t *testing.T) {
+	book := decisionBook{t.TempDir()}
+	record, err := book.load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	blocker := book.path(20261231)
+	if err := os.Mkdir(blocker, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	save := func() error {
+		return book.save(20261231, []decision{{Strategy: officialStrategy}}, record, evening(20261231), []string{"a", "b", "c", "d"})
+	}
+	if save() == nil {
+		t.Fatal("writing over a folder succeeded")
+	}
+	if err := os.Remove(blocker); err != nil {
+		t.Fatal(err)
+	}
+	if record, err = book.load(); err != nil || len(record.days) != 0 {
+		t.Fatalf("the ledger lists a decision that was never written: %v", err)
+	}
+	if err := save(); err != nil {
+		t.Fatal(err)
+	}
+	if record, err = book.load(); err != nil || len(record.days) != 1 {
+		t.Errorf("retrying did not work: %v", err)
 	}
 }

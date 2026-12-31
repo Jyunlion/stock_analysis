@@ -40,19 +40,19 @@ func candidateConfig(config backtest.Config) backtest.Config {
 	return config
 }
 
-func printAnchored(out io.Writer, ds *market.Dataset, newer *newerRun, config backtest.Config, record *decisionRecord) ([]standing, error) {
+func printAnchored(out io.Writer, ds *market.Dataset, newer *newerRun, config backtest.Config, record *decisionRecord) (candidate, originals []standing, err error) {
 	if newer == nil {
-		return nil, nil
+		return nil, nil, nil
 	}
 	write := func(format string, values ...any) { _, _ = fmt.Fprintf(out, format, values...) }
 	write("\n%s\n%s\n", anchoredTitle, anchoredMeaning)
-	standings, err := printCandidate(out, ds, newer, config, record)
+	candidate, err = printCandidate(out, ds, newer, config, record)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	config.Limits, config.PreviewNext = anchoredLimits(), false
 	if len(newer.result.Curve) < 2 {
-		return standings, nil
+		return candidate, nil, nil
 	}
 	write("%s\n", originalsNote)
 	for _, variant := range []anchoredVariant{
@@ -61,13 +61,13 @@ func printAnchored(out io.Writer, ds *market.Dataset, newer *newerRun, config ba
 	} {
 		seen, err := variant.observe(ds, config, record)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		write("【%s】%s\n", variant.label, variant.history)
 		seen.printScores(out)
-		standings = append(standings, standing{variant.label, seen.mine})
+		originals = append(originals, standing{variant.label, seen.mine})
 	}
-	return standings, nil
+	return candidate, originals, nil
 }
 
 func printCandidate(out io.Writer, ds *market.Dataset, newer *newerRun, config backtest.Config, record *decisionRecord) ([]standing, error) {
@@ -100,11 +100,11 @@ func printCandidate(out io.Writer, ds *market.Dataset, newer *newerRun, config b
 	if err != nil {
 		return nil, err
 	}
-	trial := candidateTrial{seen, matched, model.SelectionSkill(ds, newer.ranker, candidateFrom)}
+	trial := candidateTrial{seen, matched, model.SelectionSkill(ds, newer.scored, candidateFrom)}
 	seen.printScores(out)
 	write("同曝險 0050（把股票全部換成等額的 0050）的報酬：%+.2f%%\n", backtest.Measure(matched).TotalReturn*100)
 	write("%s\n%s\n%s\n", describeInsuredDays(ds, planned.Curve, insurance), judgementPlan, judgeTwice(seen.mine, candidateRule, trial.failuresOn))
-	return []standing{{candidateName, seen.mine}}, nil
+	return []standing{{candidateName, seen.mine}, {"0050", seen.reference}}, nil
 }
 
 func describeInsuredDays(ds *market.Dataset, curve []backtest.Point, insurance model.ExposureFilter) string {

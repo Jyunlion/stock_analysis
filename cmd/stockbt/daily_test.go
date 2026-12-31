@@ -112,7 +112,7 @@ func TestScoresAreAcceptedOnlyBeforeTheNextMarketOpen(t *testing.T) {
 func TestGroupsTradeWithTheScoresSavedThatDay(t *testing.T) {
 	ds := syntheticMarket(20261201, 20261230)
 	saved := []savedDay{{day: 20261229, ranked: map[string][]string{currentModel: {"1105", "1101"}}}}
-	ranker := newArchivedRanker(saved, fixedRanker{"1101", "1105"})
+	ranker := newArchivedRanker(saved, currentModel, fixedRanker{"1101", "1105"})
 	last := len(ds.Days) - 1
 	if got := ranker.Rank(market.NewView(ds, last-1)); !slices.Equal(got, []string{"1105", "1101"}) {
 		t.Errorf("the saved order was not used: %v", got)
