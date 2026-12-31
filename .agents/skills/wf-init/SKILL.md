@@ -9,7 +9,7 @@ Goal: a runnable skeleton in the languages that fit this project, with commands,
 
 ## Steps
 
-1. **Understand** — If the repo has no application code and no `docs/product.md` yet, run `wf-kickoff` first and wait for the owner's answers. From `docs/product.md`, or the code and docs of an existing repo, write down in a few lines which parts the product needs (web, API, desktop, mobile, TUI, CLI, workers). If the repo already has code, follow its existing stack and skip step 4 for those parts.
+1. **Understand** — If the repo has no application code and no `docs/product.md` yet, run `wf-kickoff` first and wait for the owner's answers. From `docs/product.md`, or the code and docs of an existing repo, write down in a few lines which parts the product needs (web, API, desktop, mobile, TUI, CLI, workers). If the repo already has code, follow its existing stack and skip step 4 for those parts. Open source the owner adopted under 「現成資源」 comes first: choose the stack around it.
 2. **Choose the stack:**
 
    - **Choose for efficiency.** For each kind of work (API, background jobs, data or AI, UI, CLI, scripts), weigh the speed and resource use it really needs, how much mature libraries already solve, how quickly it can be built, tested and fixed, and what it costs to run. Pick the best overall fit, not a habit or a benchmark winner.
@@ -41,11 +41,15 @@ Goal: a runnable skeleton in the languages that fit this project, with commands,
    - Every npm project: add `min-release-age=7` to its `.npmrc` and use npm 11.10 or later; older versions, such as the npm 10 bundled with Node 22, ignore it.
    - Tauri: `npm create tauri-app@latest`; Wails: `wails init -t react-ts`; anything else: its official generator or standard layout.
    - Add a health endpoint or a minimal screen and one test per part so every command in the next step has something to run.
-5. **Fill the `AGENTS.md` Project section** — what it is, stack (which language does which work), layout, and every row of the Commands table (install, dev/run, test, lint, typecheck, build, audit). Add project rules only for what an agent cannot infer from the code. Keep `Involvement default` as it is.
-6. **Branches** — make sure `develop` exists (create it from `main` and push it).
-7. **CI/CD** — run `wf-ci`.
-8. **Docs** — a zh-TW `README.md` (what it is, how to run, how to test), and entries in `docs/README.md` for any new doc. If the project has a UI, run `wf-design` to create `docs/design.md`.
-9. **Verify and ship** — `wf-verify` in full mode, then `wf-ship` from a branch such as `chore/initial-project-setup`. Report what was set up and anything under 「需要你執行或核准」 (e.g. deploy secrets).
+5. **Set up the adopted resources** from 「現成資源」 in `docs/product.md`:
+   - Skill: read it again at the commit you will copy. Copy its folder to `.agents/skills/<name>/` with its license file, named like the `name` in its frontmatter and never `wf-*` or `frontend-design`; link it into `.claude/skills/`; `.agents/doctor.sh` must pass. If parts conflict with `AGENTS.md`, `AGENTS.md` wins: say so in the Project rules.
+   - Open source: follow its official setup at a pinned release and keep its license notice.
+   - Write the version into the table.
+6. **Fill the `AGENTS.md` Project section** — what it is, stack (which language does which work), layout, and every row of the Commands table (install, dev/run, test, lint, typecheck, build, audit). Add project rules only for what an agent cannot infer from the code. Keep `Involvement default` as it is.
+7. **Branches** — make sure `develop` exists (create it from `main` and push it).
+8. **CI/CD** — run `wf-ci`.
+9. **Docs** — a zh-TW `README.md` (what it is, how to run, how to test), and entries in `docs/README.md` for any new doc. If the project has a UI, run `wf-design` to create `docs/design.md`.
+10. **Verify and ship** — `wf-verify` in full mode, then `wf-ship` from a branch such as `chore/initial-project-setup`. Report what was set up and anything under 「需要你執行或核准」 (e.g. deploy secrets).
 
 ## Rules
 
