@@ -16,7 +16,7 @@ Goal: find what looks broken or is hard to use, with evidence. This skill checks
 ## Steps for the screen check
 
 1. **Scope** — the pages the owner names; otherwise every main screen in `docs/design.md` or the router, saying which you left out. Include signed-in pages, and one page per dynamic route.
-2. **Start the app** with test data (Commands in `AGENTS.md`), or use staging. Never production data, real payments, or real emails and messages. The screen check writes nothing: the script clicks each control but lets only GET requests out. Use `--no-press` if the app writes through GET links or WebSockets; the intuitive-use check may, on test data, because it finishes the tasks.
+2. **Start the app** with test data (Commands in `AGENTS.md`), or use staging. Never production data, real payments, or real emails and messages. The screen check writes nothing: the script clicks each control but lets only GET requests out (use `--no-press` if the app writes through GET links or WebSockets). The intuitive-use check may write, on test data only, because it finishes the tasks.
 3. **Measure** with the bundled script, run from a directory where `playwright` and `axe-core` are installed. If the project lacks either, install them in a temporary directory outside the repo and run from there, so the project gets no new dependency:
 
    ```bash
