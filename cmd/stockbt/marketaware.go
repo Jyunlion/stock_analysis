@@ -38,7 +38,13 @@ type newerRun struct {
 	year   int
 }
 
-func runNewer(ds *market.Dataset, file string, config backtest.Config) (*newerRun, error) {
+type frozenModel struct {
+	models *model.WalkForward
+	ranker model.Ranker
+	year   int
+}
+
+func loadNewer(file string) (*frozenModel, error) {
 	models, err := model.Load(file)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
@@ -50,13 +56,27 @@ func runNewer(ds *market.Dataset, file string, config backtest.Config) (*newerRu
 	if err != nil {
 		return nil, fmt.Errorf("新版模型檔沒有內容：%w", err)
 	}
+	return &frozenModel{models, model.Memoize(ranker), year}, nil
+}
+
+func (f *frozenModel) memoized() model.Ranker {
+	if f == nil {
+		return nil
+	}
+	return f.ranker
+}
+
+func runNewer(ds *market.Dataset, file string, config backtest.Config, record *decisionRecord) (*newerRun, error) {
+	newer, err := loadNewer(file)
+	if newer == nil || err != nil {
+		return nil, err
+	}
 	config.PreviewNext = true
-	ranker = model.Memoize(ranker)
-	result, err := backtest.Run(ds, model.NewPortfolio(ranker), config)
+	result, err := backtest.Run(ds, record.follow(newerStrategy, model.NewPortfolio(newer.ranker)), config)
 	if err != nil {
 		return nil, err
 	}
-	return &newerRun{version{result: result, skill: model.SelectionSkill(ds, ranker, config.Start)}, models, ranker, year}, nil
+	return &newerRun{version{result: result, skill: model.SelectionSkill(ds, newer.ranker, config.Start)}, newer.models, newer.ranker, newer.year}, nil
 }
 
 func printMarketAware(out io.Writer, ds *market.Dataset, newer *newerRun, config backtest.Config, official version) error {
