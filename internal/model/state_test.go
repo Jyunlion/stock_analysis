@@ -11,19 +11,19 @@ import (
 )
 
 func withIndex(ds *market.Dataset, daily float64) *market.Dataset {
-	index := &market.Instrument{Code: indexCode, Shares: []market.ShareCount{{Date: ds.Days[0], Issued: 1e9}}}
+	index := &market.Instrument{Code: market.IndexFund, Shares: []market.ShareCount{{Date: ds.Days[0], Issued: 1e9}}}
 	for day := range ds.Days {
 		price := 50 * math.Pow(1+daily, float64(day))
 		index.Bars = append(index.Bars, market.Bar{Open: price, High: price, Low: price, Close: price, Turnover: 1e9})
 	}
-	ds.Instruments[indexCode] = index
+	ds.Instruments[market.IndexFund] = index
 	return ds
 }
 
 func trending(stocks, index float64) *market.Dataset {
 	ds := withIndex(syntheticMarket(300), index)
 	for code, in := range ds.Instruments {
-		if code == indexCode {
+		if code == market.IndexFund {
 			continue
 		}
 		for day := range in.Bars {
@@ -72,8 +72,8 @@ func TestMarketAwareModelIgnoresFutureDataAndLoads(t *testing.T) {
 	config := smallConfig()
 	config.Features = MarketAwareConfig().Features
 	clean, corrupted := withIndex(syntheticMarket(560), 0.001), withIndex(syntheticMarket(560), 0.001)
-	for i := range corrupted.Instruments[indexCode].Bars {
-		corrupted.Instruments[indexCode].Flows = append(corrupted.Instruments[indexCode].Flows, market.Flow{Date: corrupted.Days[i]})
+	for i := range corrupted.Instruments[market.IndexFund].Bars {
+		corrupted.Instruments[market.IndexFund].Flows = append(corrupted.Instruments[market.IndexFund].Flows, market.Flow{Date: corrupted.Days[i]})
 	}
 	corruptFrom(corrupted, clean.IndexOnOrAfter(20220101))
 	want, err := Train(clean, config, 2022, 2022)

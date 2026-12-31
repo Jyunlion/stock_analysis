@@ -30,8 +30,8 @@ func TestMomentumPicksStrongestWithEqualWeights(t *testing.T) {
 }
 
 func TestBuyAndHoldBuysOnlyOnce(t *testing.T) {
-	hold := &BuyAndHold{Code: BenchmarkCode}
-	if hold.Targets(market.View{})[BenchmarkCode] != 1 || hold.Targets(market.View{}) != nil {
+	hold := &BuyAndHold{Code: market.IndexFund}
+	if hold.Targets(market.View{})[market.IndexFund] != 1 || hold.Targets(market.View{}) != nil {
 		t.Fatal("benchmark must buy once and then hold")
 	}
 }

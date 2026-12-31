@@ -220,14 +220,6 @@ func TestDataIsCompleteOnlyAfterTheEvening(t *testing.T) {
 	}
 }
 
-func TestEveryFeatureGroupHasALabel(t *testing.T) {
-	for _, group := range model.FeatureGroups() {
-		if groupLabels[group] == "" {
-			t.Errorf("%s has no label", group)
-		}
-	}
-}
-
 func TestBackupReportNeedsAlmostEveryStockUpToDate(t *testing.T) {
 	if err := requireComplete(5, 100); err != nil {
 		t.Fatal(err)

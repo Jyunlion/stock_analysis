@@ -5,7 +5,10 @@ import (
 	"sort"
 )
 
-const DollarFund = "00865B"
+const (
+	IndexFund  = "0050"
+	DollarFund = "00865B"
+)
 
 type Bar struct {
 	Open, High, Low, Close float64

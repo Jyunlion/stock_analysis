@@ -7,7 +7,6 @@ import (
 )
 
 const (
-	indexCode        = "0050"
 	trendDays        = 200
 	breadthDays      = 60
 	marketSwingDays  = 20
@@ -34,7 +33,7 @@ func (w *WalkForward) MarketState(view market.View) MarketState {
 
 func stateOf(view market.View, codes []string) MarketState {
 	unknown := MarketState{Middle, Middle, Middle, Middle}
-	index, ok := view.AdjustedCloses(indexCode, trendDays)
+	index, ok := view.AdjustedCloses(market.IndexFund, trendDays)
 	if !ok {
 		return unknown
 	}

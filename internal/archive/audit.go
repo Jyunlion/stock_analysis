@@ -28,7 +28,7 @@ func Inspect(ds *market.Dataset) Audit {
 	var audit Audit
 	for _, code := range sortedKeys(ds.Instruments) {
 		in := ds.Instruments[code]
-		if !in.IsCommonStock() && code != "0050" {
+		if !in.IsCommonStock() && code != market.IndexFund {
 			continue
 		}
 		audit.Instruments++

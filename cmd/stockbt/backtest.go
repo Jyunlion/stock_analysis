@@ -105,7 +105,7 @@ func runBenchmark(ds *market.Dataset, config backtest.Config) (backtest.Result, 
 		return backtest.Result{}, fmt.Errorf("%s ～ %s 之間不到 2 個交易日，請拉長期間", config.Start, config.End)
 	}
 	config.Limits = backtest.SingleAssetLimits()
-	return backtest.Run(ds, &strategy.BuyAndHold{Code: strategy.BenchmarkCode}, config)
+	return backtest.Run(ds, &strategy.BuyAndHold{Code: market.IndexFund}, config)
 }
 
 func runBacktest(args []string) error {

@@ -27,7 +27,7 @@ func (m ExposureMatched) Targets(view market.View) map[string]float64 {
 		}
 	}
 	if stocks > 0 {
-		matched[indexCode] = stocks
+		matched[market.IndexFund] = stocks
 	}
 	return matched
 }

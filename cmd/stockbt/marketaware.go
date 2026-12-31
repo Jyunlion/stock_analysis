@@ -14,7 +14,6 @@ import (
 	"github.com/jyunlion/stock_analysis/internal/backtest"
 	"github.com/jyunlion/stock_analysis/internal/market"
 	"github.com/jyunlion/stock_analysis/internal/model"
-	"github.com/jyunlion/stock_analysis/internal/strategy"
 )
 
 const (
@@ -186,7 +185,7 @@ func compareTargets(ds *market.Dataset, mine, current map[string]float64) string
 	stocks := func(targets, exclude map[string]float64) []string {
 		var names []string
 		for _, code := range slices.Sorted(maps.Keys(targets)) {
-			if code != strategy.BenchmarkCode && exclude[code] == 0 {
+			if code != market.IndexFund && exclude[code] == 0 {
 				names = append(names, code+" "+ds.Instruments[code].Name)
 			}
 		}

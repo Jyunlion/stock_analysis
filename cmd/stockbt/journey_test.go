@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -68,6 +69,24 @@ func requireAll(t *testing.T, text string, wants ...string) {
 	}
 }
 
+func requireLabelledReasons(t *testing.T) {
+	t.Helper()
+	ds, dataErr := archive.Load(defaultDataset)
+	models, _, year, modelErr := loadOfficial(defaultModels)
+	if err := errors.Join(dataErr, modelErr); err != nil {
+		t.Fatal(err)
+	}
+	reasons := models.Explain(market.NewView(ds, len(ds.Days)-1), year, []string{"1101"})["1101"]
+	if len(reasons) == 0 {
+		t.Fatal("no reasons were given")
+	}
+	for _, reason := range reasons {
+		if groupLabels[reason.Group] == "" {
+			t.Errorf("%s has no label", reason.Group)
+		}
+	}
+}
+
 func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 	t.Chdir(t.TempDir())
 	save := func(to market.Date) {
@@ -91,6 +110,7 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 	if orders := strings.Count(before, "  買進 "); orders != 11 {
 		t.Errorf("planned %d buys, want 10 stocks and 0050\n%s", orders, before)
 	}
+	requireLabelledReasons(t)
 	save(20261229)
 	after := output(t, "paper")
 	requireAll(t, after, "目前持股：11 檔", "　賺賠 ", "成交紀錄：11 筆", "2026-12-29 買進 0050", "這週還沒結束，先不換股", "不用買賣：", "- 真錢：還不能放", "- 正常嗎：不到 1 週，還看不出來", "如果現在全部賣出")
