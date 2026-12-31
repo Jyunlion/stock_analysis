@@ -11,7 +11,6 @@ import (
 )
 
 const (
-	benchmarkCode      = "0050"
 	recentTurnoverRate = 0.5
 	recentHoldingDays  = 60
 	maxBacktrack       = 15
@@ -60,7 +59,7 @@ func allCached(reader Reader, items []source.Item) bool {
 }
 
 func RecentCodes(ds *market.Dataset) []string {
-	codes := []string{benchmarkCode}
+	codes := []string{market.IndexFund}
 	if fund := ds.Instruments[market.DollarFund]; fund != nil && stillListed(ds, fund) {
 		codes = append(codes, market.DollarFund)
 	}
@@ -159,7 +158,7 @@ func newRevenueMonths(known, extended []market.Date) map[int]bool {
 }
 
 func recentDays(ds *market.Dataset, reader Reader, to market.Date) ([]market.Date, error) {
-	history, err := readHistory(reader, source.RecentKey(source.OTCPrice, benchmarkCode, to), benchmarkCode)
+	history, err := readHistory(reader, source.RecentKey(source.OTCPrice, market.IndexFund, to), market.IndexFund)
 	if err != nil {
 		return nil, err
 	}

@@ -6,8 +6,6 @@ import (
 	"github.com/jyunlion/stock_analysis/internal/market"
 )
 
-const BenchmarkCode = "0050"
-
 type BuyAndHold struct {
 	Code   string
 	bought bool

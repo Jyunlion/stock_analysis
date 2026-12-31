@@ -87,7 +87,7 @@ func robustnessScenarios(models *model.WalkForward, config backtest.Config) []sc
 	for _, ticks := range []float64{0, 2} {
 		add(fmt.Sprintf("滑價至少 %g 個跳動單位", ticks), func(c *backtest.Config, _ *model.Portfolio) { c.Costs.SlippageTicks = ticks })
 	}
-	add("成本加倍", func(c *backtest.Config, _ *model.Portfolio) { c.Costs = doubled(c.Costs) })
+	add("成本加倍", func(c *backtest.Config, _ *model.Portfolio) { c.Costs = c.Costs.Times(doubleCosts) })
 	for _, positions := range []int{6, 8} {
 		add(fmt.Sprintf("持有 %d 檔", positions), func(_ *backtest.Config, p *model.Portfolio) { p.Positions = positions })
 	}
@@ -107,13 +107,6 @@ func robustnessScenarios(models *model.WalkForward, config backtest.Config) []sc
 	}
 	add("不用大盤濾網", func(_ *backtest.Config, p *model.Portfolio) { p.Filter = model.TrendFilter{} })
 	return scenarios
-}
-
-func doubled(costs backtest.Costs) backtest.Costs {
-	return backtest.Costs{
-		CommissionRate: costs.CommissionRate * 2, MinCommission: costs.MinCommission * 2,
-		StockTaxRate: costs.StockTaxRate * 2, ETFTaxRate: costs.ETFTaxRate * 2, SlippageRate: costs.SlippageRate * 2, SlippageTicks: costs.SlippageTicks * 2, OddLotRate: costs.OddLotRate * 2,
-	}
 }
 
 func evaluate(ds *market.Dataset, item scenario) (outcome, error) {
