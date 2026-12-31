@@ -210,7 +210,22 @@ func explainNotStarted(err error, target market.Date) error {
 	return fmt.Errorf("還沒有 %s的行情，所以這次沒有買賣清單。請過幾小時再執行一次；如果當天臨時休市，就改成下一個交易日晚上 %d 點後", day, completeHour-12)
 }
 
+func sealBeforeReport(now time.Time) error {
+	ds, err := archive.Load(defaultDataset)
+	if err != nil {
+		return unreadable("資料檔", "bin/stockbt build", err)
+	}
+	outcome, err := sealDecisions(ds, decisionFolder, now)
+	if err == nil && outcome != "" {
+		fmt.Fprintln(os.Stderr, outcome)
+	}
+	return err
+}
+
 func saveReport(folder, note string, target market.Date) error {
+	if err := sealBeforeReport(time.Now()); err != nil {
+		return err
+	}
 	var body bytes.Buffer
 	date, err := paperReport(nil, &body)
 	if err != nil {

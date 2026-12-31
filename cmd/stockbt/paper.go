@@ -64,10 +64,16 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	if err != nil {
 		return 0, err
 	}
+	record := &decisionRecord{}
+	if start == paperFrom && *modelFile == defaultModels && *marketAwareFile == defaultMarketAwareModels {
+		if record, err = (decisionBook{decisionFolder}).load(); err != nil {
+			return 0, err
+		}
+	}
 	config := paperConfig(start, latest)
 	ranker = model.Memoize(ranker)
 	portfolio := model.NewPortfolio(ranker)
-	result, err := backtest.Run(ds, portfolio, config)
+	result, err := backtest.Run(ds, record.follow(officialStrategy, portfolio), config)
 	if err != nil {
 		return 0, err
 	}
@@ -77,11 +83,11 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	if start != paperFrom {
 		write("注意：這是從 %s 才開始的另一次試算，不是 %s 起的正式紀錄\n", start, paperFrom)
 	}
-	newer, err := runNewer(ds, *marketAwareFile, config)
+	newer, err := runNewer(ds, *marketAwareFile, config, record)
 	if err != nil {
 		return 0, err
 	}
-	orders := plannedOrders(ds, result)
+	orders := plannedOrders(ds, result, config)
 	exposure := exposureSummary(result.Next, investedShare(result), portfolio.Filter.Multiplier(market.NewView(ds, len(ds.Days)-1)) < 1)
 	var baseline backtest.Result
 	if len(result.Curve) > 1 {
@@ -101,7 +107,7 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 	if err := printMarketAware(out, ds, newer, config, official); err != nil {
 		return 0, err
 	}
-	anchored, err := printAnchored(out, ds, newer, config)
+	anchored, err := printAnchored(out, ds, newer, config, record)
 	if err != nil {
 		return 0, err
 	}
@@ -113,6 +119,7 @@ func paperReport(args []string, out io.Writer) (market.Date, error) {
 		rows := []standing{{"現行版（正式）", result}, {"新版", newer.result}}
 		printStandings(out, append(slices.Concat(rows, anchored, breadth), standing{"0050", baseline}))
 	}
+	record.print(out)
 	write("\n%s\n", unseenOutcome)
 	return latest, nil
 }
