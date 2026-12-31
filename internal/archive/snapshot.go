@@ -2,7 +2,9 @@ package archive
 
 import (
 	"bufio"
+	"crypto/sha256"
 	"encoding/gob"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -32,6 +34,24 @@ func Save(path string, ds *market.Dataset) error {
 		return err
 	}
 	return os.Rename(temporary, path)
+}
+
+func Fingerprint(ds *market.Dataset) (string, error) {
+	digest := sha256.New()
+	writer := bufio.NewWriterSize(digest, 1<<20)
+	encoder := json.NewEncoder(writer)
+	if err := encoder.Encode(ds.Days); err != nil {
+		return "", fmt.Errorf("fingerprint days: %w", err)
+	}
+	for _, code := range sortedKeys(ds.Instruments) {
+		if err := encoder.Encode(ds.Instruments[code]); err != nil {
+			return "", fmt.Errorf("fingerprint %s: %w", code, err)
+		}
+	}
+	if err := writer.Flush(); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%x", digest.Sum(nil)), nil
 }
 
 func Load(path string) (*market.Dataset, error) {

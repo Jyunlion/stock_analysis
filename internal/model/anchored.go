@@ -36,6 +36,10 @@ func NewInsuredPortfolio(ranker Ranker) *AnchoredPortfolio {
 
 func (p *AnchoredPortfolio) DecidesDaily() bool { return false }
 
+func (p *AnchoredPortfolio) Held() []string { return codesIn(p.held) }
+
+func (p *AnchoredPortfolio) Hold(codes []string) { p.held = setOf(codes) }
+
 func (p *AnchoredPortfolio) Targets(view market.View) map[string]float64 {
 	ranked := p.Ranker.Rank(view)
 	targets := p.Giants(view, ranked)
@@ -108,7 +112,7 @@ func (p *AnchoredPortfolio) choose(ranked []string) map[string]bool {
 }
 
 func (p *AnchoredPortfolio) exposure(view market.View, targets map[string]float64) float64 {
-	index, ok := view.AdjustedCloses(indexCode, p.SwingDays+1)
+	index, ok := view.AdjustedCloses(market.IndexFund, p.SwingDays+1)
 	if !ok {
 		return 1
 	}

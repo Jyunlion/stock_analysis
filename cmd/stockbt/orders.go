@@ -22,7 +22,7 @@ type order struct {
 	price float64
 }
 
-func plannedOrders(ds *market.Dataset, result backtest.Result) []order {
+func plannedOrders(ds *market.Dataset, result backtest.Result, config backtest.Config) []order {
 	held := map[string]backtest.Holding{}
 	equity := result.Cash
 	for _, holding := range result.Holdings {
@@ -48,7 +48,7 @@ func plannedOrders(ds *market.Dataset, result backtest.Result) []order {
 		gap := codes[code]*equity - current.Units*price
 		units := math.Trunc(gap / price)
 		switch {
-		case math.Abs(gap) <= minTradeRate*equity || units == 0:
+		case !config.WorthTrading(current.Units*price, codes[code]*equity, equity) || units == 0:
 		case units < 0:
 			sells = append(sells, order{code, units, price})
 		default:

@@ -17,6 +17,8 @@ Goal: CI runs the full checks on every PR, so agents only run the checks related
 | push to `main` | `deploy-production.yml` | deploy production |
 | docs-only change (`**/*.md`, `docs/**`) | none | `paths-ignore` on every workflow |
 
+Every workflow starts from read-only `permissions` (`contents: read`); a job that needs more, such as `id-token: write` for a cloud login, gets only that, in its own `permissions`, together with `contents: read`, because a job's block replaces the workflow's. Every job sets `timeout-minutes`, about three times its normal duration, so a hung test does not run for GitHub's default of 6 hours.
+
 Every workflow sets `concurrency` with `cancel-in-progress: true`, per the owner's rule. If the deploy tool cannot be interrupted safely, use `cancel-in-progress: false` for that deploy workflow and record it as a major decision.
 
 ## Steps
@@ -41,12 +43,15 @@ on:
   pull_request:
     branches: [develop, main]
     paths-ignore: ['**/*.md', 'docs/**']
+permissions:
+  contents: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   backend-go:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: backend
@@ -64,6 +69,7 @@ jobs:
         run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
   backend-rust:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: backend
@@ -79,6 +85,7 @@ jobs:
         run: cargo install cargo-audit --locked && cargo audit
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: frontend
@@ -99,6 +106,7 @@ jobs:
   docker:
     if: github.base_ref == 'main'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: docker/setup-buildx-action@v3
@@ -119,12 +127,15 @@ on:
   push:
     branches: [develop]
     paths-ignore: ['**/*.md', 'docs/**']
+permissions:
+  contents: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment: staging
     steps:
       - uses: actions/checkout@v5

@@ -165,10 +165,10 @@ type archivedRanker struct {
 	live  model.Ranker
 }
 
-func newArchivedRanker(days []savedDay, live model.Ranker) archivedRanker {
+func newArchivedRanker(days []savedDay, name string, live model.Ranker) archivedRanker {
 	ranker := archivedRanker{map[market.Date][]string{}, live}
 	for _, item := range days {
-		ranker.saved[item.day] = item.ranked[currentModel]
+		ranker.saved[item.day] = item.ranked[name]
 	}
 	return ranker
 }

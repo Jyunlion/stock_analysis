@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -68,6 +69,24 @@ func requireAll(t *testing.T, text string, wants ...string) {
 	}
 }
 
+func requireLabelledReasons(t *testing.T) {
+	t.Helper()
+	ds, dataErr := archive.Load(defaultDataset)
+	models, _, year, modelErr := loadOfficial(defaultModels)
+	if err := errors.Join(dataErr, modelErr); err != nil {
+		t.Fatal(err)
+	}
+	reasons := models.Explain(market.NewView(ds, len(ds.Days)-1), year, []string{"1101"})["1101"]
+	if len(reasons) == 0 {
+		t.Fatal("no reasons were given")
+	}
+	for _, reason := range reasons {
+		if groupLabels[reason.Group] == "" {
+			t.Errorf("%s has no label", reason.Group)
+		}
+	}
+}
+
 func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 	t.Chdir(t.TempDir())
 	save := func(to market.Date) {
@@ -91,6 +110,7 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 	if orders := strings.Count(before, "  買進 "); orders != 11 {
 		t.Errorf("planned %d buys, want 10 stocks and 0050\n%s", orders, before)
 	}
+	requireLabelledReasons(t)
 	save(20261229)
 	after := output(t, "paper")
 	requireAll(t, after, "目前持股：11 檔", "　賺賠 ", "成交紀錄：11 筆", "2026-12-29 買進 0050", "這週還沒結束，先不換股", "不用買賣：", "- 真錢：還不能放", "- 正常嗎：不到 1 週，還看不出來", "如果現在全部賣出")
@@ -120,7 +140,7 @@ func TestJourneyFromTrainingToFirstPaperOrders(t *testing.T) {
 	save(20261228)
 	requireAll(t, output(t, "paper"), "目前市況：0050 ", "新版的目標持股：", "（10 檔裡有 ", "到 2027-12-28 滿 12 個月後判斷一次", "選股能力要大於 0 而且高於現行版", "換版不代表可以投入真錢")
 	save(20270104)
-	requireAll(t, output(t, "paper"), "報酬：新版 ", "最大回撤：新版 ", "2027-01-04", "- 輸贏：開始到現在模擬 ", "- 這週：模擬 ", "- 最大回撤（從最高點跌下來的幅度）：模擬 ", "試跑進度：至少要到 2027-03-28 才滿 3 個月", "| 每週到這天為止 | 現行版 | 新版（觀察） | 0050 | 現行版減 0050 | 新版減 0050 |", "| 開始到現在 | ", "| 2026-12-31 | ", "| 2027-01-04（這週還沒結束） | ", "最大回撤：", anchoredTitle, "有保險版的目標：大公司 ", "大空頭保險現在", standingsTitle, "| 現行版（正式） | ", "| 大公司照比重＋30 檔，有保險 | ", "| 新版，看多數股票減碼 | ", insuredLabel, plainLabel, "到 2027-12-28 滿 12 個月後判斷，沒過再到 2028-12-28 判斷最後一次，條件中途不改", breadthTitle, "兩種做法結論不同的日子累計 ")
+	requireAll(t, output(t, "paper"), "報酬：新版 ", "最大回撤：新版 ", "2027-01-04", "- 輸贏：開始到現在模擬 ", "- 這週：模擬 ", "- 最大回撤（從最高點跌下來的幅度）：模擬 ", "試跑進度：至少要到 2027-03-28 才滿 3 個月", "| 每週到這天為止 | 現行版 | 新版（觀察） | 0050 | 現行版減 0050 | 新版減 0050 |", "| 開始到現在 | ", "| 2026-12-31 | ", "| 2027-01-04（這週還沒結束） | ", "最大回撤：", anchoredTitle, "目標：大公司 ", "大空頭保險現在", standingsTitle, "| 現行版（正式） | ", "| 原本的有保險版 | ", "| 新版，看多數股票減碼 | ", candidateName, originalsNote, "| "+candidateName+" | ", "同曝險 0050（把股票全部換成等額的 0050）的報酬：", "保險到現在", "到 2027-12-31 滿 12 個月後判斷，沒過再到 2028-12-31 判斷最後一次，條件中途不改", "決策封存：已在開盤前封存 0 天的決策", breadthTitle, "兩種做法結論不同的日子累計 ")
 	if official := output(t, "paper"); strings.Contains(official, "另一次試算") {
 		t.Errorf("official record is marked as a trial:\n%s", official)
 	}
@@ -155,7 +175,7 @@ func TestHaltedHoldingIsMarkedInThePaperReport(t *testing.T) {
 	result := backtest.Result{Next: map[string]float64{}, Holdings: []backtest.Holding{{Code: "1101", Units: 10, Price: previous, Cost: 100}, {Code: "1102", Units: 10, Price: 50, Cost: 100}}}
 	var out strings.Builder
 	printAccount(&out, ds, result, nil, false)
-	printOrders(&out, ds, plannedOrders(ds, result), 60)
+	printOrders(&out, ds, plannedOrders(ds, result, backtest.Config{MinTradeRate: minTradeRate}), 60)
 	if got := strings.Count(out.String(), haltedNote); got != 2 {
 		t.Fatalf("the halted stock should be marked once as a holding and once as an order, got %d\n%s", got, out.String())
 	}

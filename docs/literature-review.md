@@ -41,6 +41,32 @@
 | Qlib 的 158 個價量特徵（[FinLab 台股範例](https://finlab.finance/blog/qlib-finlab-ai-stock-selection)） | 仍是同一份股價資料，我們加價量特徵已多次無效。範例也沒有列出和 0050 的比較 |
 | 用股價圖影像訓練（[論文](https://papers.ssrn.com/abstract=3756587)） | 後來測過[直接看線圖的神經網路](plans/2026-12-28-price-chart-network.md)，合併後沒有多賺 |
 | 用決策樹找出容易虧損的進場條件（[FinLab](https://finlab.tw/low_volatility_stratgy_by_mae_mfe_ml)） | 門檻用整段資料挑選，最大回撤 -17% 可能偏樂觀；低波動與融資使用率我們都測過 |
-| 高股息 ETF 換股前先買 | 主要是近幾年才有的規模，歷史太短；類似的臺灣 50 換股已測過，不穩定 |
 
 沒能讀到：`qlib-tw` 等 GitHub 專案頁面，〈Label alchemy〉全文。
+
+## 第三輪（2026-12-31）：重新找新題目
+搜尋 18 次，打開 20 多頁。標準：沒做過、資料免費且含已下市公司、2009～2015 年可以挑選而 2016～2021 年可以確認、投組一年可能多 1 個百分點以上。
+
+| 來源 | 內容 | 判斷 |
+|---|---|---|
+| [0056 換股](https://thesis.lib.nycu.edu.tw/items/747f27e4-5e08-4b6d-ac1d-e22b725f1a3e)（陽明交大 2024） | 新增的 145 檔，公布隔天到生效前平均多漲約 3.4%，生效後回吐 | 已檢驗，2021 年以前有效、2022 年起反轉，[不採用](plans/2026-12-31-high-dividend-index-adds.md)。第二輪說「歷史太短」是錯的，2008 年就有 |
+| [同月份的盤中報酬](https://www.impactio.com/publication-attachments/2075/832163694.pdf)（2025） | 每月差 0.83%，扣完整手續費後不顯著 | 已檢驗，[不採用](plans/2026-12-31-intraday-signals.md) |
+| [開高走低的次數](https://ideas.repec.org/a/eee/jfinec/v145y2022i3p850-875.html)（2022，美國） | 次數變多的之後較好 | 已檢驗，台股相反 |
+| [過去 12 個月的盤中報酬](https://www.sciencedirect.com/science/article/abs/pii/S0927538X23002226)（2023，台股） | 高減低每月 0.91%，未扣成本 | 做過：[隔夜報酬](plans/2026-12-27-overnight-returns.md)與[弱訊號平均](plans/2026-12-29-weak-signal-average.md)已包含 |
+| [Beta 在隔夜與盤中相反](https://www.sciencedirect.com/science/article/abs/pii/S0927538X25003403)（台股） | 要每天買賣兩次 | 不做，成本太高 |
+| [52 週新高與動能](https://business.scu.edu.tw/sites/default/files/2026-06/IO-01.PDF)（2026，台股） | 未扣成本每月 0.8～1.2% | 模型已使用 |
+| [對美國科技股敏感的台股](https://www.sciencedirect.com/science/article/abs/pii/S1544612318306330)（2020） | 越敏感報酬越高 | 做過類似的（美國產業強弱、美日股一起訓練、溢價） |
+| [處置股](https://www.airitilibrary.com/Article/Detail/U0001-0212260707453047)（臺大 2026） | 第 4 天買最好 | 和我們的結果一致，但 2026-08 的新制已讓優勢消失 |
+| [內部人轉讓申報](https://www.sciencedirect.com/science/article/abs/pii/S1566014113000381)（台股） | 小公司公告後兩三天下跌 | 不做：只適合放空，天數太短 |
+| [跟著主動式 ETF 買](https://www.ctee.com.tw/news/20261218700287-430202)（2026） | 隔天有超額報酬 | 不做：2025 年才有，落在不能用的期間 |
+| [散戶買賣失衡](https://www.sciencedirect.com/science/article/abs/pii/S1042443125001490)（中國） | 要逐筆委託資料 | 拿不到 |
+| [券商分點](https://ethesys.lis.nsysu.edu.tw/ETD-db/ETD-search-c/view_etd?URN=etd-0419123-082434) | 預測買賣訊號 | 免費會員不能下載，實際查過 |
+| [用波動預測大盤](https://mdpi-res.com/d_attachment/jrfm/jrfm-19-00508/article_deploy/jrfm-19-00508.pdf)（2026，台股） | 只比預測誤差，讀到的部分沒有交易報酬 | 不做：市況方向已關閉 |
+| [AI 自動產生特徵](https://arxiv.org/pdf/2602.00196)（2026，美國） | 有用的部分來自分析師預估與選擇權資料 | 不做：我們沒有這兩種資料 |
+| [公開訊號大多已失效](https://arxiv.org/pdf/2607.06502)（2026，美國） | 2006 年後大型股的公開訊號每月只剩約 0.07% | 支持「少找公開的股價規律」 |
+| [40 多個台股策略](https://vocus.cc/article/6b2d44e1fd897800011f4c36)（部落格） | 2004～2025 年扣成本後沒有一個穩定贏過 0050 | 支持現在的嚴格標準 |
+| [四因子選股](https://finlab.finance/blog/multi-factor-stock-selection-beat-0050)（FinLab） | 年化 29%，自己註明沒做樣本外 | 不做：營收、動能、低波動、獲利都已測過 |
+
+沒能讀到：股價操縱偵測（[2026](https://link.springer.com/article/10.1007/s11156-026-01553-2)）、散戶成本的論文（[草稿](https://chingtsechen.com/papers/JMP_draft.pdf)）、現金減資（[2024](https://www.researchgate.net/publication/378425527_Exploring_cash_refund_capital_reduction_in_Taiwan_Empirical_insights_from_bull_and_bear_markets)），以及國圖要輸入驗證碼的碩博士論文。多數只讀到摘要。
+
+第三輪之後又拿學術界整理的約 200 種訊號[逐項對照](plans/2026-12-31-published-signals.md)，補測 28 種，都不採用。

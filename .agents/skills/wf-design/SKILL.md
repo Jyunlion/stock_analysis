@@ -5,11 +5,11 @@ description: Define the UX and visual direction of any user interface (web, desk
 
 # Design
 
-Goal: every interface starts from a deliberate, project-specific direction for how it works (UX) and how it looks (visual), grounded in real research, not generic defaults. The baseline UX rules below are a floor, not the design: each project researches its own domain and users and writes its own UX rules in `docs/design.md`. The direction is decided once per project and extended by later tasks, so the product stays consistent.
+Goal: every interface starts from a deliberate, project-specific direction for how it works (UX) and how it looks (visual), grounded in real research, not generic defaults. The baseline UX rules below are a floor, not the design: each project researches its own domain and users and writes its own UX rules in `docs/design.md`. The direction is decided once per project, then extended and corrected by later tasks, so the product stays consistent.
 
 ## Steps
 
-1. **Check existing direction.** If `docs/design.md` exists, read it. Follow it for this task (baseline UX rules it does not address still apply) and only extend it (new flows, screens, components): research just the new part, then go to step 7. Steps 2–6 in full, with the sources and template in `references/new-direction.md`, are for a project with no direction yet or no UX section. Rework it only when the owner asks or the task changes the product's audience or purpose.
+1. **Check existing direction.** If `docs/design.md` exists, read it. Follow it for this task (baseline UX rules it does not address still apply) and only extend it (new flows, screens, components): research just the new part, then go to step 7. Steps 2–6 in full, with the sources and template in `references/new-direction.md`, are for a project with no direction yet or no UX section. Change a part on your own when user testing, real feedback or a measurement shows it does not serve the users, and note why next to it. Rework the whole only when the owner asks or the task changes the product's audience or purpose.
 2. **Understand the content and needs.** From `docs/product.md`, the request, code and docs, write down in a few lines:
    - Product type and subject matter, target users, their main jobs, how often and under what pressure (time, stress, distraction), and context (desk, on the go, at a terminal).
    - The key tasks users come to do, as journeys from start to success.
@@ -77,9 +77,9 @@ Every project starts here and refines them in `docs/design.md`.
 
 - **Accessibility:** WCAG 2.2 AA: keyboard operable, visible focus never hidden, sufficient contrast, labeled controls, no puzzle-style authentication, reduced-motion support.
 - **Targets:** at least 24×24 CSS px (WCAG 2.2 AA), 44×44 for touch; primary actions large and within thumb reach on mobile (Fitts's law).
-- **Responsive:** works from 360 px wide up to desktop without horizontal scrolling; layouts and tables adapt instead of shrinking.
+- **Responsive:** works from 320 px wide (WCAG 2.2, 1.4.10) up to desktop without horizontal scrolling; layouts and tables adapt instead of shrinking.
 - **Content:** plain zh-TW in the users' words, no internal jargon; buttons start with a verb and say what happens.
-- **Honesty:** no dark patterns (hidden costs, confirmshaming, forced continuity, preselected upsells).
+- **Honesty:** no dark patterns (hidden costs, confirmshaming, forced continuity, preselected upsells). Never invent proof: testimonials, user counts, ratings, customer logos and certifications appear only when real; otherwise leave that section out.
 
 ## Rules
 

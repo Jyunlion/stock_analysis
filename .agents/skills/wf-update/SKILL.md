@@ -11,7 +11,7 @@ The owner's request covers the whole update, including the merge into `develop`,
 
 ## Steps
 
-1. **Get the kit** — make a full clone outside the project (the history is needed in steps 2–4):
+1. **Get the kit** — make a full clone outside the project (the history is needed in steps 2, 3 and 5):
 
    ```bash
    KIT="$(mktemp -d)/ai-workflow" && git clone -q https://github.com/Jyunlion/ai-workflow.git "$KIT" && echo "$KIT"

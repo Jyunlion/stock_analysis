@@ -27,14 +27,6 @@ var featureGroups = []struct {
 	{"revenue", []string{"revenue_"}},
 }
 
-func FeatureGroups() []string {
-	names := make([]string, len(featureGroups))
-	for i, group := range featureGroups {
-		names[i] = group.name
-	}
-	return names
-}
-
 func (w *WalkForward) Explain(view market.View, year int, codes []string) map[string][]Reason {
 	section := extract(view, w.Universe, w.Features)
 	reasons := map[string][]Reason{}

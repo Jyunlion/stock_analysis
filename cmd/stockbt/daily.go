@@ -126,11 +126,20 @@ func recordDay(ds *market.Dataset, folder string, now time.Time, target market.D
 		return err
 	}
 	fmt.Println(outcome)
+	sealed, err := sealDecisions(ds, decisionFolder, now)
+	if err != nil {
+		return err
+	}
+	fmt.Println(sealed)
+	decisions, err := decisionBook{decisionFolder}.load()
+	if err != nil {
+		return err
+	}
 	saved, err := book.load()
 	if err != nil {
 		return err
 	}
-	record, err := simulateDaily(ds, model.Memoize(live), saved)
+	record, err := simulateDaily(ds, model.Memoize(live), saved, decisions)
 	if err != nil {
 		return err
 	}
@@ -141,11 +150,11 @@ func recordDay(ds *market.Dataset, folder string, now time.Time, target market.D
 	return nil
 }
 
-func simulateDaily(ds *market.Dataset, live model.Ranker, saved []savedDay) (dailyRecord, error) {
+func simulateDaily(ds *market.Dataset, live model.Ranker, saved []savedDay, decisions *decisionRecord) (dailyRecord, error) {
 	record := dailyRecord{saved: saved, skills: measureSaved(ds, saved)}
 	config := paperConfig(paperFrom, ds.Days[len(ds.Days)-1])
 	var err error
-	if record.official, err = backtest.Run(ds, model.NewPortfolio(live), config); err != nil {
+	if record.official, err = backtest.Run(ds, decisions.follow(officialStrategy, model.NewPortfolio(live)), config); err != nil {
 		return record, err
 	}
 	if record.baseline = record.official; len(record.official.Curve) > 1 {
@@ -153,7 +162,7 @@ func simulateDaily(ds *market.Dataset, live model.Ranker, saved []savedDay) (dai
 			return record, err
 		}
 	}
-	ranker := newArchivedRanker(saved, live)
+	ranker := newArchivedRanker(saved, currentModel, live)
 	for _, weekday := range groupWeekdays {
 		config.TradeWeekday = weekday
 		result, err := backtest.Run(ds, model.NewPortfolio(ranker), config)

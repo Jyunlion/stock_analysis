@@ -66,6 +66,8 @@ func DefaultCosts() Costs {
 	return Costs{CommissionRate: 0.001425, MinCommission: 20, StockTaxRate: 0.003, ETFTaxRate: 0.001, SlippageRate: 0.001, SlippageTicks: 1}
 }
 
+const targetDriftShare = 0.25
+
 type Limits struct {
 	MaxPositions int
 	MaxWeight    float64
@@ -94,6 +96,7 @@ type Config struct {
 	Costs        Costs
 	Limits       Limits
 	MinTradeRate float64
+	TrackTargets bool
 	PreviewNext  bool
 	TradeWeekday time.Weekday
 }
@@ -157,6 +160,7 @@ type simulation struct {
 	cash      float64
 	positions map[string]*position
 	exits     map[string]bool
+	trims     map[string]float64
 	result    Result
 }
 
@@ -170,7 +174,7 @@ func Run(ds *market.Dataset, strategy Strategy, config Config) (Result, error) {
 	}
 	s := &simulation{
 		dataset: ds, config: config, cash: config.Cash,
-		positions: map[string]*position{}, exits: map[string]bool{},
+		positions: map[string]*position{}, exits: map[string]bool{}, trims: map[string]float64{},
 		result: Result{InitialCash: config.Cash},
 	}
 	targets, err := s.decide(strategy, first)
@@ -269,7 +273,13 @@ func (s *simulation) settleDelisted(day int) {
 		s.result.Settlements = append(s.result.Settlements, Settlement{s.dataset.Days[day], code, value - cost})
 		delete(s.positions, code)
 		delete(s.exits, code)
+		delete(s.trims, code)
 	}
+}
+
+func (c Config) WorthTrading(current, target, equity float64) bool {
+	gap := math.Abs(target - current)
+	return gap > c.MinTradeRate*equity || (c.TrackTargets && gap >= targetDriftShare*max(target, current)-1e-9 && gap > 0)
 }
 
 func (s *simulation) trade(day int, targets map[string]float64) {
@@ -277,31 +287,60 @@ func (s *simulation) trade(day int, targets map[string]float64) {
 	desired := map[string]float64{}
 	if targets != nil {
 		clear(s.exits)
-		for code, held := range s.positions {
-			value := targets[code] * equity
+		clear(s.trims)
+		for _, code := range sortedKeys(s.positions) {
+			held := s.positions[code]
+			current, value := held.units*held.price, targets[code]*equity
 			if value == 0 {
 				s.exits[code] = true
-			} else if excess := held.units*held.price - value; excess > s.config.MinTradeRate*equity {
-				s.sell(day, code, excess/held.price)
+			} else if current > value && s.config.WorthTrading(current, value, equity) {
+				s.trims[code] = 1 - value/current
 			}
 		}
 		for code, weight := range targets {
 			desired[code] = weight * equity
 		}
 	}
+	s.trim(day)
 	for _, code := range sortedKeys(s.exits) {
 		if s.sell(day, code, s.positions[code].units) {
 			delete(s.exits, code)
 		}
 	}
+	s.buyAll(day, desired, equity)
+}
+
+func (s *simulation) trim(day int) {
+	for _, code := range sortedKeys(s.trims) {
+		units := s.positions[code].units * s.trims[code]
+		if s.config.TrackTargets {
+			units = math.Floor(units)
+		}
+		if units == 0 || s.sell(day, code, units) || !s.config.TrackTargets {
+			delete(s.trims, code)
+		}
+	}
+}
+
+func (s *simulation) buyAll(day int, desired map[string]float64, equity float64) {
+	budgets := map[string]float64{}
+	needed := 0.0
 	for _, code := range sortedKeys(desired) {
 		current := 0.0
 		if held := s.positions[code]; held != nil {
 			current = held.units * held.price
 		}
-		if gap := desired[code] - current; gap > s.config.MinTradeRate*equity {
-			s.buy(day, code, gap)
+		if gap := desired[code] - current; gap > 0 && s.config.WorthTrading(current, desired[code], equity) {
+			budgets[code] = gap
+			needed += gap
 		}
+	}
+	affordable := 1.0
+	if s.config.TrackTargets && needed > s.cash {
+		affordable = s.cash / needed
+	}
+	for _, code := range sortedKeys(budgets) {
+		s.buy(day, code, budgets[code]*affordable)
 	}
 }
 

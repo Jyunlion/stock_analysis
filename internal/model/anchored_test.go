@@ -11,8 +11,8 @@ import (
 
 func anchoredSample(ratio float64) (*market.Dataset, *AnchoredPortfolio) {
 	ds := withIndex(syntheticMarket(300), 0)
-	for day := range ds.Instruments[indexCode].Bars {
-		ds.Instruments[indexCode].Bars[day].Close = 50 * (1 + 0.01*float64(day%2))
+	for day := range ds.Instruments[market.IndexFund].Bars {
+		ds.Instruments[market.IndexFund].Bars[day].Close = 50 * (1 + 0.01*float64(day%2))
 	}
 	ds.Instruments["1101"].Shares[0].Issued = 1e9
 	portfolio := NewAnchoredPortfolio(fixedRanker{"1111", "1101", "1121", "1131", "1141"})
@@ -98,8 +98,8 @@ func TestInsuranceOnlyAppliesWhenItIsStricterThanTheSwingLimit(t *testing.T) {
 func TestConfirmedFilterWaitsUntilTheAverageFalls(t *testing.T) {
 	at := func(price func(day int) float64) float64 {
 		ds := withIndex(syntheticMarket(300), 0)
-		for day := range ds.Instruments[indexCode].Bars {
-			ds.Instruments[indexCode].Bars[day].Close = price(day)
+		for day := range ds.Instruments[market.IndexFund].Bars {
+			ds.Instruments[market.IndexFund].Bars[day].Close = price(day)
 		}
 		return ConfirmedTrendFilter().Multiplier(market.NewView(ds, 280))
 	}
@@ -124,7 +124,7 @@ func TestInsuredPortfolioParksIdleMoneyInTheDollarFund(t *testing.T) {
 		ds, portfolio := anchoredSample(100)
 		portfolio.Insurance, portfolio.IdleFund = insurance, market.DollarFund
 		if listed {
-			index := ds.Instruments[indexCode]
+			index := ds.Instruments[market.IndexFund]
 			ds.Instruments[market.DollarFund] = &market.Instrument{Code: market.DollarFund, FirstDay: index.FirstDay, Bars: slices.Clone(index.Bars)}
 		}
 		return portfolio.Targets(market.NewView(ds, 280))

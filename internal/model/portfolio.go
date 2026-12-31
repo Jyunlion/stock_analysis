@@ -205,7 +205,7 @@ type TrendFilter struct {
 }
 
 func DefaultTrendFilter() TrendFilter {
-	return TrendFilter{Code: "0050", AverageDays: 200, WeakExposure: 0.5}
+	return TrendFilter{Code: market.IndexFund, AverageDays: 200, WeakExposure: 0.5}
 }
 
 func ConfirmedTrendFilter() TrendFilter {
@@ -254,7 +254,7 @@ type tranche struct {
 }
 
 func NewPortfolio(ranker Ranker) *Portfolio {
-	return &Portfolio{Ranker: ranker, Positions: 10, KeepRank: 60, Exposure: 0.8, Filter: DefaultTrendFilter(), Core: Core{Code: "0050", MaxWeight: 0.2}}
+	return &Portfolio{Ranker: ranker, Positions: 10, KeepRank: 60, Exposure: 0.8, Filter: DefaultTrendFilter(), Core: Core{Code: market.IndexFund, MaxWeight: 0.2}}
 }
 
 func (p *Portfolio) Targets(view market.View) map[string]float64 {
@@ -272,6 +272,31 @@ func (p *Portfolio) Targets(view market.View) map[string]float64 {
 		add(p.Core.Code, min(p.Core.MaxWeight, 1-p.Exposure)*part.multiplier)
 	}
 	return targets
+}
+
+func (p *Portfolio) Held() []string {
+	if p.tranches == nil {
+		return []string{}
+	}
+	return codesIn(p.latestTranche().held)
+}
+
+func (p *Portfolio) Hold(codes []string) { p.latestTranche().held = setOf(codes) }
+
+func (p *Portfolio) latestTranche() *tranche {
+	return &p.tranches[(p.next+len(p.tranches)-1)%len(p.tranches)]
+}
+
+func codesIn(held map[string]bool) []string {
+	return append([]string{}, slices.Sorted(maps.Keys(held))...)
+}
+
+func setOf(codes []string) map[string]bool {
+	set := make(map[string]bool, len(codes))
+	for _, code := range codes {
+		set[code] = true
+	}
+	return set
 }
 
 func (p *Portfolio) DecidesDaily() bool { return p.Tranches > 1 }

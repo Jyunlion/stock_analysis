@@ -14,7 +14,6 @@ import (
 	"github.com/jyunlion/stock_analysis/internal/backtest"
 	"github.com/jyunlion/stock_analysis/internal/market"
 	"github.com/jyunlion/stock_analysis/internal/model"
-	"github.com/jyunlion/stock_analysis/internal/strategy"
 )
 
 const (
@@ -35,10 +34,17 @@ type newerRun struct {
 	version
 	models *model.WalkForward
 	ranker model.Ranker
+	scored model.Ranker
 	year   int
 }
 
-func runNewer(ds *market.Dataset, file string, config backtest.Config) (*newerRun, error) {
+type frozenModel struct {
+	models *model.WalkForward
+	ranker model.Ranker
+	year   int
+}
+
+func loadNewer(file string) (*frozenModel, error) {
 	models, err := model.Load(file)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
@@ -50,13 +56,28 @@ func runNewer(ds *market.Dataset, file string, config backtest.Config) (*newerRu
 	if err != nil {
 		return nil, fmt.Errorf("新版模型檔沒有內容：%w", err)
 	}
+	return &frozenModel{models, model.Memoize(ranker), year}, nil
+}
+
+func (f *frozenModel) memoized() model.Ranker {
+	if f == nil {
+		return nil
+	}
+	return f.ranker
+}
+
+func runNewer(ds *market.Dataset, file string, config backtest.Config, record *decisionRecord, saved []savedDay) (*newerRun, error) {
+	newer, err := loadNewer(file)
+	if newer == nil || err != nil {
+		return nil, err
+	}
 	config.PreviewNext = true
-	ranker = model.Memoize(ranker)
-	result, err := backtest.Run(ds, model.NewPortfolio(ranker), config)
+	result, err := backtest.Run(ds, record.follow(newerStrategy, model.NewPortfolio(newer.ranker)), config)
 	if err != nil {
 		return nil, err
 	}
-	return &newerRun{version{result: result, skill: model.SelectionSkill(ds, ranker, config.Start)}, models, ranker, year}, nil
+	scored := newArchivedRanker(saved, newerModel, newer.ranker)
+	return &newerRun{version{result: result, skill: model.SelectionSkill(ds, scored, config.Start)}, newer.models, newer.ranker, scored, newer.year}, nil
 }
 
 func printMarketAware(out io.Writer, ds *market.Dataset, newer *newerRun, config backtest.Config, official version) error {
@@ -164,7 +185,7 @@ func compareTargets(ds *market.Dataset, mine, current map[string]float64) string
 	stocks := func(targets, exclude map[string]float64) []string {
 		var names []string
 		for _, code := range slices.Sorted(maps.Keys(targets)) {
-			if code != strategy.BenchmarkCode && exclude[code] == 0 {
+			if code != market.IndexFund && exclude[code] == 0 {
 				names = append(names, code+" "+ds.Instruments[code].Name)
 			}
 		}

@@ -189,7 +189,7 @@ func TestPlannedOrdersSellFirstAndSkipSmallChanges(t *testing.T) {
 		Next:     map[string]float64{"1111": 0.5, "3333": 0.095, "4444": 0.05},
 	}
 	want := []order{{"2222", -200, 50}, {"4444", -300, 20}, {"1111", 500, 100}}
-	if got := plannedOrders(ds, result); !slices.Equal(got, want) {
+	if got := plannedOrders(ds, result, backtest.Config{MinTradeRate: minTradeRate}); !slices.Equal(got, want) {
 		t.Fatalf("got %+v want %+v", got, want)
 	}
 	var out bytes.Buffer
@@ -216,14 +216,6 @@ func TestDataIsCompleteOnlyAfterTheEvening(t *testing.T) {
 		}
 		if got := latestCompleteDay(now); got != want {
 			t.Errorf("%s: got %s want %s", clock, got, want)
-		}
-	}
-}
-
-func TestEveryFeatureGroupHasALabel(t *testing.T) {
-	for _, group := range model.FeatureGroups() {
-		if groupLabels[group] == "" {
-			t.Errorf("%s has no label", group)
 		}
 	}
 }
