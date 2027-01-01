@@ -85,10 +85,10 @@
 ## 排程
 | 排程 | 時間 | 狀態 |
 |---|---|---|
-| 股票模型每週模擬交易（`trig_01G4QT8maEWo9hXcpBBFaUaP`） | 每週五 20:12 | 照常，不屬於自主開發。接著做每日紀錄與財報影子評分 |
-| 模擬交易每日紀錄（`trig_01GpNdMA5NtqUrHhRTAGnVHR`） | 週一到週四 20:12 | 照常，不屬於自主開發，步驟見 [model.md](model.md#ai-每天代跑的步驟) |
-| 股票模型自主開發：自動繼續（`trig_01CAvkYpGgeb8nDyrwULgJx1`） | 每小時 43 分 | 執行中 |
-| 股票模型每週研究（`trig_01Ci2PYtSdwrb9quac4QRVPw`） | 每週六 10:09 | 執行中 |
+| 股票模型每週模擬交易（`trig_01GJdJkHBN1eCndw7Mphhz2f`） | 每週五 20:12 | 照常，不屬於自主開發。接著做每日紀錄與財報影子評分 |
+| 模擬交易每日紀錄（`trig_01AqMYBb4neocPMtJ79B7zgF`） | 週一到週四 20:12 | 照常，不屬於自主開發，步驟見 [model.md](model.md#ai-每天代跑的步驟) |
+| 股票模型自主開發：自動繼續（`trig_01AzacXagKNoiZAeevGRmW8U`） | 每小時 43 分 | 執行中 |
+| 股票模型每週研究（`trig_01Drf5sVQSzUHK7TfrFQMZ7L`） | 每週六 10:09 | 執行中 |
 
 2027 年 12 月要把 2028 年的休市日補進 `cmd/stockbt/highlights.go`，否則每週報告會算錯休市日。
 
