@@ -24,6 +24,7 @@ flowchart LR
 | `internal/source` | 下載與解析各網站的資料 | `market` |
 | `internal/archive` | 把原始資料組成資料集、檢查品質、存取資料檔 | `market`、`source` |
 | `internal/backtest` | 撮合、成本、績效與過關判定 | `market` |
+| `internal/trading` | 真錢下單：把目標比重換成整股與零股限價單，檢查金額上限與不合理的輸入。只算委託，不連券商 | `market`、`backtest` |
 | `internal/strategy` | 0050 買進持有與動能規則 | `market` |
 | `internal/gbdt` | 梯度提升樹的訓練與預測 | 無 |
 | `internal/model` | 特徵、逐年訓練、排名與投組規則 | `market`、`gbdt` |
