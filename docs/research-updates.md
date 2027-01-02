@@ -27,7 +27,7 @@
 | 依日期套用 2027-07-05 起的新升降單位 | 完成（[#16](https://github.com/Jyunlion/stock_analysis/pull/16)） |
 | 用漲停與跌停次數的差距當特徵 | 不做，不再從股價衍生新特徵 |
 | 開戶時優先考慮手續費折扣與零股最低 1 元 | 等擁有者開戶 |
-| 接券商時先評估富邦 Go SDK，其次是 Shioaji HTTP API | 等擁有者決定接券商 |
+| 接券商時先評估富邦 Go SDK，其次是 Shioaji HTTP API | 已比較，改為建議永豐金（有模擬環境），見[真錢上線計畫](plans/2027-01-02-live-trading.md) |
 
 ## 2026-12-25
 
